@@ -1,0 +1,10 @@
+// All Native Styles Entry Point
+// Імпортуйте цей файл один раз у вашому проекті для всіх native стилів
+
+@use './variables' as *;
+@use './native-input';
+@use './native-textarea';
+@use './language-selector';
+@use './button-group';
+@use './alerts';
+

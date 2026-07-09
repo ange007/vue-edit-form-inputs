@@ -1,0 +1,117 @@
+{
+  "compilerOptions": {
+    // Основні налаштування
+    "target": "ES2018",
+    "module": "ESNext",
+    "lib": ["ES2018", "DOM", "DOM.Iterable"],
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "useDefineForClassFields": true,
+
+    // Вихідні файли
+    "outDir": "./dist/types",
+    "rootDir": "./src",
+    "declaration": true,
+    "declarationMap": false,
+    "sourceMap": false,
+
+    // Строгість TypeScript
+    "strict": false,
+    "noImplicitAny": false,
+    "noImplicitReturns": false,
+    "noImplicitThis": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "exactOptionalPropertyTypes": false,
+
+    // Додаткові перевірки
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": false,
+
+    // Експериментальні функції
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+
+    // JSX (для Vue)
+    "jsx": "preserve",
+    "jsxFactory": "h",
+    "jsxFragmentFactory": "Fragment",
+
+    // Шляхи та псевдоніми
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@/types/*": ["src/types/*"],
+      "@/core/*": ["src/core/*"],
+      "@/components/*": ["src/components/*"],
+      "@/inputs/*": ["src/inputs/*"],
+      "@/structures/*": ["src/structures/*"],
+      "@/composables/*": ["src/composables/*"],
+      "@/mixins/*": ["src/mixins/*"],
+      "@/adapters/*": ["src/adapters/*"],
+      "@/utils/*": ["src/utils/*"]
+    },
+
+    // Типи
+    "types": [
+      "node"
+    ],
+    "typeRoots": [
+      "node_modules/@types",
+      "src/types"
+    ],
+
+    // Пропуск перевірки бібліотек
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // Додаткові налаштування для Vue
+    "allowJs": true,
+    "checkJs": false
+  },
+
+  // Включені файли
+  "include": [
+    "src/**/*",
+    "src/**/*.vue",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.js",
+    "src/**/*.jsx"
+  ],
+
+  // Виключені файли
+  "exclude": [
+    "node_modules",
+    "dist",
+    "tests",
+    "examples",
+    "docs",
+    "**/*.spec.ts",
+    "**/*.test.ts",
+    "**/*.spec.js",
+    "**/*.test.js"
+  ],
+
+  // Налаштування для Vue
+  "vueCompilerOptions": {
+    "target": 2.7,
+    "extensions": [".vue"],
+    "experimentalCompatMode": 2,
+    "experimentalTemplateCompilerOptions": {
+      "compatConfig": {
+        "MODE": 2
+      }
+    }
+  },
+
+  // Налаштування для ts-node (якщо потрібно)
+  "ts-node": {
+    "esm": true,
+    "experimentalSpecifierResolution": "node"
+  }
+}

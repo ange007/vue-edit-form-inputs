@@ -1,0 +1,53 @@
+// Custom theme для проекту Kontrl
+// Використовуйте цей файл як базу для вашої теми
+
+// ===================================
+// KONTRL BRAND COLORS
+// ===================================
+$kontrl-primary: #0066cc;      // Основний синій
+$kontrl-text: #333333;          // Текст
+$kontrl-border: #d1d5db;        // Border
+$kontrl-bg: #ffffff;            // Фон
+$kontrl-disabled: #f3f4f6;      // Disabled
+$kontrl-error: #dc3545;         // Помилка
+
+// ===================================
+// ПЕРЕВИЗНАЧЕННЯ INPUT ЗМІННИХ + ІМПОРТ
+// ===================================
+@use './variables' as * with (
+  $input-bg: $kontrl-bg,
+  $input-color: $kontrl-text,
+  $input-border-color: $kontrl-border,
+  $input-disabled-bg: $kontrl-disabled,
+  $input-focus-border-color: $kontrl-primary,
+  $input-focus-box-shadow: 0 0 0 3px rgba($kontrl-primary, 0.15),
+  $input-invalid-border-color: $kontrl-error,
+  $input-invalid-focus-box-shadow: 0 0 0 3px rgba($kontrl-error, 0.15),
+  $input-border-radius: 0.375rem,
+  $input-padding-y: 0.5rem,
+  $input-padding-x: 0.875rem,
+  $input-font-size: 0.9375rem,
+  $lang-selector-min-width: 90px,
+  $lang-selector-max-width: 130px
+);
+@use './native-input';
+@use './native-textarea';
+@use './language-selector';
+
+// ===================================
+// ДОДАТКОВІ КАСТОМНІ СТИЛІ (опціонально)
+// ===================================
+
+// Приклад: Кастомний focus effect
+// .form-control-native:focus {
+//   box-shadow: 0 0 0 3px rgba($kontrl-primary, 0.2),
+//               inset 0 1px 2px rgba(0, 0, 0, 0.05);
+// }
+
+// Приклад: Кастомний invalid стан
+// .form-control-native.is-invalid {
+//   background-image: url("data:image/svg+xml,..."); // іконка помилки
+//   background-repeat: no-repeat;
+//   background-position: right 0.75rem center;
+// }
+

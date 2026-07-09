@@ -1,0 +1,32 @@
+{
+  "name": "storybook-vue2",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Storybook demo for vue-edit-form-inputs with Vue 2",
+  "scripts": {
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build --output-dir ../../storybook-static-vue2",
+    "test:visual": "playwright test",
+    "test:visual:ui": "playwright test --ui",
+    "test:visual:headed": "playwright test --headed",
+    "test:visual:debug": "playwright test --debug",
+    "test:visual:update": "playwright test --update-snapshots"
+  },
+  "dependencies": {
+    "vue": "^2.7.16",
+    "bootstrap-vue": "^2.23.1",
+    "bootstrap": "^4.6.2",
+    "vue-demi": "^0.14.6"
+  },
+  "devDependencies": {
+    "@storybook/vue": "^7.6.17",
+    "@storybook/addon-essentials": "^7.6.17",
+    "@storybook/addon-links": "^7.6.17",
+    "@storybook/addon-interactions": "^7.6.21",
+    "storybook": "^7.6.17",
+    "@playwright/test": "^1.48.0",
+    "webpack": "^5.90.0",
+    "vue-loader": "^15.11.1"
+  }
+}
+

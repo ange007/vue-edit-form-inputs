@@ -1,0 +1,119 @@
+{
+  "name": "vue-edit-form-inputs",
+  "version": "0.3.0",
+  "description": "A Vue 2/3 compatible form input library with TypeScript support and adapter-based UI framework integration",
+  "main": "dist/vue-edit-form-inputs.cjs.js",
+  "module": "dist/vue-edit-form-inputs.es.js",
+  "types": "dist/types/index.d.ts",
+  "style": "dist/style.css",
+  "sideEffects": [
+    "**/*.vue",
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/vue-edit-form-inputs.es.js",
+      "require": "./dist/vue-edit-form-inputs.cjs.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "vue",
+    "vue2",
+    "vue3",
+    "form",
+    "inputs",
+    "components",
+    "typescript",
+    "bootstrap-vue",
+    "vuetify"
+  ],
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "prebuild": "node scripts/sync-version.js",
+    "build:lib": "vite build --config vite.config.lib.ts",
+    "build:watch": "vite build --watch --config vite.config.lib.ts",
+    "build:types": "vue-tsc --declaration --emitDeclarationOnly --outDir dist/types",
+    "build:types:strict": "vue-tsc --declaration --emitDeclarationOnly --outDir dist/types",
+    "build": "npm run build:lib && npm run build:types",
+    "test": "vitest run --config tests/vitest/vitest.config.vue3.ts",
+    "test:vue2": "vitest run --config tests/vitest/vitest.config.vue2.ts",
+    "test:watch": "vitest watch --config tests/vitest/vitest.config.vue3.ts",
+    "test:coverage": "vitest run --coverage --config tests/vitest/vitest.config.vue3.ts",
+    "lint": "eslint --ext .js,.vue,.ts src/",
+    "lint:fix": "eslint --ext .js,.vue,.ts src/ --fix",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "dependencies": {
+    "lodash": "^4.17.23",
+    "vue-demi": "^0.14.6"
+  },
+  "peerDependencies": {
+    "bootstrap": "^4.0.0 || ^5.0.0",
+    "bootstrap-vue": "^2.0.0",
+    "bootstrap-vue-next": "^0.20.0 || ^0.30.0 || ^0.40.0",
+    "vue": "^2.6.0 || ^3.0.0",
+    "vuetify": "^2.0.0 || ^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "bootstrap": {
+      "optional": true
+    },
+    "bootstrap-vue": {
+      "optional": true
+    },
+    "bootstrap-vue-next": {
+      "optional": true
+    },
+    "vuetify": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.5",
+    "@babel/eslint-parser": "^7.12.16",
+    "@babel/preset-env": "^7.28.5",
+    "@babel/preset-typescript": "^7.28.5",
+    "@storybook/addon-essentials": "^8.6.14",
+    "@storybook/addon-interactions": "^8.4.7",
+    "@storybook/addon-links": "^8.4.7",
+    "@storybook/core": "^8.6.15",
+    "@storybook/instrumenter": "^8.4.7",
+    "@storybook/vue3-vite": "^8.6.15",
+    "@types/lodash": "^4.14.199",
+    "@types/node": "^24.10.0",
+    "@typescript-eslint/eslint-plugin": "^4.33.0",
+    "@typescript-eslint/parser": "^4.33.0",
+    "@vitejs/plugin-vue": "^5.2.0",
+    "@vue/test-utils": "^2.4.9",
+    "@vue/test-utils-vue2": "npm:@vue/test-utils@^1.3.6",
+    "autoprefixer": "^10.5.2",
+    "bootstrap-vue-next": "^0.45.8",
+    "eslint": "^7.32.0",
+    "eslint-plugin-vue": "^7.20.0",
+    "jsdom": "^27.1.0",
+    "sass": "^1.101.0",
+    "storybook": "^8.6.15",
+    "typescript": "^5.2.2",
+    "vite": "^6.0.0",
+    "vitest": "^4.0.7",
+    "vue": "^3.5.13",
+    "vue-tsc": "^2.2.12",
+    "vue2": "npm:vue@^2.7.16",
+    "vuetify": "^3.12.9"
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead"
+  ]
+}

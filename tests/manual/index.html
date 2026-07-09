@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vue Edit Form Inputs - Manual Test</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+
+    .test-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 2rem 0;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .test-info {
+      background: white;
+      border-radius: 0.5rem;
+      padding: 1rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .badge {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="test-header">
+    <div class="container">
+      <h1 class="mb-2">🧪 Vue Edit Form Inputs - Manual Test</h1>
+      <p class="mb-0">Interactive testing page for vue-edit-form-inputs component</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="test-info">
+      <div class="row align-items-center">
+        <div class="col-md-8">
+          <h5 class="mb-2">📋 Test Information</h5>
+          <p class="mb-1">
+            <span class="badge bg-primary me-2">Vue 2/3 Compatible</span>
+            <span class="badge bg-success me-2">Bootstrap Adapter</span>
+            <span class="badge bg-info">Manual Testing</span>
+          </p>
+        </div>
+        <div class="col-md-4 text-end">
+          <a href="../../README.md" class="btn btn-outline-primary btn-sm me-2">📖 Docs</a>
+          <a href="../../" class="btn btn-outline-secondary btn-sm">← Back</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="app">
+      <form-test></form-test>
+    </div>
+
+    <div class="card mt-4">
+      <div class="card-body">
+        <h6 class="card-title">ℹ️ Instructions</h6>
+        <ul class="mb-0">
+          <li><strong>Left Panel:</strong> Tests flatten mode (flat key-value structure)</li>
+          <li><strong>Right Panel:</strong> Tests structured mode (nested object structure)</li>
+          <li><strong>All Tabs:</strong> Main (basic inputs), Additional (advanced inputs), Structure (complex inputs)</li>
+          <li><strong>Console:</strong> Check browser console for data update logs</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- This is a placeholder - in real usage, you would need to set up a proper build system -->
+  <script type="module">
+    // Note: To actually use this file, you need to:
+    // 1. Set up Vite or Webpack dev server
+    // 2. Import Vue and the component properly
+    // 3. Or use this with Storybook
+
+    console.log('Manual test page loaded');
+    console.log('To run this test:');
+    console.log('1. Use Storybook: npm run storybook');
+    console.log('2. Or set up a dev server with Vite');
+  </script>
+</body>
+</html>

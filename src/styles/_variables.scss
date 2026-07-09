@@ -1,0 +1,115 @@
+// Variables for Native Inputs
+$input-bg: #fff !default;
+$input-disabled-bg: #e9ecef !default;
+$input-color: #495057 !default;
+$input-border-color: #ced4da !default;
+$input-border-radius: 0.25rem !default;
+$input-padding-y: 0.375rem !default;
+$input-padding-x: 0.75rem !default;
+$input-font-size: 1rem !default;
+$input-font-weight: 400 !default;
+$input-line-height: 1.5 !default;
+
+// Focus state
+$input-focus-border-color: #80bdff !default;
+$input-focus-box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25) !default;
+
+// Invalid state
+$input-invalid-border-color: #dc3545 !default;
+$input-invalid-focus-box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !default;
+
+// Transitions
+$input-transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !default;
+
+// Language selector
+$lang-selector-min-width: 80px !default;
+$lang-selector-max-width: 120px !default;
+
+// Mixins
+@mixin form-control-base {
+  display: block;
+  width: 100%;
+  padding: $input-padding-y $input-padding-x;
+  font-size: $input-font-size;
+  font-weight: $input-font-weight;
+  line-height: $input-line-height;
+  color: $input-color;
+  background-color: $input-bg;
+  background-clip: padding-box;
+  border: 1px solid $input-border-color;
+  border-radius: $input-border-radius;
+  transition: $input-transition;
+}
+
+@mixin form-control-focus {
+  color: $input-color;
+  background-color: $input-bg;
+  border-color: $input-focus-border-color;
+  outline: 0;
+  // Закоментовано щоб не конфліктувало з існуючими стилями проекту
+  // box-shadow: $input-focus-box-shadow;
+}
+
+@mixin form-control-disabled {
+  background-color: $input-disabled-bg;
+  opacity: 1;
+}
+
+@mixin form-control-invalid {
+  border-color: $input-invalid-border-color;
+}
+
+@mixin form-control-invalid-focus {
+  border-color: $input-invalid-border-color;
+  // box-shadow: $input-invalid-focus-box-shadow;
+}
+
+// Utility classes
+@mixin spacing-utilities {
+  .mb-2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .mt-2 {
+    margin-top: 0.5rem;
+  }
+}
+
+// Input group — strips inner border-radius so prepended/appended language
+// selectors join with the input as one visual unit.
+@mixin input-group-native {
+  .input-group-native {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+
+    .form-control-native {
+      flex: 1 1 auto;
+      width: 1%;
+      min-width: 0;
+    }
+
+    .language-selector {
+      flex: 0 0 auto;
+      margin-bottom: 0;
+    }
+
+    // Strip border-radius on inner sides so neighbours connect
+    > .form-control-native:not(:first-child),
+    > .language-selector:not(:first-child) {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+    > .form-control-native:not(:last-child),
+    > .language-selector:not(:last-child) {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    // Overlap inner borders so we don't see a double 2px line between elements
+    > *:not(:first-child) {
+      margin-left: -1px;
+    }
+  }
+}
+

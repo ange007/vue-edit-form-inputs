@@ -1,0 +1,12 @@
+# Playwright artifacts
+playwright-report-vue2/
+playwright-report-vue3/
+test-results-vue2/
+test-results-vue3/
+
+# Storybook static builds
+storybook-static-vue2/
+storybook-static-vue3/
+
+# Test logs
+*.log

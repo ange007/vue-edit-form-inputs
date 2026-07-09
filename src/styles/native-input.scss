@@ -1,0 +1,31 @@
+// Native Input Styles
+@use './variables' as *;
+
+// Text Input
+.form-control-native {
+  @include form-control-base;
+
+  &:focus {
+    @include form-control-focus;
+  }
+
+  &:disabled,
+  &[readonly] {
+    @include form-control-disabled;
+  }
+
+  &.is-invalid {
+    @include form-control-invalid;
+
+    &:focus {
+      @include form-control-invalid-focus;
+    }
+  }
+}
+
+// Input group for append/prepend language selectors
+@include input-group-native;
+
+// Spacing utilities
+@include spacing-utilities;
+
