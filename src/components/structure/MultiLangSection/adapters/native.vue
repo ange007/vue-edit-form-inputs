@@ -8,11 +8,11 @@
         @change="$emit('change', $event.target.value)"
       >
         <option
-          v-for="lang in languages"
-          :key="lang"
-          :value="lang"
+          v-for="lang in languageOptions"
+          :key="lang.code"
+          :value="lang.code"
         >
-          {{ getLanguageLabel(lang) }}
+          {{ lang.label }}
         </option>
       </select>
     </div>
@@ -37,13 +37,36 @@ export default {
     }
   },
   emits: ['change'],
+  computed: {
+    /**
+     * A language is a string ("uk") or an object ({value, text}).
+     *
+     * The list of languages comes from the form options (`langList`), and there
+     * it may be objects — and then the language code has to be extracted from
+     * it. The adapter used to assume that a language is a string and threw
+     * "lang.toUpperCase is not a function" on every rendering of the
+     * selector.
+     */
+    languageOptions() {
+      return (this.languages ?? []).map((lang) => {
+        const code = typeof lang === 'string' ? lang : (lang?.value ?? lang?.code ?? '');
+
+        return {
+          code: String(code ?? ''),
+          label: this.getLanguageLabel(code),
+        };
+      });
+    },
+  },
   methods: {
     getLanguageLabel(lang) {
-      if (this.languageLabels && this.languageLabels[lang]) {
-        return this.languageLabels[lang];
+      const code = typeof lang === 'string' ? lang : (lang?.value ?? lang?.code ?? '');
+
+      if (this.languageLabels && this.languageLabels[code]) {
+        return this.languageLabels[code];
       }
 
-      return lang.toUpperCase();
+      return code ? String(code).toUpperCase() : '';
     }
   }
 };

@@ -1,5 +1,5 @@
-import type { App, Component } from 'vue-demi';
-import type { VNode } from 'vue-demi';
+import type { App, Component } from 'vue';
+import type { VNode } from 'vue';
 
 export interface FormGroupProps {
   label?: string | VNode | null

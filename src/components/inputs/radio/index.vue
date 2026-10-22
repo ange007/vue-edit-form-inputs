@@ -36,9 +36,9 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
-import BootstrapRadioInput from './adapters/bootstrap-vue.vue';
-import VuetifyRadioInput from './adapters/vuetify.vue';
-import TailwindRadioInput from './adapters/tailwind.vue';
+const BootstrapRadioInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyRadioInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindRadioInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

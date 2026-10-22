@@ -13,11 +13,11 @@ Complete technical documentation including:
 
 ### [FLATTEN_MODE.md](./FLATTEN_MODE.md) 🆕
 Flatten Mode & useClearKey Option:
-- **Режими роботи** - Structured, Flatten, Flatten Clear
-- **Приклади використання** - Базові та складні сценарії
-- **API** - Props та опції
-- **Обмеження** - Конфлікти імен та застереження
-- **Best Practices** - Коли використовувати кожен режим
+- **Working modes** - Structured, Flatten, Flatten Clear
+- **Usage examples** - Basic and complex scenarios
+- **API** - Props and options
+- **Limitations** - Name conflicts and caveats
+- **Best Practices** - When to use each mode
 
 ### [CHANGELOG.md](./CHANGELOG.md)
 - Version history

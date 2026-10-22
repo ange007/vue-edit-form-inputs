@@ -49,7 +49,7 @@
 </template>
 
 <script>
-import { defineComponent } from 'vue-demi'
+import { defineComponent } from 'vue'
 import { EditFormInputs } from '../../src/index.js'
 
 export default defineComponent({

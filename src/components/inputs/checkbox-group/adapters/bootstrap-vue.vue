@@ -1,8 +1,12 @@
 <!-- Bootstrap-Vue 2 adapter for Checkbox Group Input -->
 <template>
+  <!-- b-form-checkbox-group's v-model prop is `checked` (model:{prop:'checked'}),
+       NOT `value` — binding :value silently no-ops, so a loaded value never
+       checked any boxes on edit (user clicks still emit via @input, so ADD/save
+       worked — hence "add works, edit doesn't populate"). Bind :checked. -->
   <b-form-checkbox-group
     :id="id"
-    :value="modelValue"
+    :checked="modelValue"
     :options="options"
     :disabled="disabled"
     :required="required"

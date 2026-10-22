@@ -69,27 +69,33 @@ describe('Tabs — isFlattenResolved', () => {
 })
 
 describe('Tabs — flatten mode (default)', () => {
-  it('reads tab data from flat dotted keys', () => {
+  // Flat mode keeps **clean** keys, without the tab prefix. A deliberate decision - see
+  // Tabs/index.vue:323: with prefixes the flat rows from the backend (work-tasks: {name, date_start})
+  // did not match any `tab.` and every tab was rendered empty.
+  //
+  // The price of this model is stated plainly: two fields with the same key in different tabs
+  // merge into one. The schema has to account for that.
+  it('reads tab data from flat clear keys', () => {
     const w = mount(Tabs, {
       props: {
         input: makeInput('', {}, sampleTabs),
-        value: { 'main.text': 'Hello', 'seo.title': 'SEO Title' },
+        value: { text: 'Hello', title: 'SEO Title' },
         options: { isFlatten: true }
       },
       global: { stubs }
     })
-    expect(w.vm.getTabData(0)).toEqual({ text: 'Hello' })
-    expect(w.vm.getTabData(1)).toEqual({ title: 'SEO Title' })
+    expect(w.vm.getTabData(0)).toMatchObject({ text: 'Hello' })
+    expect(w.vm.getTabData(1)).toMatchObject({ title: 'SEO Title' })
   })
 
-  it('emits update with flat dotted keys', () => {
+  it('emits update with flat clear keys', () => {
     const w = mount(Tabs, {
       props: { input: makeInput('', {}, sampleTabs), value: {}, options: { isFlatten: true } },
       global: { stubs }
     })
     w.vm.onTabUpdate(0, { text: 'Hello' })
     const emitted = w.emitted('update:modelValue')!
-    expect(emitted[0][0]).toMatchObject({ 'main.text': 'Hello' })
+    expect(emitted[0][0]).toMatchObject({ text: 'Hello' })
   })
 })
 

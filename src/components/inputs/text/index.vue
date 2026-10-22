@@ -50,9 +50,16 @@
 <script lang="ts">
 import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
 import NativeAdapter from './adapters/native.vue';
-import BootstrapAdapter from './adapters/bootstrap-vue.vue';
-import VuetifyAdapter from './adapters/vuetify.vue';
-import TailwindAdapter from './adapters/tailwind.vue';
+// bootstrap-vue (Vue 2) and Vuetify 2 adapters reference components that DON'T exist in
+// bootstrap-vue-next (e.g. `<b-form-datepicker>`, `<b-card>`) — Vue 2's BootstrapVue ships them,
+// bootstrap-vue-next dropped some (datepicker, card-sub-title, sidebar, …). Loading these
+// adapters eagerly breaks the Vue 3 production build: the template references an unregistered
+// component and Vite's SFC parser dies even if the component is never rendered. Lazy import
+// keeps them out of the bundle entirely for Vue 3 hosts — the same logic that already gates the
+// bootstrap-vue-next / Vuetify 3 adapters below.
+const BootstrapAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyAdapter = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindAdapter = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

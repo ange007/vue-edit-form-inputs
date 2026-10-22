@@ -56,6 +56,7 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue';
 import _ from 'lodash';
 import { createLoggerFromOptions } from '../../../utils/Logger';
 
@@ -63,7 +64,11 @@ export default {
   name: 'Accordion',
 
   components: {
-    EditFormInputs: () => import('../../EditFormInputs.vue')
+    // SSR-safety: unwrap `.default` (see SwitchSection.vue for full rationale).
+    // `defineAsyncComponent` is not optional in Vue 3 — a component registered as a
+    // bare function is a FUNCTIONAL component there, and the promise it returns is
+    // rendered as the text "[object Promise]".
+    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
   },
 
   props: {

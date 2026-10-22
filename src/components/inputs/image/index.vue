@@ -34,7 +34,7 @@
         <img
           :src="modelValue"
           :alt="i18n.t('image.preview')"
-          class="img-thumbnail"
+          class="rounded border"
           style="max-width: 300px; max-height: 300px; object-fit: contain;"
           @error="previewError = true"
         />

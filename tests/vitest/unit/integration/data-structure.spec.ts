@@ -53,10 +53,10 @@ describe('Data Persistence & MultiLang - Real Integration Tests', () => {
       await wrapper.vm.$nextTick()
 
       // Verify initial data structure is FLAT, not nested
-      // CRITICAL: Data должна иметь ПЛОСКУЮ структуру
+      // CRITICAL: Data must have a FLAT structure
       expect(wrapper.vm.data).toEqual(initialData)
 
-      // CRITICAL: НЕ должно быть вложенных структур типа input_0
+      // CRITICAL: there must be NO nested structures like input_0
       expect(Object.keys(wrapper.vm.data)).toContain('product_name')
       expect(Object.keys(wrapper.vm.data)).toContain('product_description')
       expect(Object.keys(wrapper.vm.data)).not.toContain('input_0')
@@ -158,9 +158,9 @@ describe('Data Persistence & MultiLang - Real Integration Tests', () => {
 
       await wrapper.vm.$nextTick()
 
-      // CRITICAL ASSERTION: Data должна остаться ПЛОСКОЙ
-      // ❌ НЕПРАВИЛЬНО: { input_0: { en: { section_title, ... }, uk: {}, ru: { ... } } }
-      // ✅ ПРАВИЛЬНО: { section_title: { en, uk, ru }, section_description: { en, uk, ru } }
+      // CRITICAL ASSERTION: Data must stay FLAT
+      // ❌ WRONG: { input_0: { en: { section_title, ... }, uk: {}, ru: { ... } } }
+      // ✅ RIGHT: { section_title: { en, uk, ru }, section_description: { en, uk, ru } }
 
       expect(wrapper.vm.data).toHaveProperty('section_title')
       expect(wrapper.vm.data).toHaveProperty('section_description')
@@ -260,7 +260,7 @@ describe('Data Persistence & MultiLang - Real Integration Tests', () => {
 
       await wrapper.vm.$nextTick()
 
-      // Data должна быть ПЛОСКОЙ на всех уровнях
+      // Data must be FLAT at all levels
       expect(wrapper.vm.data.headline).toHaveProperty('en')
       expect(wrapper.vm.data.headline).toHaveProperty('uk')
       expect(wrapper.vm.data.headline).toHaveProperty('ru')

@@ -52,6 +52,14 @@ export default {
 </script>
 
 <style scoped>
+/*
+ * Base/default button uses the shared `--efi-*` token set (see gradient/
+ * color-palette inputs for the same convention) — this is the one style here
+ * that was a plain white box with zero dark-theme awareness, the highest-
+ * priority fix. The saturated brand-color variants below (primary/danger/
+ * info) are left as literal hex — they're deliberately distinct semantic
+ * colors, not generic chrome, and stay legible on either theme as-is.
+ */
 .list-btn {
   display: inline-flex;
   align-items: center;
@@ -61,17 +69,17 @@ export default {
   font-size: 0.875rem;
   font-family: inherit;
   line-height: 1.5;
-  color: #333;
-  background-color: #fff;
-  border: 1px solid #ddd;
+  color: var(--efi-fg, #333);
+  background-color: var(--efi-bg, #fff);
+  border: 1px solid var(--efi-border, #ddd);
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .list-btn:hover:not(:disabled) {
-  background-color: #f5f5f5;
-  border-color: #bbb;
+  background-color: var(--efi-surface, #f5f5f5);
+  border-color: var(--efi-border, #bbb);
 }
 
 .list-btn:disabled {
@@ -103,25 +111,25 @@ export default {
 }
 
 .list-btn-secondary {
-  color: #666;
-  background-color: #f5f5f5;
-  border-color: #999;
+  color: var(--efi-muted, #666);
+  background-color: var(--efi-surface, #f5f5f5);
+  border-color: var(--efi-border, #999);
 }
 
 .list-btn-secondary:hover:not(:disabled) {
-  color: #333;
-  background-color: #e5e5e5;
+  color: var(--efi-fg, #333);
+  background-color: var(--efi-border, #e5e5e5);
 }
 
 .list-btn-outline-secondary {
-  color: #666;
+  color: var(--efi-muted, #666);
   background-color: transparent;
-  border-color: #999;
+  border-color: var(--efi-border, #999);
 }
 
 .list-btn-outline-secondary:hover:not(:disabled) {
-  color: #333;
-  background-color: #f5f5f5;
+  color: var(--efi-fg, #333);
+  background-color: var(--efi-surface, #f5f5f5);
 }
 
 .list-btn-info {

@@ -7,7 +7,7 @@
         <span>{{ i18n.t('gradient.type') }}</span>
         <select-input
           :model-value="value.type"
-          :options="typeOptions"
+          :items="typeOptions"
           :disabled="disabled"
           :adapter="adapter"
           @update:modelValue="onTypeChange"
@@ -183,7 +183,7 @@ return;
   &__preview {
     height: 56px;
     border-radius: 6px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.15));
   }
   &__row {
     display: flex;
@@ -196,7 +196,7 @@ return;
     gap: 0.25rem;
     flex: 1;
     font-size: 0.8rem;
-    color: rgba(0, 0, 0, 0.6);
+    color: var(--efi-muted, rgba(0, 0, 0, 0.6));
   }
   &__stops {
     display: flex;
@@ -207,13 +207,43 @@ return;
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-height: 36px;
   }
+  // `.efi-gradient__stop-color` is placed on the <color-input>, and ColorInput
+  // renders its <input type="color"> / bootstrap-vue control as its ROOT
+  // element (no wrapper div) — so this class MERGES ONTO that same
+  // `.form-control` input, it is not an ancestor of it. The previous rules
+  // used descendant selectors (`.efi-gradient__stop-color .form-control`),
+  // which therefore matched NOTHING; only the non-!important `width: 36px` on
+  // the wrapper survived, tying with bootstrap's `.form-control{width:100%}`
+  // and losing on cascade order — the swatch blew up to full row width and
+  // overlapped the Type select / position slider. Target the element itself
+  // (compiles to `.efi-gradient__stop-color.form-control` / `…[type=color]`),
+  // which actually matches and wins on specificity.
   &__stop-color {
     flex-shrink: 0;
-    width: 36px;
+
+    &.form-control,
+    &[type="color"] {
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 0 !important;
+      padding: 2px !important;
+    }
+
+    // Defensive: also cover the wrapped case (should ColorInput ever gain a
+    // wrapper), so the descendant control is still pinned.
+    input[type="color"],
+    .form-control {
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 0 !important;
+      padding: 2px !important;
+    }
   }
   &__stop-pos {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
   }
@@ -222,28 +252,30 @@ return;
     text-align: right;
     font-family: ui-monospace, monospace;
     font-size: 0.8rem;
-    color: rgba(0, 0, 0, 0.55);
+    color: var(--efi-muted, rgba(0, 0, 0, 0.55));
   }
   &__stop-remove {
     width: 24px;
     height: 24px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.15));
     border-radius: 4px;
     background: transparent;
+    color: var(--efi-fg, inherit);
     cursor: pointer;
     line-height: 1;
-    &:hover:not(:disabled) { background: rgba(0, 0, 0, 0.05); }
+    &:hover:not(:disabled) { background: var(--efi-surface, rgba(0, 0, 0, 0.05)); }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
   }
   &__add {
     align-self: flex-start;
     padding: 0.3rem 0.6rem;
     font-size: 0.85rem;
-    border: 1px dashed rgba(0, 0, 0, 0.25);
+    border: 1px dashed var(--efi-border, rgba(0, 0, 0, 0.25));
     border-radius: 4px;
     background: transparent;
+    color: var(--efi-fg, inherit);
     cursor: pointer;
-    &:hover:not(:disabled) { background: rgba(0, 0, 0, 0.04); }
+    &:hover:not(:disabled) { background: var(--efi-surface, rgba(0, 0, 0, 0.04)); }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
   }
 }

@@ -18,6 +18,20 @@ module.exports = {
     'vue',
     '@typescript-eslint'
   ],
+  overrides: [
+    {
+      // The bootstrap-vue **v2** adapters carry `@ts-nocheck`, and it is not laziness: `vue-tsc`'s
+      // `GlobalComponents` augmentation is program-wide, so as soon as bootstrap-vue-next's types load
+      // through the sibling v3 adapter, the bare `<b-form-*>` tags in these files get retyped against
+      // incompatible v3 prop shapes. Each file says this above its directive. Removing the directive
+      // breaks `npm run build:types` and changes nothing at runtime, so the rule is switched off here and
+      // nowhere else - `--ext .ts,.vue` still enforces it across the rest of `src`.
+      files: ['src/components/inputs/*/adapters/bootstrap-vue.vue'],
+      rules: {
+        '@typescript-eslint/ban-ts-comment': 'off'
+      }
+    },
+  ],
   rules: {
     // Style — autofixable
     'semi': ['error', 'always'],

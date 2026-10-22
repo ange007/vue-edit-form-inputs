@@ -75,8 +75,12 @@ describe('Section', () => {
         global: { stubs: { ...globalStubs, 'component': { template: '<div><slot /></div>' } } }
       })
       expect(wrapper.vm.resolvedAdapter).toBe('bootstrap')
-      // sectionAdapter computed maps this internally — verify the computed returns a function
-      expect(typeof wrapper.vm.sectionAdapter).toBe('function')
+      // The adapter is an ASYNC component, not a bare loader: a component passed
+      // into <component :is> as a plain function is functional in Vue 3,
+      // and Vue renders whatever it returns - a promise - as the text
+      // "[object Promise]".
+      expect(typeof wrapper.vm.sectionAdapter).toBe('object')
+      expect(typeof wrapper.vm.sectionAdapter).not.toBe('function')
     })
   })
 

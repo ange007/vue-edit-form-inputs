@@ -133,7 +133,7 @@ const schema = [
 ]
 
 // Data format:
-formData = { title: { en: 'Hello', uk: 'Привіт' } }
+formData = { title: { en: 'Hello', uk: 'Hello' } }
 ```
 
 Wrap with `MultiLangSection` to let users switch active language in the UI.
@@ -154,11 +154,18 @@ import { EditFormInputs } from 'vue-edit-form-inputs'
 ## Testing
 
 ```bash
-# Run all unit tests
-npx vitest run --config tests/vitest/vitest.config.vue3.ts
+# Vue 3 suite (default; also what `npx vitest run` picks up)
+npm test
+
+# Vue 2 suite
+npm run test:vue2
 ```
 
-503 tests passing across 28 files.
+Both suites are green. The Vue 3 config lives at
+`tests/vitest/vitest.config.vue3.ts` and is the one aliased from the root
+`vitest.config.ts`, so bare `npx vitest run` runs exactly what `npm test`
+runs. The Vue 2 matrix requires `npm run test:vue2` because vitest can only
+load one config per invocation.
 
 ## Project Structure
 

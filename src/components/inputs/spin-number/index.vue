@@ -34,9 +34,9 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent } from 'vue';
-import BootstrapSpinNumberInput from './adapters/bootstrap-vue.vue';
-import VuetifySpinNumberInput from './adapters/vuetify.vue';
-import TailwindSpinNumberInput from './adapters/tailwind.vue';
+const BootstrapSpinNumberInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifySpinNumberInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindSpinNumberInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

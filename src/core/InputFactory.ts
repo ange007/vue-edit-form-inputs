@@ -382,6 +382,23 @@ export class InputFactory implements IInputFactory {
       return null;
     }
 
+    // Plugin-ONLY type (registered via pluginRegistry, no built-in entry — e.g.
+    // 'icon'). The async createInput() handles this via the registry, but the
+    // SYNC path (used by InputsBuilder-driven admin forms) only consulted
+    // `inputTypes` and so silently fell back for plugin-only types. Mirror the
+    // async path here. (Built-in types overridden by a plugin — map/code/etc. —
+    // still take the built-in branch below; their component swap happens at
+    // resolveComponent time via the registry.)
+    if (!this.inputTypes.has(type)) {
+      const plugin = this.registry.getPlugin(type);
+
+      if (plugin) {
+        return this.createPluginInput(plugin, schema);
+      }
+
+      return null;
+    }
+
     const registration = this.inputTypes.get(type)!;
 
     if (registration.validator && !registration.validator(schema)) {

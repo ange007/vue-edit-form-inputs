@@ -30,9 +30,9 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent } from 'vue';
-import BootstrapRangeInput from './adapters/bootstrap-vue.vue';
-import VuetifyRangeInput from './adapters/vuetify.vue';
-import TailwindRangeInput from './adapters/tailwind.vue';
+const BootstrapRangeInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyRangeInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindRangeInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

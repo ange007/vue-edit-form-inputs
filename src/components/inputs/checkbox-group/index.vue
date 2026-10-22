@@ -63,9 +63,9 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
-import BootstrapCheckboxGroupAdapter from './adapters/bootstrap-vue.vue';
-import VuetifyCheckboxGroupAdapter from './adapters/vuetify.vue';
-import TailwindCheckboxGroupAdapter from './adapters/tailwind.vue';
+const BootstrapCheckboxGroupAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyCheckboxGroupAdapter = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindCheckboxGroupAdapter = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 import { getEFITexts } from '../../../utils/localeTexts';
 

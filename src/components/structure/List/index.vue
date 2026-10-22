@@ -94,10 +94,24 @@
 
     <!-- List items -->
     <div v-else-if="itemCount > 0" class="list-items list-body" :class="{ 'sort-mode': sortMode, 'list-items--compact': isCompact }">
-      <template v-for="(item, index) in listItems">
+              <!--
+            `v-for` and `:key` sit on the real `<list-item>`, not on a `<template v-for>` wrapper.
+
+            A keyed `<template>` cannot work on both Vue lines: Vue 2's compiler rejects it outright
+            (`<template> cannot be keyed. Place the key on real elements instead.`) and Vue 3's
+            rejects the key on the child instead (`<template v-for> key should be placed on the
+            <template> tag.`). Measured against both compilers, neither placement satisfies both — so
+            the wrapper has to go. This package's peer range is `vue ^2.6.0 || ^3.0.0`, and
+            vue-block-builder's test suite compiles this component with the Vue 2 compiler, which is
+            how the Vue-2-only form surfaced there as a hard failure in six spec files.
+        -->
+
         <list-item
+          v-for="(item, index) in listItems"
           v-if="isItemVisible(item)"
           :key="getItemKey(item, index)"
+
+
           :index="index"
           :title="getItemTitle(item)"
           :label="getFormattedItemLabel(index)"
@@ -137,7 +151,7 @@
             @update:data="(data) => onItemUpdate(index, data)"
           />
         </list-item>
-      </template>
+
     </div>
 
     <!-- Add item button (bottom, hidden in compact mode) -->
@@ -180,6 +194,8 @@
 import { createLoggerFromOptions } from '../../../utils/Logger';
 import { getEFITexts } from '../../../utils/localeTexts';
 import { evaluateExpression, isExpression } from '../../../utils/expressionEval';
+import { loadStructureAdapter } from '../../../utils/structureAdapterFile';
+import { defineAsyncComponent } from 'vue';
 import ListHeader from './ListHeader.vue';
 import ListEmptyState from './ListEmptyState.vue';
 import ListItem from './ListItem.vue';
@@ -191,7 +207,12 @@ export default {
     ListHeader,
     ListEmptyState,
     ListItem,
-    EditFormInputs: () => import('../../EditFormInputs.vue')
+    // SSR safety: unwrap `.default` (see SwitchSection.vue for the full
+    // reasoning).
+    // `defineAsyncComponent` in Vue 3 is not an option: a component registered
+    // with a bare function is a FUNCTIONAL component, and the promise it
+    // returns is rendered as the text "[object Promise]".
+    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
   },
 
   props: {
@@ -456,32 +477,10 @@ return true;
     },
 
     buttonComponent() {
-      let adapterName = this.resolvedAdapter || 'native';
-
-      const adapterMap = {
-        'bootstrap': 'bootstrap-vue-2',
-        'bootstrapVue2': 'bootstrap-vue-2',
-        'bootstrap-vue': 'bootstrap-vue-2',
-        'bootstrapVue3': 'bootstrap-vue-next',
-        'bootstrap-vue-3': 'bootstrap-vue-next',
-        'vuetify': 'vuetify-2',
-        'vuetify2': 'vuetify-2',
-        'vuetify3': 'vuetify-3'
-      };
-
-      if (adapterMap[adapterName]) {
-        adapterName = adapterMap[adapterName];
-      }
-
-      if (typeof adapterName !== 'string') {
-        adapterName = 'native';
-      }
-
-      try {
-        return () => import(`./adapters/${adapterName}.vue`);
-      } catch (error) {
-        return () => import(`./adapters/native.vue`);
-      }
+      return loadStructureAdapter(
+        this.resolvedAdapter,
+        fileName => import(`./adapters/${fileName}.vue`)
+      );
     }
   },
 

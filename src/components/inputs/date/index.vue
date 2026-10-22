@@ -41,9 +41,9 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent } from 'vue';
-import BootstrapDateInput from './adapters/bootstrap-vue.vue';
-import VuetifyDateInput from './adapters/vuetify.vue';
-import TailwindDateInput from './adapters/tailwind.vue';
+const BootstrapDateInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyDateInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindDateInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

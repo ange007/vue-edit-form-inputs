@@ -75,24 +75,6 @@ export default {
     return { i18n: useUiI18n() };
   },
 
-  mounted() {
-    console.log('[NativeTabsAdapter] Mounted');
-    console.log('[NativeTabsAdapter] Tabs:', this.tabs);
-    console.log('[NativeTabsAdapter] Active index:', this.activeIndex);
-    console.log('[NativeTabsAdapter] $slots:', this.$slots);
-    console.log('[NativeTabsAdapter] $scopedSlots:', this.$scopedSlots);
-
-    // Check which slots exist
-    this.tabs.forEach((tab, index) => {
-      const slotName = `tab-${index}`;
-      const slots = this.$slots || {};
-      const scoped = this.$scopedSlots || {};
-      const hasSlot = slots[slotName] || scoped[slotName];
-
-      console.log(`[NativeTabsAdapter] Slot "${slotName}" exists:`, !!hasSlot);
-    });
-  },
-
   methods: {
     /**
      * Phase 10E: keyboard navigation per WAI-ARIA tablist pattern.

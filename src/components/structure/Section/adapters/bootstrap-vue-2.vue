@@ -7,7 +7,7 @@
         @click="collapsible ? $emit('toggle') : null"
       >
         <span>{{ title }}</span>
-        <b-icon
+        <app-icon
           v-if="collapsible"
           :icon="collapsed ? 'chevron-down' : 'chevron-up'"
         />

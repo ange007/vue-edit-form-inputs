@@ -18,7 +18,7 @@
  *   InputPlugin.messages and register automatically through pluginRegistry.
  */
 
-import { inject } from 'vue-demi';
+import { inject } from 'vue';
 import { useFormI18n, type FormI18nApi } from './useFormI18n';
 
 export const EFI_I18N_INJECTION_KEY = 'efi-i18n';

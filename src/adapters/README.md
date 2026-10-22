@@ -1,84 +1,84 @@
-# Bootstrap Адаптери для vue-edit-form-inputs
+# Bootstrap Adapters for vue-edit-form-inputs
 
-> Автоматичне визначення версії Bootstrap та використання відповідних CSS класів та конфіграції компонентів
+> Automatic detection of the Bootstrap version and use of the corresponding CSS classes and component configuration
 
-## Файли Адаптерів
+## Adapter Files
 
-Адаптери розташовані в `/src/adapters/`:
+The adapters are located in `/src/adapters/`:
 
-- **`bootstrap-detect.ts`** - Утиліти для визначення версії Bootstrap
-- **`bootstrap-vue.ts`** - Адаптер для Bootstrap 5 (за замовчуванням)
-- **`bootstrap-vue-v4.ts`** - Адаптер для Bootstrap 4
-- **`bootstrap-adaptive.ts`** - Адаптивний адаптер (автоматичний вибір версії)
-- **`index.ts`** - Реєстр адаптерів
+- **`bootstrap-detect.ts`** - Utilities for detecting the Bootstrap version
+- **`bootstrap-vue.ts`** - Adapter for Bootstrap 5 (by default)
+- **`bootstrap-vue-v4.ts`** - Adapter for Bootstrap 4
+- **`bootstrap-adaptive.ts`** - Adaptive adapter (automatic version selection)
+- **`index.ts`** - Adapter registry
 
-## Швидкий Старт
+## Quick Start
 
-### Використання Адаптивного Адаптера (Рекомендовано)
+### Using the Adaptive Adapter (Recommended)
 
-Адаптивний адаптер автоматично визначає версію Bootstrap та використовує відповідні класи:
+The adaptive adapter automatically detects the Bootstrap version and uses the corresponding classes:
 
 ```typescript
 import { createAdapter } from '@/adapters'
 
-// Адаптер автоматично визначить версію Bootstrap
+// The adapter detects the Bootstrap version automatically
 const adapter = createAdapter('bootstrap-adaptive')
 
-// Або отримати синхронно
+// Or get it synchronously
 import { getBootstrapAdapterSync } from '@/adapters/bootstrap-adaptive'
 const adapter = getBootstrapAdapterSync()
 ```
 
-### Явний Вибір Версії
+### Explicit Version Selection
 
 ```typescript
 import { createAdapter } from '@/adapters'
 
-// Bootstrap 5 адаптер
+// Bootstrap 5 adapter
 const adapter5 = createAdapter('bootstrap-vue')
 
-// Bootstrap 4 адаптер
+// Bootstrap 4 adapter
 const adapter4 = createAdapter('bootstrap-vue-v4')
 ```
 
-### Визначення Версії
+### Version Detection
 
 ```typescript
 import { detectBootstrapVersion } from '@/adapters/bootstrap-detect'
 
-const version = detectBootstrapVersion() // 4 або 5
-console.log(`Встановлена версія Bootstrap: ${version}`)
+const version = detectBootstrapVersion() // 4 or 5
+console.log(`Installed Bootstrap version: ${version}`)
 ```
 
-## Відмінності Bootstrap 4 vs 5
+## Differences Between Bootstrap 4 and 5
 
-| Компонент | Bootstrap 4 | Bootstrap 5 |
+| Component | Bootstrap 4 | Bootstrap 5 |
 |-----------|-----------|-----------|
-| **Чекбокс** | `custom-control custom-checkbox` | `form-check` |
-| **Радіо** | `custom-control custom-radio` | `form-check` |
-| **Перемикач** | `custom-control custom-switch` | `form-switch` |
+| **Checkbox** | `custom-control custom-checkbox` | `form-check` |
+| **Radio** | `custom-control custom-radio` | `form-check` |
+| **Switch** | `custom-control custom-switch` | `form-switch` |
 | **Range Input** | `custom-range` | `form-range` |
 | **File Input** | `form-control-file` | `form-control` |
-| **Гридова система** | Сумісна з BS5 | Сумісна з BS4 |
+| **Grid system** | Compatible with BS5 | Compatible with BS4 |
 
-## Архітектура Адаптерів
+## Adapter Architecture
 
-### 1. Детектор Версії (`bootstrap-detect.ts`)
+### 1. Version Detector (`bootstrap-detect.ts`)
 
 ```typescript
-// Визначення версії Bootstrap
+// Detect the Bootstrap version
 export function detectBootstrapVersion(): 4 | 5
 
-// Отримання CSS класів для версії
+// Get the CSS classes for a version
 export const getBootstrapClasses = (version: 4 | 5): BootstrapClasses
 
-// Перевірка чи є клас дійсним для версії
+// Check whether a class is valid for a version
 export const isBootstrapClassValid = (className: string, version: 4 | 5): boolean
 ```
 
-### 2. BS4 Адаптер (`bootstrap-vue-v4.ts`)
+### 2. BS4 Adapter (`bootstrap-vue-v4.ts`)
 
-Повна конфіграція компонентів для Bootstrap 4:
+Full component configuration for Bootstrap 4:
 
 ```typescript
 export const bootstrapVueV4Adapter: UIAdapter = {
@@ -88,20 +88,20 @@ export const bootstrapVueV4Adapter: UIAdapter = {
     text: { component: 'b-form-input', ... },
     checkbox: { component: 'b-form-checkbox', ... },
     switch: { /* custom-switch configuration */ },
-    // ... інші типи input
+    // ... other input types
   },
   layout: {
     form: { component: 'b-form' },
     row: { component: 'b-row' },
-    // ... інша конфіграція макета
+    // ... other layout configuration
   },
-  buttons: { /* конфіграція кнопок */ }
+  buttons: { /* buttons configuration */ }
 }
 ```
 
-### 3. Адаптивний Адаптер (`bootstrap-adaptive.ts`)
+### 3. Adaptive Adapter (`bootstrap-adaptive.ts`)
 
-Автоматично вибирає адаптер на основі версії:
+Automatically picks the adapter based on the version:
 
 ```typescript
 export function getBootstrapAdapterSync(): UIAdapter {
@@ -112,16 +112,16 @@ export function getBootstrapAdapterSync(): UIAdapter {
 }
 ```
 
-## Реєстрація Адаптерів
+## Adapter Registration
 
-Все адаптери реєструються в `adapters/index.ts`:
+All adapters are registered in `adapters/index.ts`:
 
 ```typescript
 // Bootstrap 5
 adapterRegistry.set('bootstrap-vue', {
   name: 'bootstrap-vue',
   create: createBootstrapVueAdapter,
-  validate: () => { /* перевірка наявності */ },
+  validate: () => { /* presence check */ },
   dependencies: ['bootstrap-vue', 'bootstrap']
 })
 
@@ -129,39 +129,39 @@ adapterRegistry.set('bootstrap-vue', {
 adapterRegistry.set('bootstrap-vue-v4', {
   name: 'bootstrap-vue-v4',
   create: () => bootstrapVueV4Adapter,
-  validate: () => { /* перевірка наявності */ },
+  validate: () => { /* presence check */ },
   dependencies: ['bootstrap-vue', 'bootstrap']
 })
 
-// Адаптивний
+// Adaptive
 adapterRegistry.set('bootstrap-adaptive', {
   name: 'bootstrap-adaptive',
   create: getBootstrapAdapterSync,
-  validate: () => { /* перевірка наявності */ },
+  validate: () => { /* presence check */ },
   dependencies: ['bootstrap-vue', 'bootstrap']
 })
 ```
 
-## API Адаптерів
+## Adapter API
 
-### UIAdapter Інтерфейс
+### UIAdapter Interface
 
 ```typescript
 interface UIAdapter {
-  name?: string                          // Ім'я адаптера
-  version?: string                       // Версія Bootstrap
-  inputs: InputAdapterConfig             // Конфіградія для input компонентів
-  layout: LayoutAdapterConfig            // Конфіградія для макета
-  buttons: ButtonAdapterConfig           // Конфіградія для кнопок
-  setup?: () => void                     // Ініціалізація при завантаженні
-  cleanup?: () => void                   // Очищення при видаленні
-  validateField?: (value, rules) => Promise<boolean>  // Валідація поля
-  options?: {                            // Framework-специфічні опції
-    prefix?: string                      // Префікс компоненту (B для Bootstrap)
-    useWrapper?: boolean                 // Використовувати wrapper
-    defaultProps?: Record<string, any>   // За замовчуванням props
-    useValidationStates?: boolean        // Валідаційні стани
-    validationStateProps?: {             // Опції валідаційних станів
+  name?: string                          // Adapter name
+  version?: string                       // Bootstrap version
+  inputs: InputAdapterConfig             // Configuration for the input components
+  layout: LayoutAdapterConfig            // Configuration for the layout
+  buttons: ButtonAdapterConfig           // Configuration for the buttons
+  setup?: () => void                     // Initialization on load
+  cleanup?: () => void                   // Cleanup on removal
+  validateField?: (value, rules) => Promise<boolean>  // Field validation
+  options?: {                            // Framework-specific options
+    prefix?: string                      // Component prefix (B for Bootstrap)
+    useWrapper?: boolean                 // Use a wrapper
+    defaultProps?: Record<string, any>   // Props by default
+    useValidationStates?: boolean        // Validation states
+    validationStateProps?: {             // Options of the validation states
       state: boolean | null
       invalidFeedback?: string
       validFeedback?: string
@@ -171,76 +171,76 @@ interface UIAdapter {
 }
 ```
 
-## Тестування
+## Testing
 
-### Перевірка Детектора
+### Checking the Detector
 
 ```typescript
 import { detectBootstrapVersion } from '@/adapters/bootstrap-detect'
 
-// В консолі браузера
+// In the browser console
 const version = detectBootstrapVersion()
-console.log(`Версія Bootstrap: ${version}`)  // 4 або 5
+console.log(`Bootstrap version: ${version}`)  // 4 or 5
 ```
 
-### Перевірка Адаптера
+### Checking the Adapter
 
 ```typescript
 import { getBootstrapAdapterSync } from '@/adapters/bootstrap-adaptive'
 
 const adapter = getBootstrapAdapterSync()
-console.log(`Адаптер: ${adapter.name}`)
-console.log(`Версія: ${adapter.version}`)
-console.log(`Input типи:`, Object.keys(adapter.inputs))
-console.log(`Layout компоненти:`, Object.keys(adapter.layout))
+console.log(`Adapter: ${adapter.name}`)
+console.log(`Version: ${adapter.version}`)
+console.log(`Input types:`, Object.keys(adapter.inputs))
+console.log(`Layout components:`, Object.keys(adapter.layout))
 ```
 
-## Розвиток та Розширення
+## Development and Extension
 
-### Додавання Нового Адаптера
+### Adding a New Adapter
 
-1. Створити новий файл адаптера в `/src/adapters/`
-2. Реалізувати інтерфейс `UIAdapter`
-3. Експортувати адаптер як constant або функцію
-4. Зареєструвати адаптер в `index.ts`
-5. Оновити тип `AdapterName`
+1. Create a new adapter file in `/src/adapters/`
+2. Implement the `UIAdapter` interface
+3. Export the adapter as a constant or a function
+4. Register the adapter in `index.ts`
+5. Update the `AdapterName` type
 
-### Додавання Bootstrap 6+ Адаптера
+### Adding a Bootstrap 6+ Adapter
 
 ```typescript
 // src/adapters/bootstrap-vue-v6.ts
 export const bootstrapVueV6Adapter: UIAdapter = {
   name: 'bootstrap-vue-v6',
   version: '6.0.0',
-  inputs: { /* конфіградія */ },
-  layout: { /* конфіградія */ },
-  buttons: { /* конфіградія */ }
+  inputs: { /* configuration */ },
+  layout: { /* configuration */ },
+  buttons: { /* configuration */ }
 }
 
-// Оновити detectBootstrapVersion()
+// Update detectBootstrapVersion()
 export function detectBootstrapVersion(): 4 | 5 | 6 {
-  // додати логіку для BS6
+  // add the logic for BS6
 }
 ```
 
-## Відомі Проблеми
+## Known Issues
 
-- Адаптер використовує `require()` для динамічного імпорту, що може не працювати в деяких环境
-- Кешування адаптера глобальне, тому версія не змінюється під час виконання
-- Деякі CSS класи можуть не працювати якщо Bootstrap не повністю завантажений
+- The adapter uses `require()` for the dynamic import, which may not work in some environments
+- The adapter cache is global, so the version does not change during execution
+- Some CSS classes may not work if Bootstrap is not fully loaded
 
-## Лічензія
+## License
 
 MIT
 
-## Прямі Посилання
+## Direct Links
 
-- Bootstrap 4 Документація: https://getbootstrap.com/docs/4.6/
-- Bootstrap 5 Документація: https://getbootstrap.com/docs/5.0/
+- Bootstrap 4 Documentation: https://getbootstrap.com/docs/4.6/
+- Bootstrap 5 Documentation: https://getbootstrap.com/docs/5.0/
 - Bootstrap Vue: https://bootstrap-vue.org/
 
-## Доступні адаптери
+## Available Adapters
 - bootstrap-vue (2/3)
 - bootstrap-vue-v4
 - bootstrap-adaptive
-- tailwind (base styles via Tailwind utility класами)
+- tailwind (base styles via Tailwind utility classes)

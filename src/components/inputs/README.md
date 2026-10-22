@@ -1,91 +1,91 @@
-# Vue Edit Form Inputs - Структура компонентів
+# Vue Edit Form Inputs - Component Structure
 
-## Архітектура
+## Architecture
 
-Всі 14 input компонентів мають **однорідну структуру**:
+All 14 input components have a **uniform structure**:
 
 ```
 input-name/
-├── index.vue           # Компонент (wrapper або базований на BaseInput)
-├── types.ts            # TypeScript типи (розширюють BaseInputProps)
+├── index.vue           # Component (wrapper or based on BaseInput)
+├── types.ts            # TypeScript types (extend BaseInputProps)
 └── adapters/
-    ├── bootstrap-vue.ts  # Функція трансформації пропсів або компонент
-    └── index.ts          # Re-export для зручного імпорту
+    ├── bootstrap-vue.ts  # Props transformation function or component
+    └── index.ts          # Re-export for convenient import
 ```
 
-## 14 Input типів
+## 14 Input types
 
 ### 1. **Text Input** - `text/`
-- **Використання**: `<TextInput v-model="value" />`
-- **Базований на**: BaseInput компонент (wrapper)
-- **Адаптер**: `transformBootstrapProps()` функція
+- **Usage**: `<TextInput v-model="value" />`
+- **Based on**: BaseInput component (wrapper)
+- **Adapter**: `transformBootstrapProps()` function
 
 ### 2. **Textarea Input** - `textarea/`
-- **Використання**: `<TextareaInput v-model="value" />`
-- **Структура**: Adapter-based
-- **Компонент**: Використовує `b-form-textarea`
+- **Usage**: `<TextareaInput v-model="value" />`
+- **Structure**: Adapter-based
+- **Component**: Uses `b-form-textarea`
 
 ### 3. **Checkbox Input** - `checkbox/`
-- **Використання**: `<CheckboxInput v-model="value" />`
-- **Базований на**: BaseInput компонент (wrapper)
-- **Функціональність**: Одиночний checkbox та checkbox group
+- **Usage**: `<CheckboxInput v-model="value" />`
+- **Based on**: BaseInput component (wrapper)
+- **Functionality**: Single checkbox and checkbox group
 
 ### 4. **Select Input** - `select/`
-- **Використання**: `<SelectInput v-model="value" :options="options" />`
-- **Базований на**: BaseInput компонент (wrapper)
-- **Функціональність**: Select з search, multiple, clearable
+- **Usage**: `<SelectInput v-model="value" :options="options" />`
+- **Based on**: BaseInput component (wrapper)
+- **Functionality**: Select with search, multiple, clearable
 
 ### 5. **Number Input** - `number/`
-- **Використання**: `<NumberInput v-model="value" />`
-- **Базований на**: BaseInput компонент (wrapper)
+- **Usage**: `<NumberInput v-model="value" />`
+- **Based on**: BaseInput component (wrapper)
 - **Props**: min, max, step, precision
 
 ### 6. **Radio Input** - `radio/`
-- **Використання**: `<RadioInput v-model="value" :options="options" />`
-- **Структура**: Adapter-based
-- **Компонент**: Використовує `b-form-radio`
+- **Usage**: `<RadioInput v-model="value" :options="options" />`
+- **Structure**: Adapter-based
+- **Component**: Uses `b-form-radio`
 
 ### 7. **Range Input** - `range/`
-- **Використання**: `<RangeInput v-model="value" />`
-- **Структура**: Adapter-based
-- **Компонент**: Використовує `b-form-input` type="range"
+- **Usage**: `<RangeInput v-model="value" />`
+- **Structure**: Adapter-based
+- **Component**: Uses `b-form-input` type="range"
 
 ### 8. **Date Input** - `date/`
-- **Використання**: `<DateInput v-model="value" />`
-- **Структура**: Adapter-based
-- **Компонент**: Датапікер
+- **Usage**: `<DateInput v-model="value" />`
+- **Structure**: Adapter-based
+- **Component**: Date picker
 
 ### 9. **Time Input** - `time/`
-- **Використання**: `<TimeInput v-model="value" />`
-- **Структура**: Adapter-based
-- **Компонент**: Тайм пікер
+- **Usage**: `<TimeInput v-model="value" />`
+- **Structure**: Adapter-based
+- **Component**: Time picker
 
 ### 10. **File Input** - `file/`
-- **Використання**: `<FileInput v-model="value" />`
-- **Структура**: Adapter-based
+- **Usage**: `<FileInput v-model="value" />`
+- **Structure**: Adapter-based
 - **Props**: accept, multiple, capture
 
 ### 11. **Color Input** - `color/`
-- **Використання**: `<ColorInput v-model="value" />`
-- **Структура**: Adapter-based
-- **Компонент**: Color picker
+- **Usage**: `<ColorInput v-model="value" />`
+- **Structure**: Adapter-based
+- **Component**: Color picker
 
 ### 12. **Switch Input** - `switch/`
-- **Використання**: `<SwitchInput v-model="value" />`
-- **Структура**: Adapter-based
-- **Компонент**: Toggle switch
+- **Usage**: `<SwitchInput v-model="value" />`
+- **Structure**: Adapter-based
+- **Component**: Toggle switch
 
 ### 13. **Tags Input** - `tags/`
-- **Використання**: `<TagsInput v-model="value" />`
-- **Структура**: Adapter-based
-- **Компонент**: Tags editor
+- **Usage**: `<TagsInput v-model="value" />`
+- **Structure**: Adapter-based
+- **Component**: Tags editor
 
 ### 14. **Rich Text Input** - `rich-text/`
-- **Використання**: `<RichTextInput v-model="value" />`
-- **Структура**: Adapter-based
-- **Компонент**: WYSIWYG редактор
+- **Usage**: `<RichTextInput v-model="value" />`
+- **Structure**: Adapter-based
+- **Component**: WYSIWYG editor
 
-## Base Props - Усі компоненти мають ці базові пропси
+## Base Props - All components have these base props
 
 ```typescript
 interface BaseInputProps {
@@ -104,34 +104,34 @@ interface BaseInputProps {
 }
 ```
 
-## Emits - Стандартні events
+## Emits - Standard events
 
-Всі компоненти емітять:
-- `@update:modelValue` - коли значення змінюється
-- `@change` - coли значення підтверджено
-- `@input` - при введенні (деякі компоненти)
-- `@error` - при помилці (валідація)
+All components emit:
+- `@update:modelValue` - when the value changes
+- `@change` - when the value is confirmed
+- `@input` - on input (some components)
+- `@error` - on error (validation)
 
-## Адаптери
+## Adapters
 
-Кожен компонент має структуру адаптера:
+Each component has an adapter structure:
 
 ```typescript
-// text/adapters/bootstrap-vue.ts - Функція трансформації
+// text/adapters/bootstrap-vue.ts - Transformation function
 export function transformBootstrapProps(props: TextInputProps) {
-  return { /* трансформовані пропси */ };
+  return { /* transformed props */ };
 }
 
-// radio/adapters/bootstrap-vue.ts - Компонент адаптер
+// radio/adapters/bootstrap-vue.ts - Adapter component
 export default defineComponent({
-  props: { /* пропси */ },
-  setup(props) { /* логіка */ }
+  props: { /* props */ },
+  setup(props) { /* logic */ }
 });
 ```
 
-## Правила використання
+## Usage rules
 
-### Одиничні значення (Text, Number, Date, Time, File, Color, Switch, Textarea, Rich-Text)
+### Single values (Text, Number, Date, Time, File, Color, Switch, Textarea, Rich-Text)
 ```vue
 <TextInput 
   v-model="text" 
@@ -140,7 +140,7 @@ export default defineComponent({
 />
 ```
 
-### Множинні значення з опціями (Select, Radio, Checkbox, Tags)
+### Multiple values with options (Select, Radio, Checkbox, Tags)
 ```vue
 <SelectInput 
   v-model="selected"
@@ -152,46 +152,46 @@ export default defineComponent({
 />
 ```
 
-## Видалені файли
+## Removed files
 
-✅ Всі `composable.ts` файли видалені - логіка перенесена в компоненти  
-✅ `meta/` папка видалена - застаріла з першої версії  
-✅ Shell скрипти видалені - більше не потрібні  
-✅ Старі `bootstrap/` папки видалені - уніфіковано
+✅ All `composable.ts` files are removed - the logic was moved into the components  
+✅ The `meta/` folder is removed - outdated since the first version  
+✅ Shell scripts are removed - no longer needed  
+✅ The old `bootstrap/` folders are removed - unified
 
-## Новий порядок імпортів
+## New import order
 
-**Було:**
+**Before:**
 ```typescript
 import { transformBootstrapProps } from './adapters/bootstrap-vue';
 ```
 
-**Тепер (оптимізовано):**
+**Now (optimized):**
 ```typescript
 import { transformBootstrapProps } from './adapters';
 ```
 
-## Перевірка структури
+## Structure check
 
-Команди для перевірки:
+Commands to check:
 ```bash
-# Переглянути структуру всіх компонентів
+# View the structure of all components
 ls -la inputs/*/
 
-# Переглянути адаптери
+# View the adapters
 ls -la inputs/*/adapters/
 
-# Переглянути типи
+# View the types
 ls -la inputs/*/types.ts
 
-# Шукати старі файли
-find inputs/ -name "composable.ts"  # Має бути пусто
-find inputs/ -name "*.sh"           # Має бути пусто
+# Search for the old files
+find inputs/ -name "composable.ts"  # Must be empty
+find inputs/ -name "*.sh"           # Must be empty
 ```
 
-## Інформація про компоненти
+## Component information
 
-| Компонент | Тип | Базований на | Адаптер |
+| Component | Type | Based on | Adapter |
 |-----------|-----|-------------|---------|
 | Text | String | BaseInput | transformBootstrapProps |
 | Textarea | String | Adapter | BootstrapTextareaInput |
@@ -210,6 +210,6 @@ find inputs/ -name "*.sh"           # Має бути пусто
 
 ---
 
-**Дата оптимізації**: 10 листопада 2025 р.  
-**Структура**: ✅ Повністю оптимізована і уніфікована  
-**Статус**: Готово до використання  
+**Optimization date**: 10 November 2025  
+**Structure**: ✅ Fully optimized and unified  
+**Status**: Ready to use  

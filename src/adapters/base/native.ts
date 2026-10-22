@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue-demi';
+import { defineComponent, h } from 'vue';
 import type { UIAdapter, FormGroupProps, InputProps } from './UIAdapter';
 
 // Simple native components

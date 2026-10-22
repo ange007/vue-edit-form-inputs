@@ -1,4 +1,4 @@
-import { h } from 'vue-demi';
+import { h } from 'vue';
 import type { UIAdapter, FormGroupProps } from '../base/UIAdapter';
 
 // Wrap old vuetify adapter to new UIAdapter format

@@ -181,7 +181,12 @@ describe('getInputProps — 3-tier schema separation', () => {
             expect(props.step).toBeUndefined();
         });
 
-        it('does NOT spread top-level multiple/searchable/clearable', () => {
+        // `multiple` and `clearable` - universal top-level keys (see
+        // useEditFormInputs.ts:520). Without them a select with `clearable` silently became
+        // a plain one, and `SelectInput` picked the adapter by those very flags - that is,
+        // a **different component** was rendered.
+        // `searchable` did not become universal and is still not passed through.
+        it('spreads multiple/clearable, but not searchable', () => {
             const api = useEditFormInputs({});
             const input = makeInput({
                 type: 'select',
@@ -191,9 +196,9 @@ describe('getInputProps — 3-tier schema separation', () => {
                 clearable: true,
             });
             const props = api.getInputProps(input);
-            expect(props.multiple).toBeUndefined();
+            expect(props.multiple).toBe(true);
+            expect(props.clearable).toBe(true);
             expect(props.searchable).toBeUndefined();
-            expect(props.clearable).toBeUndefined();
         });
 
         it('does NOT spread top-level variant/size/icon (button)', () => {
@@ -281,7 +286,12 @@ describe('getInputProps — 3-tier schema separation', () => {
                 options: { multiple: false, clearable: true },
             });
             const props = api.getInputProps(input);
-            expect(props.type).toBe('select');
+            // `type` in the schema is the FIELD KIND ('select'), not the HTML type: passing
+            // it on as the `type` prop leaked it into the markup (in the switch
+            // fallback <input type="checkbox"> turned into
+            // <input type="switch"> - an invalid type, so the browser rendered a
+            // text field).
+            expect(props.type).toBeUndefined();
             expect(props.items).toEqual({ active: 'Active', inactive: 'Inactive' });
             expect(props.value).toBe('active');
             expect(props.multiple).toBe(false);

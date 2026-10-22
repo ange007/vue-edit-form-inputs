@@ -1,8 +1,8 @@
 import { vi } from 'vitest'
-import { isVue3 } from 'vue-demi'
+import { version } from 'vue'
 
 // Ensure vue-demi is properly initialized for Vue 2
-if (isVue3) {
+if (String(version).startsWith('3')) {
   console.warn('[Test Setup] Warning: vue-demi is in Vue 3 mode, expected Vue 2')
 }
 

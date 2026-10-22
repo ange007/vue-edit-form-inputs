@@ -1,7 +1,7 @@
 import { addons, types } from '@storybook/manager-api'
 
-// Додати глобальну конфіг Storybook
+// Add the global Storybook config
 addons.register('bootstrap-vue-addon', () => {
-  // Цей скрипт загружає при запуску
+  // This script is loaded on startup
 })
 

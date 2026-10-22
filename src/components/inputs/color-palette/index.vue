@@ -55,6 +55,7 @@
         :value="modelValue || ''"
         :disabled="disabled"
         :placeholder="placeholder || '#000000'"
+        :aria-label="i18n.t('colorPalette.custom')"
         @input="onHexInput"
         @blur="onHexBlur"
       />
@@ -218,17 +219,22 @@ return v;
     }
   },
 
-  beforeUnmount() {
-    this.themeObserver?.disconnect();
-    this.themeObserver = null;
-  },
-  // Vue 2 fallback
+  // Vue 2.7 calls `beforeDestroy`, Vue 3 calls `beforeUnmount`; each ignores the other's name, so
+  // both are declared and both delegate to one method.
   beforeDestroy() {
-    this.themeObserver?.disconnect();
-    this.themeObserver = null;
+    this.stopWatchingTheme();
+  },
+
+  beforeUnmount() {
+    this.stopWatchingTheme();
   },
 
   methods: {
+    stopWatchingTheme() {
+      this.themeObserver?.disconnect();
+      this.themeObserver = null;
+    },
+
     resolveThemeTokens() {
       const tokens = this.getTokens();
       const out: ResolvedThemeSwatch[] = [];
@@ -344,7 +350,7 @@ this.emit('#' + v);
   }
   &__group-label {
     font-size: 0.75rem;
-    color: rgba(0, 0, 0, 0.5);
+    color: var(--efi-muted, rgba(0, 0, 0, 0.5));
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -357,14 +363,14 @@ this.emit('#' + v);
     width: 24px;
     height: 24px;
     border-radius: 6px;
-    border: 1px solid rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.18));
     padding: 0;
     cursor: pointer;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
 
     &:hover  { transform: translateY(-1px); }
     &.is-active {
-      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bs-primary, #0d6efd);
+      box-shadow: 0 0 0 2px var(--efi-bg, #fff), 0 0 0 4px var(--efi-accent, var(--bs-primary, #0d6efd));
     }
     &:disabled { cursor: not-allowed; opacity: 0.5; }
   }
@@ -382,7 +388,7 @@ this.emit('#' + v);
   &__custom-input {
     width: 32px;
     height: 32px;
-    border: 1px solid rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.18));
     border-radius: 6px;
     padding: 0;
     background: transparent;
@@ -392,26 +398,29 @@ this.emit('#' + v);
   &__custom-hint {
     margin-left: 0.4rem;
     font-size: 0.85rem;
-    color: rgba(0, 0, 0, 0.55);
+    color: var(--efi-muted, rgba(0, 0, 0, 0.55));
   }
   &__hex {
     flex: 1;
     min-width: 80px;
     padding: 0.3rem 0.5rem;
-    border: 1px solid rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.2));
     border-radius: 4px;
+    background: var(--efi-bg, #fff);
+    color: var(--efi-fg, #212529);
     font-family: ui-monospace, monospace;
     font-size: 0.85rem;
   }
   &__clear {
     background: transparent;
-    border: 1px solid rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.15));
     border-radius: 4px;
     width: 28px;
     height: 28px;
     line-height: 1;
+    color: var(--efi-fg, inherit);
     cursor: pointer;
-    &:hover { background: rgba(0, 0, 0, 0.05); }
+    &:hover { background: var(--efi-surface, rgba(0, 0, 0, 0.05)); }
   }
 }
 </style>

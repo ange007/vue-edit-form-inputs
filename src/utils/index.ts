@@ -36,8 +36,6 @@ export const utils = {
 export function initUtils() {
   const vueCompat = initVueCompat();
 
-  console.log('[Utils] Initialized all utilities');
-
   return {
     vueCompat,
     utils

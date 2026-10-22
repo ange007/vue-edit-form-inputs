@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    // Основні налаштування
+    // Basic settings
     "target": "ES2018",
     "module": "ESNext",
     "lib": ["ES2018", "DOM", "DOM.Iterable"],
@@ -11,14 +11,14 @@
     "isolatedModules": true,
     "useDefineForClassFields": true,
 
-    // Вихідні файли
+    // Output files
     "outDir": "./dist/types",
     "rootDir": "./src",
     "declaration": true,
     "declarationMap": false,
     "sourceMap": false,
 
-    // Строгість TypeScript
+    // TypeScript strictness
     "strict": false,
     "noImplicitAny": false,
     "noImplicitReturns": false,
@@ -27,21 +27,21 @@
     "noUnusedParameters": false,
     "exactOptionalPropertyTypes": false,
 
-    // Додаткові перевірки
+    // Additional checks
     "noUncheckedIndexedAccess": false,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": false,
 
-    // Експериментальні функції
+    // Experimental features
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
 
-    // JSX (для Vue)
+    // JSX (for Vue)
     "jsx": "preserve",
     "jsxFactory": "h",
     "jsxFragmentFactory": "Fragment",
 
-    // Шляхи та псевдоніми
+    // Paths and aliases
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
@@ -56,7 +56,7 @@
       "@/utils/*": ["src/utils/*"]
     },
 
-    // Типи
+    // Types
     "types": [
       "node"
     ],
@@ -65,16 +65,16 @@
       "src/types"
     ],
 
-    // Пропуск перевірки бібліотек
+    // Skip library type checking
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
 
-    // Додаткові налаштування для Vue
+    // Additional settings for Vue
     "allowJs": true,
     "checkJs": false
   },
 
-  // Включені файли
+  // Included files
   "include": [
     "src/**/*",
     "src/**/*.vue",
@@ -84,7 +84,7 @@
     "src/**/*.jsx"
   ],
 
-  // Виключені файли
+  // Excluded files
   "exclude": [
     "node_modules",
     "dist",
@@ -97,7 +97,7 @@
     "**/*.test.js"
   ],
 
-  // Налаштування для Vue
+  // Settings for Vue
   "vueCompilerOptions": {
     "target": 2.7,
     "extensions": [".vue"],
@@ -109,7 +109,7 @@
     }
   },
 
-  // Налаштування для ts-node (якщо потрібно)
+  // Settings for ts-node (if needed)
   "ts-node": {
     "esm": true,
     "experimentalSpecifierResolution": "node"

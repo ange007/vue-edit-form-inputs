@@ -11,7 +11,7 @@
  *   validationEngine.registerRule(...createRemoteRule({
  *     name: 'unique_email',
  *     endpoint: '/api/users/check-email',
- *     message: 'Email вже зареєстрований'
+ *     message: 'Email is already registered'
  *   }))
  *
  *   // Schema: { key: 'email', validation: [{ name: 'unique_email' }] }

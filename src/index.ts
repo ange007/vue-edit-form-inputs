@@ -1,4 +1,4 @@
-import { App } from 'vue-demi';
+import { App } from 'vue';
 import EditFormInputs from './components/EditFormInputs.vue';
 
 // Main component export
@@ -108,14 +108,17 @@ export { extractSchemaDefaults } from './utils/helpers';
 
 export { version } from './version';
 
-// Plugin install functions
-const install = (app: App, options = {}) => {
-  app.component('EditFormInputs', EditFormInputs);
-};
-
-const installVue2 = (Vue: any, options = {}) => {
-  Vue.component('EditFormInputs', EditFormInputs);
-};
+// Plugin install functions.
+//
+// `install.ts` holds the real installer: it registers the input and the structure components,
+// builds the UI adapter, provides the options and the host's `httpGet`, and sets the global
+// properties.
+//
+// The stubs that used to be HERE registered only the `<edit-form-inputs>` component and dropped
+// the options on the floor. `httpGet` never reached the inputs, so a select whose options come
+// from a dependent field fetched them WITHOUT the auth token — 401, and the options never
+// arrived. `install.ts` was in the package the whole time and nothing imported it.
+import { install, installVue2 } from './install';
 
 export { install, installVue2 };
 

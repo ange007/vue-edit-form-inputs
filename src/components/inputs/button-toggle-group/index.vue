@@ -171,7 +171,7 @@ current.push(value);
 .btn-toggle--pressed,
 .btn-toggle--primary.btn-toggle--pressed {
   background: var(--btg-primary, #0d6efd);
-  color: #fff;
+  color: var(--btg-active-color, #fff);
   border-color: var(--btg-primary, #0d6efd);
 }
 

@@ -80,23 +80,6 @@ describe('PluginRegistry - Unit Tests', () => {
       expect(pluginRegistry.version).toBe(initialVersion + 1)
     })
 
-    it('should log registration', () => {
-      const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-
-      const plugin: InputPlugin = {
-        name: 'LogTest',
-        type: 'log-test',
-        component: {} as any
-      }
-
-      pluginRegistry.register(plugin)
-
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Plugin registered')
-      )
-
-      consoleSpy.mockRestore()
-    })
   })
 
   describe('unregister', () => {
@@ -136,26 +119,6 @@ describe('PluginRegistry - Unit Tests', () => {
       expect(pluginRegistry.version).toBe(versionAfterRegister + 1)
     })
 
-    it('should log unregistration', () => {
-      const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-
-      const plugin: InputPlugin = {
-        name: 'LogTest',
-        type: 'log-test',
-        component: {} as any
-      }
-
-      pluginRegistry.register(plugin)
-      consoleSpy.mockClear()
-
-      pluginRegistry.unregister('log-test')
-
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Plugin unregistered')
-      )
-
-      consoleSpy.mockRestore()
-    })
   })
 
   describe('get', () => {

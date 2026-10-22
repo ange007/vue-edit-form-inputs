@@ -93,6 +93,7 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue';
 import { createLoggerFromOptions } from '../../utils/Logger';
 import { getEFITexts } from '../../utils/localeTexts';
 import { evaluateCondition } from '../../utils/conditionEval';
@@ -101,7 +102,16 @@ export default {
   name: 'SwitchSection',
 
   components: {
-    EditFormInputs: () => import('../EditFormInputs.vue')
+    // SSR-safety: unwrap `.default` ourselves — vue-server-renderer's async
+    // component resolver doesn't recognize Rollup's spec-compliant (frozen)
+    // ES module namespace object (it only checks the legacy `__esModule`
+    // flag, never `Symbol.toStringTag`), so without this it crashes with
+    // "Cannot add property _Ctor, object is not extensible".
+    //
+    // `defineAsyncComponent` is not optional in Vue 3 — a component registered as a
+    // bare function is a FUNCTIONAL component there, and the promise it returns is
+    // rendered as the text "[object Promise]".
+    EditFormInputs: defineAsyncComponent(() => import('../EditFormInputs.vue').then(m => m.default))
   },
 
   props: {
@@ -493,7 +503,6 @@ return false;
     },
 
     onNestedUpdate(data) {
-      console.log('[SwitchSection] onNestedUpdate received:', data);
       this.currentData = { ...data };
 
       // Update input value
@@ -511,14 +520,10 @@ return false;
 
       // Use emitStructureUpdate from mixin to preserve all form data
       this.emitStructureUpdate({ [this.input.getKey()]: payload });
-
-      console.log('[SwitchSection] Emitted update:', payload);
     },
 
     initializeFromValue() {
       const value = this.modelValue || this.value;
-
-      console.log('[SwitchSection] initializeFromValue:', value);
 
       if (value && typeof value === 'object') {
         if (value.enabled !== undefined) {
@@ -537,8 +542,6 @@ return false;
         this.isEnabled = true;
         this.currentData = {};
       }
-
-      console.log('[SwitchSection] Initialized - enabled:', this.isEnabled, 'data:', this.currentData);
     }
   }
 };

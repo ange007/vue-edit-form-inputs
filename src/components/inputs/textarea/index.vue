@@ -136,9 +136,9 @@
 <script lang="ts">
 import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
 import NativeTextareaInput from './adapters/native.vue';
-import BootstrapTextareaInput from './adapters/bootstrap-vue.vue';
-import VuetifyTextareaInput from './adapters/vuetify.vue';
-import TailwindTextareaInput from './adapters/tailwind.vue';
+const BootstrapTextareaInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyTextareaInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindTextareaInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import LanguageSelector from '../../common/LanguageSelector.vue';
 import { useMultiLang } from '../../../composables/useMultiLang';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
@@ -229,8 +229,6 @@ export default defineComponent({
         const lang = this.internalLang || this.currentLanguage || 'en';
         const result = this.modelValue[lang] !== undefined ? String(this.modelValue[lang]) : '';
 
-        console.log('[TextareaInput] translatedValue getter - lang:', lang, 'modelValue:', this.modelValue, 'result:', result);
-
         return result;
       }
 
@@ -255,7 +253,6 @@ export default defineComponent({
     currentLanguage: {
       handler(newLang) {
         if (newLang && newLang !== this.internalLang) {
-          console.log('[TextareaInput] currentLanguage prop changed:', this.internalLang, '->', newLang);
           this.internalLang = newLang;
           this.$nextTick(() => {
             this.$forceUpdate();
@@ -266,15 +263,13 @@ export default defineComponent({
     },
     internalLang(newLang, oldLang) {
       if (newLang !== oldLang) {
-        console.log('[TextareaInput] internalLang changed:', oldLang, '->', newLang, 'translatedValue:', this.translatedValue);
         this.$nextTick(() => {
           this.$forceUpdate();
         });
       }
     },
     modelValue: {
-      handler(newValue) {
-        console.log('[TextareaInput] modelValue changed:', newValue);
+      handler() {
         this.$forceUpdate();
       },
       deep: true
@@ -314,8 +309,6 @@ export default defineComponent({
       const lang = this.internalLang || this.currentLanguage || 'en';
 
       multiLangValue[lang] = value;
-
-      console.log('[TextareaInput] Saving value:', value, 'for lang:', lang, 'result:', multiLangValue);
 
       this.$emit('update:modelValue', multiLangValue);
     },

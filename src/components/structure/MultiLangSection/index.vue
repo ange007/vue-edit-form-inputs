@@ -33,8 +33,10 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue';
 import { createLoggerFromOptions } from '../../../utils/Logger';
 import { getEFITexts } from '../../../utils/localeTexts';
+import { loadStructureAdapter } from '../../../utils/structureAdapterFile';
 import _ from 'lodash';
 
 const POSSIBLE_LANGS = ['en', 'uk', 'de', 'fr', 'es', 'it', 'pl'];
@@ -99,7 +101,11 @@ export default {
   name: 'MultiLangSection',
 
   components: {
-    EditFormInputs: () => import('../../EditFormInputs.vue')
+    // SSR-safety: unwrap `.default` (see SwitchSection.vue for full rationale).
+    // `defineAsyncComponent` is not optional in Vue 3 — a component registered as a
+    // bare function is a FUNCTIONAL component there, and the promise it returns is
+    // rendered as the text "[object Promise]".
+    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
   },
 
   props: {
@@ -280,32 +286,10 @@ return fromGetOption;
     },
 
     languageSelectorAdapter() {
-      let adapterName = this.resolvedAdapter || 'native';
-
-      const adapterMap = {
-        'bootstrap': 'bootstrap-vue-2',
-        'bootstrapVue2': 'bootstrap-vue-2',
-        'bootstrap-vue': 'bootstrap-vue-2',
-        'bootstrapVue3': 'bootstrap-vue-next',
-        'bootstrap-vue-3': 'bootstrap-vue-next',
-        'vuetify': 'vuetify-2',
-        'vuetify2': 'vuetify-2',
-        'vuetify3': 'vuetify-3'
-      };
-
-      if (adapterMap[adapterName]) {
-        adapterName = adapterMap[adapterName];
-      }
-
-      if (typeof adapterName !== 'string') {
-        adapterName = 'native';
-      }
-
-      try {
-        return () => import(`./adapters/${adapterName}.vue`);
-      } catch (error) {
-        return () => import(`./adapters/native.vue`);
-      }
+      return loadStructureAdapter(
+        this.resolvedAdapter,
+        fileName => import(`./adapters/${fileName}.vue`)
+      );
     }
   },
 
@@ -344,12 +328,21 @@ return fromGetOption;
       this.currentLanguage = this.defaultLanguage;
     }
 
-    // Initialize data for all languages
+    // Initialize data for all languages — reassign whole object so
+    // reactivity picks up new keys on both Vue 2.7 and Vue 3.
+    const seeded = { ...this.currentData };
+    let added = false;
+
     this.languages.forEach(lang => {
-      if (!this.currentData[lang]) {
-        this.$set ? this.$set(this.currentData, lang, {}) : (this.currentData[lang] = {});
+      if (!seeded[lang]) {
+        seeded[lang] = {};
+        added = true;
       }
     });
+
+    if (added) {
+      this.currentData = seeded;
+    }
   },
 
   methods: {
@@ -497,14 +490,10 @@ return;
       const existingLangData = this.currentData[lang] || {};
       const mergedLangData = _.merge({}, existingLangData, data);
 
-      if (this.$set) {
-        this.$set(this.currentData, lang, mergedLangData);
-      } else {
-        this.currentData = {
-          ...this.currentData,
-          [lang]: mergedLangData
-        };
-      }
+      this.currentData = {
+        ...this.currentData,
+        [lang]: mergedLangData
+      };
 
       this.emitUpdate();
     },

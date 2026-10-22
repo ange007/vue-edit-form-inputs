@@ -1,4 +1,4 @@
-import { h } from 'vue-demi';
+import { h } from 'vue';
 import { createBootstrapVue3Shim } from '../../shims/bootstrap-vue3-shim';
 import type { UIAdapter, FormGroupProps } from '../base/UIAdapter';
 

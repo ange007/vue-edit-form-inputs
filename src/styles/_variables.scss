@@ -46,7 +46,7 @@ $lang-selector-max-width: 120px !default;
   background-color: $input-bg;
   border-color: $input-focus-border-color;
   outline: 0;
-  // Закоментовано щоб не конфліктувало з існуючими стилями проекту
+  // Left off so it does not conflict with the project's existing styles.
   // box-shadow: $input-focus-box-shadow;
 }
 

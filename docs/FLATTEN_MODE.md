@@ -1,18 +1,18 @@
 # 📋 Flatten Mode & useClearKey Option
 
-## Огляд
+## Overview
 
-Режим **Flatten** дозволяє зберігати дані структурних компонентів (Tabs, List, Section тощо) у плоскому форматі замість вкладених об'єктів.
+The **Flatten** mode allows storing the data of structure components (Tabs, List, Section, etc.) in a flat format instead of nested objects.
 
-Опція **useClearKey** контролює чи використовувати префікси для ключів у flatten режимі.
+The **useClearKey** option controls whether to use prefixes for keys in flatten mode.
 
 ---
 
-## 🎯 Режими роботи
+## 🎯 Working Modes
 
-### 1. Structured Mode (за замовчуванням)
+### 1. Structured Mode (default)
 
-Дані зберігаються як вкладені об'єкти:
+Data is stored as nested objects:
 
 ```javascript
 {
@@ -29,7 +29,7 @@
 }
 ```
 
-**Використання:**
+**Usage:**
 ```vue
 <edit-form-inputs
   v-model="formData"
@@ -40,9 +40,9 @@
 
 ---
 
-### 2. Flatten Mode з префіксами
+### 2. Flatten Mode with prefixes
 
-Дані зберігаються плоско з префіксами (ім'я структури + крапка):
+Data is stored flat with prefixes (structure name + dot):
 
 ```javascript
 {
@@ -55,7 +55,7 @@
 }
 ```
 
-**Використання:**
+**Usage:**
 ```vue
 <edit-form-inputs
   v-model="formData"
@@ -67,9 +67,9 @@
 
 ---
 
-### 3. Flatten Mode без префіксів (useClearKey)
+### 3. Flatten Mode without prefixes (useClearKey)
 
-Дані зберігаються плоско БЕЗ префіксів:
+Data is stored flat WITHOUT prefixes:
 
 ```javascript
 {
@@ -82,9 +82,9 @@
 }
 ```
 
-⚠️ **Увага:** При використанні `useClearKey` можливі конфлікти імен!
+⚠️ **Warning:** When using `useClearKey`, name conflicts are possible!
 
-**Використання:**
+**Usage:**
 ```vue
 <edit-form-inputs
   v-model="formData"
@@ -96,9 +96,9 @@
 
 ---
 
-## 📝 Приклади використання
+## 📝 Usage Examples
 
-### Приклад 1: Базове використання Flatten
+### Example 1: Basic Flatten usage
 
 ```vue
 <template>
@@ -145,7 +145,7 @@ export default {
 </script>
 ```
 
-**Результат (Flatten з префіксами):**
+**Result (Flatten with prefixes):**
 ```json
 {
   "main.text": "Sample",
@@ -157,14 +157,14 @@ export default {
 
 ---
 
-### Приклад 2: useClearKey для спрощеної структури
+### Example 2: useClearKey for a simplified structure
 
 ```vue
 <template>
   <div>
     <label>
       <input type="checkbox" v-model="useClearKey" />
-      Use Clear Keys (без префіксів)
+      Use Clear Keys (no prefixes)
     </label>
     
     <edit-form-inputs
@@ -188,7 +188,7 @@ export default {
 </script>
 ```
 
-**Результат (useClearKey = true):**
+**Result (useClearKey = true):**
 ```json
 {
   "text": "Sample",
@@ -200,9 +200,9 @@ export default {
 
 ---
 
-### Приклад 3: Виявлення конфліктів
+### Example 3: Detecting conflicts
 
-Коли `useClearKey = true` і різні структури мають однакові ключі:
+When `useClearKey = true` and different structures have identical keys:
 
 ```javascript
 schema: [
@@ -218,7 +218,7 @@ schema: [
       {
         key: 'secondary',
         inputs: [
-          { key: 'name', type: 'text' }  // ← "name" - ДУБЛІКАТ!
+          { key: 'name', type: 'text' }  // ← "name" - DUPLICATE!
         ]
       }
     ]
@@ -244,38 +244,38 @@ schema: [
 #### `is-flatten`
 - **Type:** `Boolean`
 - **Default:** `false`
-- **Description:** Вмикає flatten режим
+- **Description:** Enables flatten mode
 
 #### `options.useClearKey`
 - **Type:** `Boolean`
 - **Default:** `false`
-- **Description:** Використовувати чисті ключі без префіксів (тільки для flatten режиму)
+- **Description:** Use clear keys without prefixes (flatten mode only)
 
 ---
 
-## 🎨 Які компоненти підтримують?
+## 🎨 Which components are supported?
 
-### ✅ Підтримують flatten/useClearKey:
-- **Tabs** - кожен таб як окремий namespace
-- **List** - кожен item у списку
-- **Section** - секції як namespace
-- **MultiLangSection** - мультимовні секції
-- **Columns** - колонки (якщо мають key)
+### ✅ Support flatten/useClearKey:
+- **Tabs** - each tab as a separate namespace
+- **List** - each item in the list
+- **Section** - sections as a namespace
+- **MultiLangSection** - multilingual sections
+- **Columns** - columns (if they have a key)
 
-### Використання через StructureComponentMixin:
+### Usage through StructureComponentMixin:
 
-Всі структурні компоненти мають доступ до методів:
+All structure components have access to these methods:
 
 ```javascript
-// У вашому структурному компоненті
+// In your structure component
 methods: {
   onUpdate(data) {
     if (this.options.isFlatten) {
-      // Flatten режим
+      // Flatten mode
       const flatData = this.flattenData(data, this.componentKey, this.currentData)
       this.$emit('update:modelValue', { ...this.currentData, ...flatData })
     } else {
-      // Structured режим
+      // Structured mode
       this.$emit('update:modelValue', { [this.componentKey]: data })
     }
   },
@@ -291,45 +291,45 @@ methods: {
 
 ---
 
-## ⚠️ Обмеження і застереження
+## ⚠️ Limitations and Caveats
 
-### 1. Конфлікти імен з useClearKey
+### 1. Name conflicts with useClearKey
 
-При `useClearKey = true` різні структури можуть мати однакові ключі:
+With `useClearKey = true` different structures may have identical keys:
 
 ```javascript
-// ❌ ПРОБЛЕМА
+// ❌ PROBLEM
 {
-  "text": "From Main Tab",    // Який це? Main чи Advanced?
-  "text": "From Advanced Tab" // Перезапише попереднє значення
+  "text": "From Main Tab",    // Which one is it? Main or Advanced?
+  "text": "From Advanced Tab" // Will overwrite the previous value
 }
 
-// ✅ РІШЕННЯ: використовуйте унікальні імена або useClearKey = false
+// ✅ SOLUTION: use unique names or useClearKey = false
 {
   "main.text": "From Main Tab",
   "advanced.text": "From Advanced Tab"
 }
 ```
 
-### 2. Вкладені структури
+### 2. Nested structures
 
-При глибокій вкладеності (Tabs всередині Tabs):
+With deep nesting (Tabs inside Tabs):
 
 ```javascript
-// useClearKey = false (безпечно)
+// useClearKey = false (safe)
 {
   "outer.inner.text": "value"
 }
 
-// useClearKey = true (може бути конфлікт)
+// useClearKey = true (may conflict)
 {
-  "text": "value"  // З якого рівня вкладеності?
+  "text": "value"  // From which nesting level?
 }
 ```
 
-### 3. Масиви (List)
+### 3. Arrays (List)
 
-List завжди повертає масив, навіть у flatten режимі:
+List always returns an array, even in flatten mode:
 
 ```javascript
 // Flatten mode
@@ -343,18 +343,18 @@ List завжди повертає масив, навіть у flatten режи�
 
 ---
 
-## 💡 Коли використовувати
+## 💡 When to use
 
-### ✅ Використовуйте Flatten Mode:
+### ✅ Use Flatten Mode:
 
-- **Форми для API** що очікує плоску структуру
-- **Зберігання в БД** де кожне поле - окрема колонка
-- **Спрощена валідація** на рівні окремих полів
-- **Легша інтеграція** з backend системами
+- **Forms for APIs** that expect a flat structure
+- **Storage in a DB** where each field is a separate column
+- **Simplified validation** at the level of individual fields
+- **Easier integration** with backend systems
 
-**Приклад:**
+**Example:**
 ```javascript
-// Backend очікує:
+// Backend expects:
 {
   "user_first_name": "John",
   "user_last_name": "Doe",
@@ -362,7 +362,7 @@ List завжди повертає масив, навіть у flatten режи�
   "contact_phone": "+123456789"
 }
 
-// Schema з flatten + useClearKey:
+// Schema with flatten + useClearKey:
 [
   {
     type: 'tabs',
@@ -386,31 +386,31 @@ List завжди повертає масив, навіть у flatten режи�
 ]
 ```
 
-### ✅ Використовуйте useClearKey:
+### ✅ Use useClearKey:
 
-- **Немає конфліктів** між ключами різних структур
-- **Backend API** очікує ключі без префіксів
-- **Проста форма** без глибокої вкладеності
+- **No conflicts** between keys of different structures
+- **Backend API** expects keys without prefixes
+- **Simple form** without deep nesting
 
-### ❌ НЕ використовуйте useClearKey:
+### ❌ Do NOT use useClearKey:
 
-- **Можливі конфлікти** імен між різними структурами
-- **Глибока вкладеність** (Tabs всередині Tabs)
-- **Потрібна чітка ієрархія** даних
+- **Possible name conflicts** between different structures
+- **Deep nesting** (Tabs inside Tabs)
+- **A clear data hierarchy** is needed
 
 ---
 
 ## 🔍 Debugging
 
-### Console логи
+### Console logs
 
-При `useClearKey = true` ви побачите:
+With `useClearKey = true` you will see:
 
 ```
 [Tabs] Using clear keys (no prefix) for "main": ["text", "email", "number"]
 ```
 
-При виявленні дублікату:
+When a duplicate is detected:
 
 ```
 [Tabs] ⚠️ Duplicate key detected: "text"
@@ -420,16 +420,16 @@ List завжди повертає масив, навіть у flatten режи�
   The new value will overwrite the previous one.
 ```
 
-### Як діагностувати проблеми:
+### How to diagnose problems:
 
-1. **Відкрийте DevTools Console**
-2. **Шукайте логи** `[Tabs]`, `[List]`, `[Section]`
-3. **Перевірте warnings** про дублікати
-4. **Подивіться JSON** у `v-model` чи правильно зберігаються дані
+1. **Open the DevTools Console**
+2. **Look for logs** `[Tabs]`, `[List]`, `[Section]`
+3. **Check warnings** about duplicates
+4. **Inspect the JSON** in `v-model` to see whether the data is stored correctly
 
 ---
 
-## 📚 Додаткові ресурси
+## 📚 Additional Resources
 
 - [EditFormInputs README](./README.md)
 - [Structure Components Guide](./STRUCTURES.md)
@@ -437,21 +437,20 @@ List завжди повертає масив, навіть у flatten режи�
 
 ---
 
-## ✨ Підсумок
+## ✨ Summary
 
-| Режим | isFlatten | useClearKey | Формат ключів | Безпека |
-|-------|-----------|-------------|---------------|---------|
-| **Structured** | `false` | - | `main: { text: "..." }` | ✅ Безпечно |
-| **Flatten** | `true` | `false` | `"main.text": "..."` | ✅ Безпечно |
-| **Flatten Clear** | `true` | `true` | `"text": "..."` | ⚠️ Можливі конфлікти |
+| Mode | isFlatten | useClearKey | Key format | Safety |
+|-------|-----------|-------------|---------------|--------|
+| **Structured** | `false` | - | `main: { text: "..." }` | ✅ Safe |
+| **Flatten** | `true` | `false` | `"main.text": "..."` | ✅ Safe |
+| **Flatten Clear** | `true` | `true` | `"text": "..."` | ⚠️ Possible conflicts |
 
-**Рекомендації:**
-- За замовчуванням використовуйте **Structured** або **Flatten з префіксами**
-- Використовуйте **useClearKey** тільки коли впевнені що немає конфліктів
-- Завжди тестуйте з реальними даними
-- Моніторте console на наявність warnings
+**Recommendations:**
+- By default use **Structured** or **Flatten with prefixes**
+- Use **useClearKey** only when you are sure there are no conflicts
+- Always test with real data
+- Watch the console for warnings
 
 ---
 
-*Оновлено: 2026-02-09*
-
+*Updated: 2026-02-09*

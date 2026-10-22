@@ -1,4 +1,4 @@
-import { reactive, ref, computed, watch } from 'vue-demi';
+import { reactive, ref, computed, watch } from 'vue';
 import { IFormStore, IBaseEditFormInput } from '../types/interfaces';
 import { ValidationResult } from '../types';
 import _ from 'lodash';

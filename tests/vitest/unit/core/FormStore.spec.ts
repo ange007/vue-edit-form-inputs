@@ -45,15 +45,15 @@ describe('FormStore - Unit Tests', () => {
     })
 
     it('should merge data instead of replacing (deep merge)', () => {
-      // ВИПРАВКА: setData тепер робить глубокий merge замість повної заміни
+      // FIX: setData now performs a deep merge instead of a full replacement
       formStore.setData({ old: 'data', nested: { field1: 'value1' } })
       formStore.setData({ new: 'data', nested: { field2: 'value2' } })
 
-      // Результат - merge, а не заміна
-      expect(formStore.state.data.old).toBe('data')  // Старе поле збережено
-      expect(formStore.state.data.new).toBe('data')  // Нове поле додано
-      expect(formStore.state.data.nested.field1).toBe('value1')  // Вложене поле в старому об'єкті
-      expect(formStore.state.data.nested.field2).toBe('value2')  // Вложене поле в новому об'єкті
+      // Result - merge, not replacement
+      expect(formStore.state.data.old).toBe('data')  // Old field preserved
+      expect(formStore.state.data.new).toBe('data')  // New field added
+      expect(formStore.state.data.nested.field1).toBe('value1')  // Nested field in the old object
+      expect(formStore.state.data.nested.field2).toBe('value2')  // Nested field in the new object
     })
 
     it('should not update if data is the same', () => {
@@ -309,28 +309,28 @@ describe('FormStore - Unit Tests', () => {
   })
 
   // ============================================================================
-  // КРИТИЧНІ ТЕСТИ для реальних проблем
+  // CRITICAL TESTS for real problems
   // ============================================================================
 
   describe('CRITICAL: Columns - Data Loss Prevention', () => {
     it('should preserve data from other columns when updating one column', () => {
-      // Сценарій: Форма з 2 колонками
+      // Scenario: form with 2 columns
       formStore.setData({
         col1: { name: 'John', age: 30 },
         col2: { email: 'john@example.com', phone: '+123456789' }
       })
 
-      // Користувач змінює тільки col1
+      // The user changes only col1
       formStore.setData({
         col1: { name: 'Jane', age: 28 }
       })
 
-      // КРИТИЧНО: col2 НЕ повинна бути втрачена!
+      // CRITICAL: col2 must NOT be lost!
       expect(formStore.state.data.col1.name).toBe('Jane')
       expect(formStore.state.data.col1.age).toBe(28)
-      expect(formStore.state.data.col2).toBeDefined()  // col2 збережена
-      expect(formStore.state.data.col2.email).toBe('john@example.com')  // email збережена
-      expect(formStore.state.data.col2.phone).toBe('+123456789')  // phone збережена
+      expect(formStore.state.data.col2).toBeDefined()  // col2 preserved
+      expect(formStore.state.data.col2.email).toBe('john@example.com')  // email preserved
+      expect(formStore.state.data.col2.phone).toBe('+123456789')  // phone preserved
     })
 
     it('should handle multiple column updates without data loss', () => {
@@ -342,21 +342,21 @@ describe('FormStore - Unit Tests', () => {
 
       formStore.setData(initialData)
 
-      // Оновити col1
+      // Update col1
       formStore.setData({ col1: { field1: 'new_v1' } })
-      expect(formStore.state.data.col2.field3).toBe('v3')  // col2 нетронута
-      expect(formStore.state.data.col3.field5).toBe('v5')  // col3 нетронута
+      expect(formStore.state.data.col2.field3).toBe('v3')  // col2 untouched
+      expect(formStore.state.data.col3.field5).toBe('v5')  // col3 untouched
 
-      // Оновити col2
+      // Update col2
       formStore.setData({ col2: { field4: 'new_v4' } })
-      expect(formStore.state.data.col1.field2).toBe('v2')  // col1 нетронута
-      expect(formStore.state.data.col3.field5).toBe('v5')  // col3 нетронута
+      expect(formStore.state.data.col1.field2).toBe('v2')  // col1 untouched
+      expect(formStore.state.data.col3.field5).toBe('v5')  // col3 untouched
     })
   })
 
   describe('CRITICAL: MultiLangSection - Data Read/Write', () => {
     it('should preserve all languages when updating one language', () => {
-      // Сценарій: Багатомовне поле
+      // Scenario: multilang field
       const multiLangData = {
         title: {
           en: 'English Title',
@@ -367,21 +367,21 @@ describe('FormStore - Unit Tests', () => {
 
       formStore.setData(multiLangData)
 
-      // Користувач змінює тільки EN
+      // The user changes only EN
       formStore.setData({
         title: {
           en: 'New English Title'
         }
       })
 
-      // КРИТИЧНО: всі мови повинні бути збережені!
+      // CRITICAL: all languages must be preserved!
       expect(formStore.state.data.title.en).toBe('New English Title')
-      expect(formStore.state.data.title.uk).toBe('Українська Назва')  // uk збережена
-      expect(formStore.state.data.title.ru).toBe('Русское Название')  // ru збережена
+      expect(formStore.state.data.title.uk).toBe('Українська Назва')  // uk preserved
+      expect(formStore.state.data.title.ru).toBe('Русское Название')  // ru preserved
     })
 
     it('should allow reading multilang data after write', () => {
-      // Сценарій: Запис -> Читання -> Перевірка
+      // Scenario: Write -> Read -> Verify
       const initialTitle = {
         en: 'Hello',
         uk: 'Привіт'
@@ -389,17 +389,17 @@ describe('FormStore - Unit Tests', () => {
 
       formStore.setData({ title: initialTitle })
 
-      // Записуємо нові дані
+      // We write new data
       formStore.setData({ title: { en: 'Hi' } })
 
-      // КРИТИЧНО: мати змогу читати старі мови
+      // CRITICAL: be able to read the old languages
       const titleData = formStore.getDataByKey('title')
       expect(titleData.en).toBe('Hi')
-      expect(titleData.uk).toBe('Привіт')  // Повинна прочитатись стара uk мова
+      expect(titleData.uk).toBe('Привіт')  // The old uk language must be readable
     })
 
     it('should handle nested multilang data with field preservation', () => {
-      // Сценарій: Вложена структура з багатомовністю
+      // Scenario: nested structure with multilang
       formStore.setData({
         content: {
           title: { en: 'Title', uk: 'Назва' },
@@ -408,25 +408,25 @@ describe('FormStore - Unit Tests', () => {
         }
       })
 
-      // Змінюємо тільки content.title.en
+      // We change only content.title.en
       formStore.setData({
         content: {
           title: { en: 'New Title' }
         }
       })
 
-      // КРИТИЧНО: всі поля мають бути збережені!
+      // CRITICAL: all fields must be preserved!
       expect(formStore.state.data.content.title.en).toBe('New Title')
-      expect(formStore.state.data.content.title.uk).toBe('Назва')  // uk збережена
-      expect(formStore.state.data.content.body.en).toBe('Body')  // body.en збережена
-      expect(formStore.state.data.content.body.uk).toBe('Тіло')  // body.uk збережена
-      expect(formStore.state.data.content.meta.author).toBe('John')  // meta.author збережена
+      expect(formStore.state.data.content.title.uk).toBe('Назва')  // uk preserved
+      expect(formStore.state.data.content.body.en).toBe('Body')  // body.en preserved
+      expect(formStore.state.data.content.body.uk).toBe('Тіло')  // body.uk preserved
+      expect(formStore.state.data.content.meta.author).toBe('John')  // meta.author preserved
     })
   })
 
   describe('CRITICAL: Combined Columns + MultiLang', () => {
     it('should handle columns with multilang fields without data loss', () => {
-      // Сценарій: Колонка 1 і Колонка 2, обидві мають багатомовні поля
+      // Scenario: Column 1 and Column 2, both have multilang fields
       formStore.setData({
         col1: {
           title: { en: 'Col1 Title EN', uk: 'Col1 Назва UK' },
@@ -438,20 +438,20 @@ describe('FormStore - Unit Tests', () => {
         }
       })
 
-      // Оновити тільки col1.title.en
+      // Update only col1.title.en
       formStore.setData({
         col1: {
           title: { en: 'New Col1 Title EN' }
         }
       })
 
-      // КРИТИЧНО: всі дані мають бути збережені!
+      // CRITICAL: all data must be preserved!
       expect(formStore.state.data.col1.title.en).toBe('New Col1 Title EN')
-      expect(formStore.state.data.col1.title.uk).toBe('Col1 Назва UK')  // title.uk збережена
-      expect(formStore.state.data.col1.description.en).toBe('Col1 Desc EN')  // description.en збережена
-      expect(formStore.state.data.col1.description.uk).toBe('Col1 Опис UK')  // description.uk збережена
-      expect(formStore.state.data.col2.email).toBe('test@example.com')  // col2 нетронута
-      expect(formStore.state.data.col2.phone).toBe('+123456789')  // col2 нетронута
+      expect(formStore.state.data.col1.title.uk).toBe('Col1 Назва UK')  // title.uk preserved
+      expect(formStore.state.data.col1.description.en).toBe('Col1 Desc EN')  // description.en preserved
+      expect(formStore.state.data.col1.description.uk).toBe('Col1 Опис UK')  // description.uk preserved
+      expect(formStore.state.data.col2.email).toBe('test@example.com')  // col2 untouched
+      expect(formStore.state.data.col2.phone).toBe('+123456789')  // col2 untouched
     })
   })
 })

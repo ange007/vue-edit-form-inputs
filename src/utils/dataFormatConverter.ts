@@ -162,12 +162,6 @@ export function convertBetweenModes(
   const { isFlatten: fromFlatten, useClearKey: fromClear } = fromOptions;
   const { isFlatten: toFlatten, useClearKey: toClear } = toOptions;
 
-  console.log('[convertBetweenModes] Converting:',
-    `Flatten=${fromFlatten},ClearKey=${fromClear}`,
-    '→',
-    `Flatten=${toFlatten},ClearKey=${toClear}`
-  );
-
   // Structured → Structured (no change)
   if (!fromFlatten && !toFlatten) {
     return { ...data };

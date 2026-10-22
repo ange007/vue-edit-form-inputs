@@ -39,9 +39,15 @@ export function isGradientValue(v: any): v is GradientValue {
 }
 
 export function normalizeGradient(v: any): GradientValue {
+  // Always a deep clone, even when `v` is already a valid gradient — the
+  // component's own addStop()/removeStop() mutate `this.value.stops` in
+  // place (push/splice). Returning the SAME reference here would let those
+  // in-place edits leak back into whatever object the host passed as
+  // `modelValue` (a shared constant, Vuex/Pinia state, another field's
+  // value, ...), silently mutating it outside the emit-driven update flow.
   if (isGradientValue(v)) {
-return v;
-}
+    return JSON.parse(JSON.stringify(v));
+  }
 
   return JSON.parse(JSON.stringify(DEFAULT_GRADIENT));
 }

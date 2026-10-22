@@ -360,13 +360,13 @@ const schema = [
     key: 'title',
     label: {
       en: 'Title',
-      uk: 'Заголовок',
-      ru: 'Заголовок'
+      uk: 'Title',
+      ru: 'Title'
     },
     placeholder: {
       en: 'Enter title',
-      uk: 'Введіть заголовок',
-      ru: 'Введите заголовок'
+      uk: 'Enter title',
+      ru: 'Enter title'
     }
   }
 ]

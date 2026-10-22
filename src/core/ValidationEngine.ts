@@ -599,7 +599,7 @@ return true;
       min_length: 'minLength',
       max_length: 'maxLength',
       regex: 'pattern',
-      alpha_num: 'alphaNum',
+      alpha_num: 'alphaNum'
     };
 
     for (const [alias, target] of Object.entries(aliases)) {

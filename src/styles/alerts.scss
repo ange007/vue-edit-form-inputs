@@ -1,4 +1,4 @@
-// Alert/Notice Styles для Native режиму
+// Alert / notice styles for Native mode
 @use './variables' as *;
 
 .alert-native {
@@ -33,7 +33,7 @@
   }
 }
 
-// Rich text notice стилі
+// Rich text notice
 .rich-text-notice {
   @extend .alert-native;
   @extend .alert-info;

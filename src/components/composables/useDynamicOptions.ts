@@ -1,4 +1,4 @@
-import { ref } from 'vue-demi';
+import { ref } from 'vue';
 
 export function useDynamicOptions(props: any, composable: any, ctx?: { inheritedLang?: any }) {
   // IMPORTANT (Vue 2 reactivity): ref({}) + spread-replace, NOT reactive({}).
@@ -26,6 +26,10 @@ inputProps.name = key;
 }
 
       if (dynamicOptions.value[key] !== undefined) {
+        // The select renders its choices from the `items` prop (not `options`),
+        // so set both — otherwise dynamically-loaded dependent options (via
+        // dataUrls / load-data) never appeared in the select.
+        inputProps.items = dynamicOptions.value[key];
         inputProps.options = dynamicOptions.value[key];
       }
     }

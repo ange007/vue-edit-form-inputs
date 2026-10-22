@@ -7,8 +7,21 @@
       :tab-id="tabId"
       @select-tab="selectTab"
     >
-      <template v-for="(tab, index) in tabs" #[`tab-${index}`]>
-        <div :key="`content_${index}`" class="tab-content-inner">
+      <!--
+        The key belongs on the <template v-for> tag — the Vue 2 compiler
+        requires exactly that ("<template v-for> key should be placed on the
+        <template> tag"), and Vue 3 accepts it.
+
+        It used to be written AFTER the closing tag, so it was not an
+        attribute but TEXT: the form showed ":key=`content_${index}`" next to
+        the tab.
+      -->
+      <template
+        v-for="(tab, index) in tabs"
+        :key="`content_${index}`"
+        #[`tab-${index}`]
+      >
+        <div class="tab-content-inner">
           <edit-form-inputs
             v-show="hasTabInputs(tab)"
             :model-value="getTabData(index)"
@@ -29,15 +42,21 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue';
 import { createLoggerFromOptions } from '../../../utils/Logger';
 import { getEFITexts } from '../../../utils/localeTexts';
+import { loadStructureAdapter } from '../../../utils/structureAdapterFile';
 import _ from 'lodash';
 
 export default {
   name: 'Tabs',
 
   components: {
-    EditFormInputs: () => import('../../EditFormInputs.vue')
+    // SSR-safety: unwrap `.default` (see SwitchSection.vue for full rationale).
+    // `defineAsyncComponent` is not optional in Vue 3 — a component registered as a
+    // bare function is a FUNCTIONAL component there, and the promise it returns is
+    // rendered as the text "[object Promise]".
+    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
   },
 
   props: {
@@ -203,34 +222,11 @@ return !!this.options.isFlatten;
     },
 
     tabsAdapter() {
-      let adapterName = this.resolvedAdapter || 'native';
-
-      const adapterMap = {
-        'bootstrap': 'bootstrap-vue-2',
-        'bootstrapVue2': 'bootstrap-vue-2',
-        'bootstrap-vue': 'bootstrap-vue-2',
-        'bootstrapVue3': 'bootstrap-vue-next',
-        'bootstrap-vue-3': 'bootstrap-vue-next',
-        'vuetify': 'vuetify-2',
-        'vuetify2': 'vuetify-2',
-        'vuetify3': 'vuetify-3'
-      };
-
-      if (adapterMap[adapterName]) {
-        adapterName = adapterMap[adapterName];
-      }
-
-      if (typeof adapterName !== 'string') {
-        adapterName = 'native';
-      }
-
-      try {
-        return () => import(`./adapters/${adapterName}.vue`);
-      } catch (error) {
-        this.logger.warn(`[Tabs] Failed to load adapter ${adapterName}, falling back to native`, error);
-
-        return () => import(`./adapters/native.vue`);
-      }
+      return loadStructureAdapter(
+        this.resolvedAdapter,
+        fileName => import(`./adapters/${fileName}.vue`),
+        (fileName, error) => this.logger.warn(`[Tabs] Failed to load adapter "${fileName}", falling back to native`, error)
+      );
     }
   },
 
@@ -340,7 +336,13 @@ return {};
 
       const checkData = sourceData || this.currentData || this.modelValue;
       const flattenedData = {};
-      const useClearKey = this.options.useClearKey === true;
+      // Flatten mode means fields live at the ROOT with their own (unprefixed)
+      // keys — that is exactly the "clear key" model. Without this, getTabData's
+      // unflattenData filtered currentData by a `tab_x.` prefix that flat backend
+      // rows (e.g. work-tasks: {name, date_start, ...}) never have, so every tab
+      // received {} and edit forms rendered blank. Non-flatten mode nests under
+      // currentData[tabKey] and never reaches this code.
+      const useClearKey = this.options.useClearKey === true || this.isFlattenResolved;
 
       Object.keys(data).forEach(key => {
         const finalKey = useClearKey ? key : `${prefix}.${key}`;
@@ -362,7 +364,13 @@ return {};
 return {};
 }
 
-      const useClearKey = this.options.useClearKey === true;
+      // Flatten mode means fields live at the ROOT with their own (unprefixed)
+      // keys — that is exactly the "clear key" model. Without this, getTabData's
+      // unflattenData filtered currentData by a `tab_x.` prefix that flat backend
+      // rows (e.g. work-tasks: {name, date_start, ...}) never have, so every tab
+      // received {} and edit forms rendered blank. Non-flatten mode nests under
+      // currentData[tabKey] and never reaches this code.
+      const useClearKey = this.options.useClearKey === true || this.isFlattenResolved;
       const unflattenedData = {};
 
       if (useClearKey) {

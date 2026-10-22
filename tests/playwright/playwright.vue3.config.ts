@@ -19,7 +19,7 @@ export default defineConfig({
     headless: true
   },
   webServer: {
-    // Storybook для візуальних тестів Vue3 - використовує статичний білджений сайт
+    // Storybook for Vue3 visual tests - uses a static built site
     command: 'node ../../start-storybook-server.js',
     url: 'http://localhost:6007',
     reuseExistingServer: !process.env.CI,

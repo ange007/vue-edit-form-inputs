@@ -24,9 +24,9 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent } from 'vue';
-import BootstrapColorInput from './adapters/bootstrap-vue.vue';
-import VuetifyColorInput from './adapters/vuetify.vue';
-import TailwindColorInput from './adapters/tailwind.vue';
+const BootstrapColorInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyColorInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindColorInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

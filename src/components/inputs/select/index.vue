@@ -27,10 +27,10 @@
 <script lang="ts">
 import { defineComponent, defineAsyncComponent, inject, type PropType } from 'vue';
 import ComboboxInput from '../select-search/index.vue';
-import BootstrapSelectInput from './adapters/bootstrap-vue.vue';
-import VuetifySelectInput from './adapters/vuetify.vue';
+const BootstrapSelectInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifySelectInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
 import NativeSelectInput from './adapters/native.vue';
-import TailwindSelectInput from './adapters/tailwind.vue';
+const TailwindSelectInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
@@ -96,6 +96,13 @@ export default defineComponent({
       type: String,
       default: ''
     },
+    // Form-level params (e.g. { company_id }) merged into every dependent
+    // dataUrls fetch — some endpoints (work-tasks/data/workers) require them
+    // alongside the trigger field's value.
+    requestParams: {
+      type: Object,
+      default: () => ({})
+    },
     // Injectable HTTP GET function: (url: string, params: object) => Promise<any>
     // Defaults to native fetch. Pass your API client (e.g. axios.get) to use auth/interceptors.
     httpGet: {
@@ -156,6 +163,17 @@ export default defineComponent({
     }
   },
 
+  mounted() {
+    // On EDIT the select can mount already holding a value (the loaded record's
+    // value arrives with the initial data, e.g. worker_group_id), so the
+    // `modelValue` watch — which has no `immediate` — never fires, and any
+    // dependent field's options (dataUrls) would never load. Fire once on mount
+    // for a pre-populated value. fetchDataUrls no-ops when value/dataUrls empty.
+    if (this.modelValue !== '' && this.modelValue !== null && this.modelValue !== undefined) {
+      this.fetchDataUrls(this.modelValue);
+    }
+  },
+
   methods: {
     handleInput(value: any) {
       this.$emit('update:modelValue', value);
@@ -206,7 +224,9 @@ return;
 }
 
       const inputKey = this.fieldKey || this.name || 'value';
-      const params = { [inputKey]: value };
+      // Merge the form's requestParams (e.g. company_id) — required by some
+      // dependent endpoints in addition to the trigger field's value.
+      const params = { ...(this.requestParams || {}), [inputKey]: value };
 
       // Priority: prop httpGet > injected global httpGet > native fetch
       const httpFn: ((url: string, p: any) => Promise<any>) | null =
@@ -223,8 +243,10 @@ return;
           if (httpFn) {
             json = await httpFn(url, params);
           } else {
-            // Fallback: native fetch
-            const qs = new URLSearchParams({ [inputKey]: String(value) });
+            // Fallback: native fetch (include requestParams too)
+            const qs = new URLSearchParams();
+
+            Object.entries(params).forEach(([k, v]) => qs.set(k, String(v)));
             const response = await fetch(`${url}?${qs.toString()}`);
 
             if (!response.ok) {

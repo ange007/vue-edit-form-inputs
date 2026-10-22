@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 // Import Vue first to ensure @vue/test-utils can access Vue.version
 import * as Vue from 'vue'
-import { isVue3 } from 'vue-demi'
+import { version } from 'vue'
 
 // Ensure Vue is available globally for @vue/test-utils
 if (typeof globalThis !== 'undefined') {
@@ -9,7 +9,7 @@ if (typeof globalThis !== 'undefined') {
 }
 
 // Ensure vue-demi is properly initialized for Vue 3
-if (!isVue3) {
+if (!String(version).startsWith('3')) {
   console.warn('[Test Setup] Warning: vue-demi is not in Vue 3 mode')
 }
 

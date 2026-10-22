@@ -1,4 +1,8 @@
-import { App, isVue2 } from 'vue-demi';
+import { App } from 'vue';
+// `isVue2` is a vue-demi export, not a Vue one: Vue 3 has no such name, and importing it from
+// 'vue' was a build error the moment this file was bundled — which it never was, because
+// nothing imported it. The package's own compat module is where that question is answered.
+import { isVue2 } from './utils/vue-compat';
 import EditFormInputs from './components/EditFormInputs.vue';
 import { createAdapter } from './adapters';
 
@@ -160,8 +164,6 @@ export function install(app: App, options: VueEditFormInputsOptions = {}) {
   // Global properties (for backward compatibility)
   app.config.globalProperties.$editFormInputsOptions = mergedOptions;
   app.config.globalProperties.$editFormInputsUIAdapter = uiAdapter;
-
-  console.log('[VueEditFormInputs] Plugin installed for Vue 3', mergedOptions);
 }
 
 // Vue 2 install function
@@ -209,10 +211,6 @@ export function installVue2(Vue: any, options: VueEditFormInputsOptions = {}) {
   Vue.component('MultiLangSection', MultiLangSection);
   Vue.component('CompactList', CompactList);
 
-  // Global properties for Vue 2
-  Vue.prototype.$editFormInputsOptions = mergedOptions;
-  Vue.prototype.$editFormInputsUIAdapter = uiAdapter;
-
   // Global mixin to provide options and httpGet to all components via provide/inject
   Vue.mixin({
     provide() {
@@ -229,6 +227,4 @@ export function installVue2(Vue: any, options: VueEditFormInputsOptions = {}) {
       this.$options.editFormInputsUIAdapter = uiAdapter;
     }
   });
-
-  console.log('[VueEditFormInputs] Plugin installed for Vue 2', mergedOptions);
 }

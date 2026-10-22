@@ -28,7 +28,9 @@ export default defineComponent({
 
   props: {
     id: { type: String, default: '' },
-    modelValue: { type: [File, Array, String, Object], default: null },
+    // `File` is a browser global, absent under SSR (and on Node < 18) — referencing it bare
+    // at prop-definition time throws `ReferenceError: File is not defined` at module-eval time.
+    modelValue: { type: [typeof File !== 'undefined' ? File : Object, Array, String, Object], default: null },
     accept: { type: String, default: undefined },
     multiple: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },

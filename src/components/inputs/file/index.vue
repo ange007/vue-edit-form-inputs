@@ -26,9 +26,9 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent } from 'vue';
-import BootstrapFileInput from './adapters/bootstrap-vue.vue';
-import VuetifyFileInput from './adapters/vuetify.vue';
-import TailwindFileInput from './adapters/tailwind.vue';
+const BootstrapFileInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyFileInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindFileInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

@@ -1,34 +1,34 @@
 # 🎨 Native Input Styles
 
-Стилі для нативних (HTML) адаптерів інпутів із підтримкою мультимовності.
+Styles for the native (HTML) input adapters with multilanguage support.
 
-## 📁 Структура файлів
+## 📁 File structure
 
 ```
 styles/
-├── _variables.scss           # Змінні та міксини
-├── native-input.scss         # Стилі для text inputs
-├── native-textarea.scss      # Стилі для textarea
-├── language-selector.scss    # Стилі для селектора мови
-└── custom-theme.example.scss # Приклад кастомізації
+├── _variables.scss           # Variables and mixins
+├── native-input.scss         # Styles for text inputs
+├── native-textarea.scss      # Styles for the textarea
+├── language-selector.scss    # Styles for the language selector
+└── custom-theme.example.scss # Customization example
 ```
 
 ---
 
-## 🚀 Використання
+## 🚀 Usage
 
-### Базове використання
+### Basic usage
 
-Стилі автоматично підключаються в компонентах:
+The styles are included automatically in the components:
 
 ```vue
 <!-- components/inputs/text/adapters/native.vue -->
 <style src="../../../../styles/native-input.scss" lang="scss" scoped></style>
 ```
 
-### Кастомізація кольорів
+### Color customization
 
-#### Варіант 1: Створити власний theme файл
+#### Option 1: Create your own theme file
 
 ```scss
 // custom-theme.scss
@@ -39,7 +39,7 @@ $input-border-radius: 0.5rem;
 @import './native-input';
 ```
 
-#### Варіант 2: Перевизначити в компоненті
+#### Option 2: Override in the component
 
 ```vue
 <style lang="scss">
@@ -50,46 +50,46 @@ $input-focus-border-color: #3b82f6;
 
 ---
 
-## 🎨 Доступні змінні
+## 🎨 Available variables
 
-### Основні кольори
+### Basic colors
 
 ```scss
-$input-bg: #fff;                    // Фон інпута
-$input-color: #495057;               // Колір тексту
-$input-border-color: #ced4da;        // Колір border
-$input-disabled-bg: #e9ecef;         // Фон disabled інпута
+$input-bg: #fff;                    // Input background
+$input-color: #495057;               // Text color
+$input-border-color: #ced4da;        // Border color
+$input-disabled-bg: #e9ecef;         // Disabled input background
 ```
 
-### Focus стан
+### Focus state
 
 ```scss
-$input-focus-border-color: #80bdff; // Колір border при focus
-$input-focus-box-shadow: ...;       // Box-shadow при focus
+$input-focus-border-color: #80bdff; // Border color on focus
+$input-focus-box-shadow: ...;       // Box-shadow on focus
 ```
 
-### Invalid/Error стан
+### Invalid/Error state
 
 ```scss
-$input-invalid-border-color: #dc3545;     // Колір border при помилці
-$input-invalid-focus-box-shadow: ...;     // Box-shadow при помилці
+$input-invalid-border-color: #dc3545;     // Border color on error
+$input-invalid-focus-box-shadow: ...;     // Box-shadow on error
 ```
 
-### Розміри та відступи
+### Sizes and spacing
 
 ```scss
-$input-border-radius: 0.25rem;      // Заокруглення кутів
-$input-padding-y: 0.375rem;          // Вертикальний padding
-$input-padding-x: 0.75rem;           // Горизонтальний padding
-$input-font-size: 1rem;              // Розмір шрифту
-$input-line-height: 1.5;             // Висота рядка
+$input-border-radius: 0.25rem;      // Corner rounding
+$input-padding-y: 0.375rem;          // Vertical padding
+$input-padding-x: 0.75rem;           // Horizontal padding
+$input-font-size: 1rem;              // Font size
+$input-line-height: 1.5;             // Line height
 ```
 
 ### Language Selector
 
 ```scss
-$lang-selector-min-width: 80px;     // Мінімальна ширина
-$lang-selector-max-width: 120px;    // Максимальна ширина
+$lang-selector-min-width: 80px;     // Minimum width
+$lang-selector-max-width: 120px;    // Maximum width
 ```
 
 ### Transitions
@@ -100,17 +100,17 @@ $input-transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 
 ---
 
-## 🎯 Міксини
+## 🎯 Mixins
 
 ### form-control-base
-Базові стилі для інпутів:
+Basic styles for the inputs:
 
 ```scss
 @include form-control-base;
 ```
 
 ### form-control-focus
-Стилі для focus стану:
+Styles for the focus state:
 
 ```scss
 &:focus {
@@ -119,7 +119,7 @@ $input-transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 ```
 
 ### form-control-disabled
-Стилі для disabled стану:
+Styles for the disabled state:
 
 ```scss
 &:disabled {
@@ -128,7 +128,7 @@ $input-transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 ```
 
 ### form-control-invalid
-Стилі для invalid стану:
+Styles for the invalid state:
 
 ```scss
 &.is-invalid {
@@ -137,23 +137,23 @@ $input-transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 ```
 
 ### input-group-native
-Input group для append/prepend селекторів:
+Input group for the append/prepend selectors:
 
 ```scss
 @include input-group-native;
 ```
 
 ### spacing-utilities
-Utility класи для відступів:
+Utility classes for the spacing:
 
 ```scss
 @include spacing-utilities;
-// Додає класи: .mb-2, .mt-2
+// Adds the classes: .mb-2, .mt-2
 ```
 
 ---
 
-## 📝 Приклади кастомізації
+## 📝 Customization examples
 
 ### Dark Mode
 
@@ -168,7 +168,7 @@ $input-focus-border-color: #60a5fa;
 @import './native-input';
 ```
 
-### Material Design стиль
+### Material Design style
 
 ```scss
 $input-border-radius: 4px;
@@ -179,7 +179,7 @@ $input-focus-box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
 @import './native-input';
 ```
 
-### Мінімалістичний стиль
+### Minimalist style
 
 ```scss
 $input-border-color: transparent;
@@ -195,7 +195,7 @@ $input-focus-box-shadow: none;
 ### Brand Colors
 
 ```scss
-// Використання кольорів вашого бренду
+// Using the colors of your brand
 $brand-primary: #your-color;
 
 $input-focus-border-color: $brand-primary;
@@ -207,39 +207,39 @@ $input-focus-box-shadow: 0 0 0 3px rgba($brand-primary, 0.1);
 
 ---
 
-## 🔧 Створення власної теми
+## 🔧 Creating your own theme
 
-### Крок 1: Створіть файл теми
+### Step 1: Create the theme file
 
 ```scss
 // theme-kontrl.scss
 
-// Ваші кольори
+// Your colors
 $kontrl-primary: #0066cc;
 $kontrl-text: #333333;
 $kontrl-border: #d1d5db;
 $kontrl-bg: #ffffff;
 
-// Перевизначення змінних
+// Variable overrides
 $input-bg: $kontrl-bg;
 $input-color: $kontrl-text;
 $input-border-color: $kontrl-border;
 $input-focus-border-color: $kontrl-primary;
 $input-focus-box-shadow: 0 0 0 3px rgba($kontrl-primary, 0.15);
 
-// Розміри
+// Sizes
 $input-border-radius: 0.375rem;
 $input-padding-y: 0.5rem;
 $input-padding-x: 0.875rem;
 
-// Імпорт базових стилів
+// Import of the base styles
 @import './variables';
 @import './native-input';
 @import './native-textarea';
 @import './language-selector';
 ```
 
-### Крок 2: Використайте в компонентах
+### Step 2: Use it in the components
 
 ```vue
 <style src="../../../../styles/theme-kontrl.scss" lang="scss" scoped></style>
@@ -247,46 +247,46 @@ $input-padding-x: 0.875rem;
 
 ---
 
-## 🎨 Класи та селектори
+## 🎨 Classes and selectors
 
-### Input класи
+### Input classes
 
-- `.form-control-native` - базовий клас для інпутів
-- `.is-invalid` - клас для invalid стану
-- `.input-group-native` - wrapper для інпута з селектором
+- `.form-control-native` - base class for the inputs
+- `.is-invalid` - class for the invalid state
+- `.input-group-native` - wrapper for an input with a selector
 
-### Language selector класи
+### Language selector classes
 
-- `.language-selector` - базовий клас
-- `.language-selector-sm` - маленький розмір
-- `.language-selector-md` - середній розмір
-- `.language-selector-lg` - великий розмір
-- `.language-selector-top` - позиція зверху
-- `.language-selector-bottom` - позиція знизу
-- `.language-selector-prepend` - позиція зліва
-- `.language-selector-append` - позиція справа
+- `.language-selector` - base class
+- `.language-selector-sm` - small size
+- `.language-selector-md` - medium size
+- `.language-selector-lg` - large size
+- `.language-selector-top` - position on top
+- `.language-selector-bottom` - position at the bottom
+- `.language-selector-prepend` - position on the left
+- `.language-selector-append` - position on the right
 
-### Utility класи
+### Utility classes
 
 - `.mb-2` - margin-bottom: 0.5rem
 - `.mt-2` - margin-top: 0.5rem
 
 ---
 
-## 💡 Поради
+## 💡 Tips
 
-### 1. Використання CSS змінних
+### 1. Using CSS variables
 
-Якщо ваш проект вже використовує CSS змінні:
+If your project already uses CSS variables:
 
 ```scss
 $input-bg: var(--input-bg, #fff);
 $input-color: var(--text-color, #495057);
 ```
 
-### 2. Наслідування від Bootstrap
+### 2. Inheriting from Bootstrap
 
-Якщо ви хочете щоб стилі збігалися з Bootstrap:
+If you want the styles to match Bootstrap:
 
 ```scss
 @import 'bootstrap/scss/functions';
@@ -294,15 +294,15 @@ $input-color: var(--text-color, #495057);
 
 $input-bg: $input-bg;
 $input-color: $input-color;
-// і т.д.
+// etc.
 
 @import './variables';
 @import './native-input';
 ```
 
-### 3. Responsive розміри
+### 3. Responsive sizes
 
-Додайте медіа запити для різних розмірів:
+Add media queries for the different sizes:
 
 ```scss
 @media (max-width: 768px) {
@@ -317,24 +317,24 @@ $input-color: $input-color;
 
 ## 🐛 Troubleshooting
 
-### Стилі не застосовуються
+### The styles are not applied
 
-1. Перевірте що SCSS loader встановлений
-2. Перевірте шлях до файлу стилів
-3. Перевірте що `lang="scss"` присутній в тегу style
+1. Check that the SCSS loader is installed
+2. Check the path to the styles file
+3. Check that `lang="scss"` is present in the style tag
 
-### Box-shadow закоментовані
+### Box-shadows are commented out
 
-Box-shadows закоментовані за замовчуванням щоб не конфліктувати з існуючими стилями проекту.
+The box-shadows are commented out by default so as not to conflict with the existing styles of the project.
 
-Щоб увімкнути:
+To enable them:
 ```scss
 $input-focus-box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
 ```
 
-### Конфлікт з глобальними стилями
+### Conflict with global styles
 
-Використовуйте `scoped` в компонентах або підвищуйте специфічність:
+Use `scoped` in the components or increase the specificity:
 
 ```scss
 .my-form {
@@ -344,13 +344,13 @@ $input-focus-box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
 
 ---
 
-## 📚 Додаткові ресурси
+## 📚 Additional resources
 
-- Дивіться `custom-theme.example.scss` для прикладів
-- Перегляньте `_variables.scss` для всіх доступних опцій
-- Документація SCSS: https://sass-lang.com/documentation
+- See `custom-theme.example.scss` for the examples
+- Browse `_variables.scss` for all the available options
+- SCSS documentation: https://sass-lang.com/documentation
 
 ---
 
-**Успішної кастомізації!** 🎨✨
+**Happy customizing!** 🎨✨
 

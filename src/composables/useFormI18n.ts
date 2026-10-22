@@ -6,13 +6,13 @@
  *
  * Usage:
  *   const i18n = useFormI18n({ locale: 'uk', fallback: 'en' })
- *   i18n.t('required')                          // 'Обов'язкове поле'
- *   i18n.t('min', [10])                         // 'Мінімум 10'
+ *   i18n.t('required')                          // 'This field is required'
+ *   i18n.t('min', [10])                         // 'Minimum is 10'
  *   i18n.setLocale('en')
  *   i18n.addMessages('fr', { required: '...' })
  */
 
-import { ref, computed, type Ref } from 'vue-demi';
+import { ref, computed, type Ref } from 'vue';
 
 export type LocaleCode = 'en' | 'uk' | 'de' | 'fr' | string
 export type MessageMap = Record<string, string>
@@ -92,6 +92,8 @@ const BUILTIN_MESSAGES: Record<LocaleCode, MessageMap> = {
     'efi.loading': 'Loading form components...',
     'efi.overriddenOn': 'Overridden on:',
     'efi.inherit': '↺ Inherit',
+    'efi.required': 'Required field',
+    'efi.multiLangField': 'This field is translated — the badge shows the language being edited',
 
     // UI: structure (CompactList, List, Tabs)
     'structure.dragReorder': 'Drag to reorder',
@@ -168,6 +170,8 @@ const BUILTIN_MESSAGES: Record<LocaleCode, MessageMap> = {
     'efi.loading': 'Завантаження компонентів форми...',
     'efi.overriddenOn': 'Перевизначено на:',
     'efi.inherit': '↺ Успадкувати',
+    'efi.required': 'Обов\'язкове поле',
+    'efi.multiLangField': 'Поле перекладається — на мітці мова, яку зараз редагуєте',
 
     // UI: structure (CompactList, List, Tabs)
     'structure.dragReorder': 'Перетягніть для зміни порядку',

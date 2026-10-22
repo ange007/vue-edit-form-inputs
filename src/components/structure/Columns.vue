@@ -25,6 +25,7 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue';
 import { createLoggerFromOptions } from '../../utils/Logger';
 import { getEFITexts } from '../../utils/localeTexts';
 import _ from 'lodash';
@@ -33,7 +34,13 @@ export default {
   name: 'Columns',
 
   components: {
-    EditFormInputs: () => import('../EditFormInputs.vue')
+    // SSR-safety: unwrap `.default` (see SwitchSection.vue for full rationale).
+    //
+    // `defineAsyncComponent` is not optional here. Vue 2 read a component registered as
+    // a bare function as an ASYNC component; Vue 3 does not — a function is a FUNCTIONAL
+    // component, and the promise it returns is rendered as the text "[object Promise]".
+    // The filter card of every table showed exactly that.
+    EditFormInputs: defineAsyncComponent(() => import('../EditFormInputs.vue').then(m => m.default))
   },
 
   props: {

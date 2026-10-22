@@ -1,10 +1,10 @@
 /**
- * Інтеграційні тести для реальних проблем з Columns та MultiLangSection
+ * Integration tests for real problems with Columns and MultiLangSection
  * File: vue-edit-form-inputs/tests/vitest/integration/vue3/DataPersistence.critical.test.ts
  *
- * Тести які перевіряють реальні проблеми:
- * 1. Гублення даних між колонками
- * 2. Неправильне читання багатомовних даних
+ * Tests that check the real problems:
+ * 1. Data loss between columns
+ * 2. Incorrect reading of multilang data
  */
 
 import { shallowMount } from '@vue/test-utils'
@@ -25,7 +25,7 @@ const globalStubs = {
 describe('CRITICAL: Data Persistence Issues - Integration Tests', () => {
 
   // ==========================================================================
-  // ПРОБЛЕМА 1: Гублення даних між колонками
+  // ISSUE 1: Data loss between columns
   // ==========================================================================
 
   describe('Issue #1: Data Loss Between Columns', () => {
@@ -73,7 +73,7 @@ describe('CRITICAL: Data Persistence Issues - Integration Tests', () => {
         global: { stubs: globalStubs }
       })
 
-      // Емітуємо оновлення для col1
+      // We emit an update for col1
       const updatedData = {
         col1_name: 'Jane',
         col1_age: '28'
@@ -84,14 +84,14 @@ describe('CRITICAL: Data Persistence Issues - Integration Tests', () => {
       await wrapper.vm.$nextTick()
       await new Promise(resolve => setTimeout(resolve, 50))
 
-      // КРИТИЧНО: col2 дані не мають бути втрачені!
+      // CRITICAL: the col2 data must not be lost!
       const currentData = wrapper.vm.data
 
-      // col1 дані повинні бути оновлені
+      // The col1 data must be updated
       expect(currentData.col1_name).toBe('Jane')
-      expect(currentData.col1_age).toBe('30')  // Старе значення (не змінилось)
+      expect(currentData.col1_age).toBe('30')  // Old value (unchanged)
 
-      // КРИТИЧНО: col2 дані МАЮТЬ БУТИ ЗБЕРЕЖЕНІ!
+      // CRITICAL: the col2 data MUST BE PRESERVED!
       expect(currentData.col2_email).toBe('john@example.com')
       expect(currentData.col2_phone).toBe('+123456789')
     })
@@ -141,28 +141,28 @@ describe('CRITICAL: Data Persistence Issues - Integration Tests', () => {
         global: { stubs: globalStubs }
       })
 
-      // Оновити field1
+      // Update field1
       wrapper.vm.onInput('new_v1', { getKey: () => 'field1' }, 0)
       await wrapper.vm.$nextTick()
 
       let data = wrapper.vm.data
       expect(data.field1).toBe('new_v1')
-      expect(data.field3).toBe('v3')  // col2 не повинна змінитись
-      expect(data.field5).toBe('v5')  // col3 не повинна змінитись
+      expect(data.field3).toBe('v3')  // col2 must not change
+      expect(data.field5).toBe('v5')  // col3 must not change
 
-      // Оновити field3
+      // Update field3
       wrapper.vm.onInput('new_v3', { getKey: () => 'field3' }, 0)
       await wrapper.vm.$nextTick()
 
       data = wrapper.vm.data
-      expect(data.field1).toBe('new_v1')  // col1 не повинна змінитись
+      expect(data.field1).toBe('new_v1')  // col1 must not change
       expect(data.field3).toBe('new_v3')
-      expect(data.field5).toBe('v5')  // col3 не повинна змінитись
+      expect(data.field5).toBe('v5')  // col3 must not change
     })
   })
 
   // ==========================================================================
-  // ПРОБЛЕМА 2: Неправильне читання багатомовних даних
+  // ISSUE 2: Incorrect reading of multilang data
   // ==========================================================================
 
   describe('Issue #2: MultiLang Data Write/Read Problem', () => {
@@ -247,34 +247,34 @@ describe('CRITICAL: Data Persistence Issues - Integration Tests', () => {
         global: { stubs: globalStubs }
       })
 
-      // Перемикатись на UK
+      // Switch to UK
       wrapper.vm.onLanguageChange('uk')
       await wrapper.vm.$nextTick()
 
-      // Прочитати UK версію
+      // Read the UK version
       let titleValue = wrapper.vm.getInputData({ getKey: () => 'title' }, 0)
       expect(titleValue).toBe('Українська')
 
-      // Перемикатись на RU
+      // Switch to RU
       wrapper.vm.onLanguageChange('ru')
       await wrapper.vm.$nextTick()
 
-      // Прочітати RU версію
+      // Read the RU version
       titleValue = wrapper.vm.getInputData({ getKey: () => 'title' }, 0)
       expect(titleValue).toBe('Русский')
 
-      // Перемикатись назад на EN
+      // Switch back to EN
       wrapper.vm.onLanguageChange('en')
       await wrapper.vm.$nextTick()
 
-      // КРИТИЧНО: EN версія все ще там?
+      // CRITICAL: is the EN version still there?
       titleValue = wrapper.vm.getInputData({ getKey: () => 'title' }, 0)
       expect(titleValue).toBe('English')
     })
   })
 
   // ==========================================================================
-  // ПРОБЛЕМА 3: Комбінована - Columns + MultiLang
+  // ISSUE 3: Combined - Columns + MultiLang
   // ==========================================================================
 
   describe('Issue #3: Columns with MultiLang Fields', () => {
@@ -315,18 +315,18 @@ describe('CRITICAL: Data Persistence Issues - Integration Tests', () => {
         global: { stubs: globalStubs }
       })
 
-      // Оновити тільки col1_title EN
+      // Update only col1_title EN
       const newTitle = { en: 'New EN Title', uk: 'UK Назва' }
       wrapper.vm.onInput(newTitle, { getKey: () => 'col1_title', schema: { multiLang: true } }, 0)
       await wrapper.vm.$nextTick()
 
       const data = wrapper.vm.data
 
-      // КРИТИЧНО: col1_title UK версія не повинна бути втрачена!
+      // CRITICAL: the col1_title UK version must not be lost!
       expect(data.col1_title.en).toBe('New EN Title')
       expect(data.col1_title.uk).toBe('UK Назва')
 
-      // КРИТИЧНО: col2_email не повинна бути втрачена!
+      // CRITICAL: col2_email must not be lost!
       expect(data.col2_email).toBe('test@example.com')
     })
   })

@@ -26,13 +26,20 @@
 <script>
 import { createLoggerFromOptions } from '../../../utils/Logger';
 import { getEFITexts } from '../../../utils/localeTexts';
+import { loadStructureAdapter } from '../../../utils/structureAdapterFile';
 import _ from 'lodash';
+import { defineAsyncComponent } from 'vue';
 
 export default {
   name: 'Section',
 
   components: {
-    EditFormInputs: () => import('../../EditFormInputs.vue')
+    // SSR safety: unwrap `.default` (see SwitchSection.vue for the full
+    // reasoning).
+    // `defineAsyncComponent` in Vue 3 is not an option: a component registered
+    // with a bare function is a FUNCTIONAL component, and the promise it
+    // returns is rendered as the text "[object Promise]".
+    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
   },
 
   props: {
@@ -193,32 +200,10 @@ return !!opt;
     },
 
     sectionAdapter() {
-      let adapterName = this.resolvedAdapter || 'native';
-
-      const adapterMap = {
-        'bootstrap': 'bootstrap-vue-2',
-        'bootstrapVue2': 'bootstrap-vue-2',
-        'bootstrap-vue': 'bootstrap-vue-2',
-        'bootstrapVue3': 'bootstrap-vue-next',
-        'bootstrap-vue-3': 'bootstrap-vue-next',
-        'vuetify': 'vuetify-2',
-        'vuetify2': 'vuetify-2',
-        'vuetify3': 'vuetify-3'
-      };
-
-      if (adapterMap[adapterName]) {
-        adapterName = adapterMap[adapterName];
-      }
-
-      if (typeof adapterName !== 'string') {
-        adapterName = 'native';
-      }
-
-      try {
-        return () => import(`./adapters/${adapterName}.vue`);
-      } catch (error) {
-        return () => import(`./adapters/native.vue`);
-      }
+      return loadStructureAdapter(
+        this.resolvedAdapter,
+        fileName => import(`./adapters/${fileName}.vue`)
+      );
     }
   },
 

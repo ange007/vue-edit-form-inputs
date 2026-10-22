@@ -38,9 +38,9 @@
 <script lang="ts">
 import { defineComponent, defineAsyncComponent } from 'vue';
 import NativeAdapter from './adapters/native.vue';
-import BootstrapAdapter from './adapters/bootstrap-vue.vue';
-import VuetifyAdapter from './adapters/vuetify.vue';
-import TailwindAdapter from './adapters/tailwind.vue';
+const BootstrapAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyAdapter = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindAdapter = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

@@ -55,14 +55,12 @@ class PluginRegistryImpl implements PluginRegistry {
 
     this.plugins.set(plugin.type, plugin);
     this.version++;
-    console.log(`Plugin registered: ${plugin.name} (${plugin.type})`);
   }
 
   unregister(type: string): void {
     if (this.plugins.has(type)) {
       this.plugins.delete(type);
       this.version++;
-      console.log(`Plugin unregistered: ${type}`);
     }
   }
 

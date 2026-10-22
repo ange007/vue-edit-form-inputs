@@ -23,6 +23,10 @@ const EFI_TEXTS = {
     },
     dateRange: {
       to: 'to'
+    },
+    compactList: {
+      addItem: 'Add',
+      emptyText: 'No items'
     }
   },
   uk: {
@@ -41,6 +45,10 @@ const EFI_TEXTS = {
     },
     dateRange: {
       to: 'до'
+    },
+    compactList: {
+      addItem: 'Додати',
+      emptyText: 'Немає елементів'
     }
   }
 } as const;

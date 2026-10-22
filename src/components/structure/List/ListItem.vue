@@ -121,9 +121,6 @@ import { useUiI18n } from '../../../composables/useUiI18n';
 export default {
   name: 'ListItem',
   components: { ListItemHeader },
-  setup() {
-    return { i18n: useUiI18n() };
-  },
   props: {
     index: Number,
     title: String,
@@ -146,6 +143,9 @@ export default {
     bulkSelected: { type: Boolean, default: false }
   },
   emits: ['move-up', 'move-down', 'duplicate', 'remove', 'drag-start', 'bulk-toggle'],
+  setup() {
+    return { i18n: useUiI18n() };
+  },
   computed: {
     itemClasses() {
       return {

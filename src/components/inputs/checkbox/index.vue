@@ -58,9 +58,9 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
-import BootstrapCheckboxAdapter from './adapters/bootstrap-vue.vue';
-import VuetifyCheckboxAdapter from './adapters/vuetify.vue';
-import TailwindCheckboxAdapter from './adapters/tailwind.vue';
+const BootstrapCheckboxAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
+const VuetifyCheckboxAdapter = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
+const TailwindCheckboxAdapter = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
 
 // bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS

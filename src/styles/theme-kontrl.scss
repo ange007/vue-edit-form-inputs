@@ -1,18 +1,18 @@
-// Custom theme для проекту Kontrl
-// Використовуйте цей файл як базу для вашої теми
+// Custom theme for the Kontrl project.
+// Use this file as a base for your theme.
 
 // ===================================
 // KONTRL BRAND COLORS
 // ===================================
-$kontrl-primary: #0066cc;      // Основний синій
-$kontrl-text: #333333;          // Текст
-$kontrl-border: #d1d5db;        // Border
-$kontrl-bg: #ffffff;            // Фон
-$kontrl-disabled: #f3f4f6;      // Disabled
-$kontrl-error: #dc3545;         // Помилка
+$kontrl-primary: #0066cc;      // primary blue
+$kontrl-text: #333333;          // text
+$kontrl-border: #d1d5db;        // border
+$kontrl-bg: #ffffff;            // background
+$kontrl-disabled: #f3f4f6;      // disabled
+$kontrl-error: #dc3545;         // error
 
 // ===================================
-// ПЕРЕВИЗНАЧЕННЯ INPUT ЗМІННИХ + ІМПОРТ
+// INPUT VARIABLE OVERRIDES + IMPORT
 // ===================================
 @use './variables' as * with (
   $input-bg: $kontrl-bg,
@@ -35,18 +35,18 @@ $kontrl-error: #dc3545;         // Помилка
 @use './language-selector';
 
 // ===================================
-// ДОДАТКОВІ КАСТОМНІ СТИЛІ (опціонально)
+// EXTRA CUSTOM STYLES (optional)
 // ===================================
 
-// Приклад: Кастомний focus effect
+// Example: custom focus effect
 // .form-control-native:focus {
 //   box-shadow: 0 0 0 3px rgba($kontrl-primary, 0.2),
 //               inset 0 1px 2px rgba(0, 0, 0, 0.05);
 // }
 
-// Приклад: Кастомний invalid стан
+// Example: custom invalid state
 // .form-control-native.is-invalid {
-//   background-image: url("data:image/svg+xml,..."); // іконка помилки
+//   background-image: url("data:image/svg+xml,..."); // error icon
 //   background-repeat: no-repeat;
 //   background-position: right 0.75rem center;
 // }

@@ -36,7 +36,15 @@
     "bootstrap-vue",
     "vuetify"
   ],
-  "author": "",
+  "author": "ange007",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ange007/vue-edit-form-inputs.git"
+  },
+  "homepage": "https://github.com/ange007/vue-edit-form-inputs#readme",
+  "bugs": {
+    "url": "https://github.com/ange007/vue-edit-form-inputs/issues"
+  },
   "license": "MIT",
   "scripts": {
     "prebuild": "node scripts/sync-version.js",

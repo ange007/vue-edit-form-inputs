@@ -297,16 +297,21 @@ return '';
     document.addEventListener('mousedown', this._handleOutsideMousedown);
   },
 
-  beforeUnmount() {
-    document.removeEventListener('mousedown', this._handleOutsideMousedown);
+  // Vue 2.7 calls `beforeDestroy`, Vue 3 calls `beforeUnmount`; each ignores the other's name, so
+  // both are declared and both delegate to one method.
+  beforeDestroy() {
+    this.stopWatchingOutsideClicks();
   },
 
-  // Vue 2 alias
-  beforeDestroy() {
-    document.removeEventListener('mousedown', this._handleOutsideMousedown);
+  beforeUnmount() {
+    this.stopWatchingOutsideClicks();
   },
 
   methods: {
+    stopWatchingOutsideClicks() {
+      document.removeEventListener('mousedown', this._handleOutsideMousedown);
+    },
+
     resolveLabel(raw) {
       if (raw != null && typeof raw === 'object') {
         const lang = this.currentLanguage;

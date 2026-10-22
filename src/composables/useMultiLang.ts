@@ -1,4 +1,4 @@
-import { ref, computed, watch, type Ref } from 'vue';
+import { ref, computed, watch, defineAsyncComponent, type Ref } from 'vue';
 
 /**
  * Multi-language input composable
@@ -172,7 +172,19 @@ return (src as Ref<T>).value;
   };
 
   // Import LanguageSelector component for adapters to use
-  const languageSelectorComponent = () => import('../components/common/LanguageSelector.vue');
+  // SSR-safety: unwrap `.default` here ourselves. Vite/Rollup's dynamic
+  // import() resolves to a spec-compliant (frozen) ES module namespace
+  // object that only sets `Symbol.toStringTag`, not the legacy `__esModule`
+  // flag. vue-server-renderer's own async-component resolver only checks
+  // `comp.__esModule && comp.default` (never Symbol.toStringTag), so it fails
+  // to unwrap the namespace object and later crashes trying to write a Vue
+  // internal cache property onto the frozen object ("Cannot add property
+  // _Ctor, object is not extensible"). Unwrapping in userland sidesteps that
+  // vue-server-renderer limitation for both client and server builds.
+  // `defineAsyncComponent` is not optional in Vue 3: a component handed over as a bare
+  // function is a FUNCTIONAL component there, and the promise it returns is rendered as
+  // the text "[object Promise]".
+  const languageSelectorComponent = defineAsyncComponent(() => import('../components/common/LanguageSelector.vue').then(m => m.default));
 
   return {
     currentLang,

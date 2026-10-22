@@ -171,8 +171,10 @@ describe('Tabs', () => {
   })
 
   describe('getTabData — flatten mode', () => {
-    it('unprefixes flattened keys for the tab', () => {
-      const flatData = { 'general.name': 'Alice', 'advanced.code': 'X1' }
+    // Clean keys, not `tab.key` - see the comment in Tabs/index.vue:323 and the test pair in
+    // tabs-flatten.spec.ts.
+    it('reads clear keys for the tab', () => {
+      const flatData = { name: 'Alice', code: 'X1' }
       const wrapper = mount(Tabs, {
         props: {
           input: makeInput(),
@@ -182,13 +184,13 @@ describe('Tabs', () => {
         global: { stubs: { ...globalStubs, 'component': { template: '<div />' } } }
       })
       const data = wrapper.vm.getTabData(0) // tab key = 'general'
-      expect(data).toEqual({ name: 'Alice' })
+      expect(data).toMatchObject({ name: 'Alice' })
     })
   })
 
   describe('onTabUpdate — flatten mode', () => {
-    it('prefixes and merges tab data in flatten mode', async () => {
-      const flatData = { 'general.name': 'Alice', 'advanced.code': 'X1' }
+    it('merges tab data in flatten mode without prefixing', async () => {
+      const flatData = { name: 'Alice', code: 'X1' }
       const wrapper = mount(Tabs, {
         props: {
           input: makeInput(),
@@ -200,10 +202,10 @@ describe('Tabs', () => {
       wrapper.vm.onTabUpdate(0, { name: 'Bob', age: '30' })
       await wrapper.vm.$nextTick()
 
-      expect(wrapper.vm.currentData['general.name']).toBe('Bob')
-      expect(wrapper.vm.currentData['general.age']).toBe('30')
-      // Other tab's data must be preserved
-      expect(wrapper.vm.currentData['advanced.code']).toBe('X1')
+      expect(wrapper.vm.currentData.name).toBe('Bob')
+      expect(wrapper.vm.currentData.age).toBe('30')
+      // The data of the other tab must stay untouched.
+      expect(wrapper.vm.currentData.code).toBe('X1')
     })
   })
 

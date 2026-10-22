@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue-demi';
+import { defineComponent, h } from 'vue';
 import type { UIAdapter, FormGroupProps } from '../base/UIAdapter';
 
 // Simplified Tailwind adapter for Vue2 - uses native HTML with Tailwind classes

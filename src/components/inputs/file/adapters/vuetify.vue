@@ -41,7 +41,10 @@ export default defineComponent({
   props: {
     ...baseAdapterProps,
     modelValue: {
-      type: [File, Array],
+      // `File` is a browser global, absent under SSR (and on Node < 18) — referencing it
+      // bare at prop-definition time throws `ReferenceError: File is not defined` the
+      // moment this SFC's module is evaluated, before any component even renders.
+      type: [typeof File !== 'undefined' ? File : Object, Array],
       default: null
     },
     accept: { type: String, default: undefined },

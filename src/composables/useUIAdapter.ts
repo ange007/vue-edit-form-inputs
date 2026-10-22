@@ -4,7 +4,7 @@
  * Uses provide/inject to pass the adapter through the component tree.
  */
 
-import { inject, provide, computed, type ComputedRef } from 'vue-demi';
+import { inject, provide, computed, type ComputedRef } from 'vue';
 import type { UIAdapter } from '../adapters/base/UIAdapter';
 import { createAdapter } from '../adapters';
 
