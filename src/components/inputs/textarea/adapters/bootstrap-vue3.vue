@@ -1,6 +1,5 @@
-<!-- Bootstrap Vue 3 adapter for Textarea Input -->
 <template>
-  <BFormTextarea
+  <b-form-textarea
     :id="id"
     :model-value="modelValue"
     :placeholder="placeholder"
@@ -17,52 +16,46 @@
   />
 </template>
 
-<script setup lang="ts">
-// TS module-resolution gap between bootstrap-vue-next's package metadata and this project's
-// tsconfig (the export genuinely exists and works at runtime/bundling — verified in
-// node_modules/bootstrap-vue-next/dist/components/index.d.ts). Only tsc's type-check is affected.
-// @ts-expect-error — see comment above; BFormTextarea is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent } from 'vue';
+// bootstrap-vue-next's package metadata does not resolve under this tsconfig (the export exists at runtime).
+// @ts-expect-error — TS resolution gap only; BFormTextarea exists at runtime.
 import { BFormTextarea } from 'bootstrap-vue-next';
 
-interface Props {
-  id?: string
-  modelValue?: string
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  rows?: number
-  maxRows?: number
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'BootstrapVue3TextareaInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: '',
-  label: '',
-  rows: 3,
-  maxRows: undefined
+  components: { BFormTextarea },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: String, default: '' },
+    label: { type: String, default: '' },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    rows: { type: Number, default: 3 },
+    maxRows: { type: Number, default: undefined },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change', 'blur'],
+
+  methods: {
+    handleInput(value: string): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: string): void {
+      this.$emit('change', value);
+    },
+
+    handleBlur(event: Event): void {
+      this.$emit('blur', event);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string]
-  'input': [value: string]
-  'change': [value: string]
-  'blur': [event: Event]
-}>();
-
-const handleInput = (value: string): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: string): void => {
-  emit('change', value);
-};
-
-const handleBlur = (event: Event): void => {
-  emit('blur', event);
-};
 </script>

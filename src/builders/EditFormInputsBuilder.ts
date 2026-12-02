@@ -2,21 +2,21 @@ import { TBaseFormInputSchema } from '../types/index';
 import { InputFactory } from '../core/InputFactory';
 import { ValidationEngine } from '../core/ValidationEngine';
 import { UIAdapter } from '../adapters/index';
-import _ from 'lodash';
+import { cloneDeep } from '../utils/object';
 
 export interface BuilderOptions {
-  language?: string
-  isMultiLang?: boolean
-  isFlatten?: boolean
-  uiAdapter?: UIAdapter
-  validationEngine?: ValidationEngine
+  language?: string;
+  isMultiLang?: boolean;
+  isFlatten?: boolean;
+  uiAdapter?: UIAdapter;
+  validationEngine?: ValidationEngine;
 }
 
 export class EditFormInputsBuilder {
-  private inputFactory: InputFactory
-  private validationEngine: ValidationEngine
-  private options: BuilderOptions
-  private uiAdapter?: UIAdapter
+  private inputFactory: InputFactory;
+  private validationEngine: ValidationEngine;
+  private options: BuilderOptions;
+  private uiAdapter?: UIAdapter;
 
   constructor(options: BuilderOptions = {}) {
     this.options = {
@@ -51,7 +51,7 @@ export class EditFormInputsBuilder {
   }
 
   buildFromSchema(schema: TBaseFormInputSchema[]): any[] {
-    const normalizedSchema = _.cloneDeep(schema || []);
+    const normalizedSchema = cloneDeep(schema || []);
 
     if (!Array.isArray(normalizedSchema)) {
       throw new Error('Schema must be an array');
@@ -72,18 +72,19 @@ export class EditFormInputsBuilder {
     }
 
     if (this.options.isFlatten) {
-      return inputs.flatMap((input: any) => (input.hasStructure && input.hasStructure() ? input.getStructure() : input));
+      return inputs.flatMap((input: any) =>
+        input.hasStructure && input.hasStructure() ? input.getStructure() : input
+      );
     }
 
     return inputs;
   }
 
   buildInput(schema: TBaseFormInputSchema): any {
-    const safeSchema = _.cloneDeep(schema);
+    const safeSchema = cloneDeep(schema);
 
     this.validateSchema(safeSchema);
 
-    // Create input using factory (sync version)
     const input = this.inputFactory.createInputSync(safeSchema);
 
     if (!input) {
@@ -94,26 +95,25 @@ export class EditFormInputsBuilder {
 
     // Set basic properties defensively (some inputs may not implement setters)
     if (safeSchema.key && inputAny.setKey) {
-inputAny.setKey(safeSchema.key);
-}
+      inputAny.setKey(safeSchema.key);
+    }
 
     if (safeSchema.label && inputAny.setLabel) {
-inputAny.setLabel(safeSchema.label);
-}
+      inputAny.setLabel(safeSchema.label);
+    }
 
     if (safeSchema.value !== undefined && inputAny.setValue) {
-inputAny.setValue(safeSchema.value);
-}
+      inputAny.setValue(safeSchema.value);
+    }
 
     if (safeSchema.rules && inputAny.setRules) {
-inputAny.setRules(safeSchema.rules);
-}
+      inputAny.setRules(safeSchema.rules);
+    }
 
     if (safeSchema.options && inputAny.setOptions) {
-inputAny.setOptions(safeSchema.options);
-}
+      inputAny.setOptions(safeSchema.options);
+    }
 
-    // Handle nested inputs for structure types
     if (safeSchema.inputs && Array.isArray(safeSchema.inputs)) {
       const nestedInputs = this.buildFromSchema(safeSchema.inputs);
 
@@ -122,7 +122,6 @@ inputAny.setOptions(safeSchema.options);
       }
     }
 
-    // Apply UI adapter if available
     if (this.uiAdapter && inputAny.applyUIAdapter) {
       inputAny.applyUIAdapter(this.uiAdapter);
     }
@@ -137,9 +136,9 @@ inputAny.setOptions(safeSchema.options);
       if (key !== undefined && key !== null) {
         const stringKey = typeof key === 'string' ? key : String(key);
 
-        result[stringKey] = _.cloneDeep(value);
+        result[stringKey] = cloneDeep(value);
       } else {
-        Object.assign(result, _.cloneDeep(value));
+        Object.assign(result, cloneDeep(value));
       }
     };
 
@@ -168,8 +167,8 @@ inputAny.setOptions(safeSchema.options);
 
     const mergeValue = (key: string | number | undefined, value: any) => {
       if (key === undefined || key === null) {
-return;
-}
+        return;
+      }
 
       const stringKey = typeof key === 'string' ? key : String(key);
 
@@ -200,7 +199,10 @@ return;
           walk(s.getInputs(), currentData || {});
           mergeValue(typeof s.key === 'string' ? s.key : String(s.key), sub);
         } else {
-          mergeValue(typeof s.key === 'string' ? s.key : String(s.key), currentData !== undefined ? currentData : s.value);
+          mergeValue(
+            typeof s.key === 'string' ? s.key : String(s.key),
+            currentData !== undefined ? currentData : s.value
+          );
         }
       }
     };
@@ -246,9 +248,14 @@ return;
     return this;
   }
 
-  // Helper methods
   getOptions(): BuilderOptions {
     return { ...this.options };
+  }
+
+  // The option the built inputs are produced with; `getOptions()` only covers the object surface,
+  // and a caller reading the default from the factory needs a typed single-value accessor.
+  getFlatten(): boolean {
+    return this.options.isFlatten;
   }
 
   getInputFactory(): InputFactory {
@@ -263,12 +270,10 @@ return;
     return this.uiAdapter;
   }
 
-  // Static factory method
   static create(options: BuilderOptions = {}): EditFormInputsBuilder {
     return new EditFormInputsBuilder(options);
   }
 
-  // Utility methods for common input types
   createTextInput(key: string, label: string, value = ''): TBaseFormInputSchema {
     return {
       type: 'text',

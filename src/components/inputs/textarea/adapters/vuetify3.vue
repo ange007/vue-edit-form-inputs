@@ -1,6 +1,5 @@
-<!-- Vuetify 3 adapter for Textarea Input -->
 <template>
-  <VTextarea
+  <v-textarea
     :id="id"
     :model-value="modelValue"
     :label="label"
@@ -10,51 +9,48 @@
     :required="required"
     :name="name"
     :rows="rows"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    hide-details="auto"
     @update:model-value="handleInput"
     @change="handleChange"
   />
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VTextarea (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VTextarea is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VTextarea exists at runtime.
 import { VTextarea } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: string
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  rows?: number
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3TextareaInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: '',
-  rows: 3
+  components: { VTextarea },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: String, default: '' },
+    label: { type: String, default: undefined },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    rows: { type: Number, default: 3 },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    handleInput(value: string): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: string): void {
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string]
-  'input': [value: string]
-  'change': [value: string]
-}>();
-
-const handleInput = (value: string): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: string): void => {
-  emit('change', value);
-};
 </script>

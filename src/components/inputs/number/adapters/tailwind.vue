@@ -1,8 +1,8 @@
-<!-- Tailwind adapter for Number Input. Plain HTML + Tailwind utility classes — no framework
-     package dependency (works with any Tailwind setup, nothing to install). -->
 <template>
   <div>
-    <label v-if="label" :for="id" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+    <label v-if="label" :for="id" class="block text-sm font-medium text-[color:var(--efi-color-text,#333)] mb-1">{{
+      label
+    }}</label>
     <input
       :id="id"
       type="number"
@@ -15,18 +15,25 @@
       :max="max"
       :step="step"
       :name="name"
-      class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-      :class="errorMessage ? 'border-red-500' : 'border-gray-300'"
+      class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm bg-[color:var(--efi-color-surface,#fff)] text-[color:var(--efi-color-text,#333)] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-[color:var(--efi-color-surface-muted,#f5f5f5)]"
+      :aria-invalid="errorMessage ? 'true' : undefined"
+      :aria-describedby="ariaDescribedby"
+      :class="
+        errorMessage
+          ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+          : 'border-[color:var(--efi-color-border,#ced4da)]'
+      "
       @input="onInput"
       @change="onChange"
     />
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { baseAdapterProps, baseAdapterEmits, createValueHandlers } from '../../../../composables/adapterHelpers';
+import { baseAdapterProps, baseAdapterEmits } from '../../../../composables/adapterHelpers';
+
+const parseNumber = (raw: string): number | null => (raw === '' ? null : Number(raw));
 
 export default defineComponent({
   name: 'TailwindNumberInput',
@@ -35,29 +42,26 @@ export default defineComponent({
     ...baseAdapterProps,
     min: { type: Number, default: undefined },
     max: { type: Number, default: undefined },
-    step: { type: [Number, String], default: 1 }
+    step: { type: [Number, String], default: 1 },
+    precision: { type: Number, default: undefined },
+    locale: { type: String, default: 'en-US' },
+    currencyPrefix: { type: String, default: '' },
+    currencySuffix: { type: String, default: '' }
   },
 
   emits: baseAdapterEmits,
 
-  setup(props, { emit }) {
-    const { handleInput, handleChange } = createValueHandlers(emit);
+  methods: {
+    onInput(event: Event): void {
+      const value = parseNumber((event.target as HTMLInputElement).value);
 
-    const parseNumber = (raw: string): number | null => (raw === '' ? null : Number(raw));
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
 
-    const onInput = (event: Event): void => {
-      const target = event.target as HTMLInputElement;
-
-      handleInput(parseNumber(target.value));
-    };
-
-    const onChange = (event: Event): void => {
-      const target = event.target as HTMLInputElement;
-
-      handleChange(parseNumber(target.value));
-    };
-
-    return { onInput, onChange };
+    onChange(event: Event): void {
+      this.$emit('change', parseNumber((event.target as HTMLInputElement).value));
+    }
   }
 });
 </script>

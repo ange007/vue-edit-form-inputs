@@ -17,7 +17,6 @@ describe('MultiLang - Language Independence', () => {
   beforeEach(() => {
     wrapper = mount(EditFormInputs, {
       props: {
-        // Use modelValue (Vue 3) instead of value (Vue 2)
         modelValue: {
           product_name: { en: '', uk: '', ru: '' },
           product_title: { en: '', uk: '', ru: '' }
@@ -112,10 +111,7 @@ describe('MultiLang - Data Saving', () => {
       product_name: { en: 'Product', uk: '', ru: '' }
     };
 
-    wrapper.vm.onInput(newData.product_name,
-      { getKey: () => 'product_name', getType: () => 'text' },
-      0
-    );
+    wrapper.vm.onInput(newData.product_name, { getKey: () => 'product_name', getType: () => 'text' }, 0);
     await wrapper.vm.$nextTick();
 
     // Check that data was emitted

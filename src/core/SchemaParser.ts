@@ -3,42 +3,114 @@ import { InputFactory } from './InputFactory';
 import { ValidationEngine } from './ValidationEngine';
 import { AnyInputSchema } from '../types/input-types';
 import { AnyStructureSchema } from '../types/structure-types';
+import { parseRules } from './ruleParser';
+import { normalizeFieldSchema } from '../schema/contract';
 import { getLogger } from '../utils/Logger';
-import _ from 'lodash';
 
-// Schema parser options interface
 export interface SchemaParserOptions {
-  language?: string
-  isMultiLang?: boolean
-  inputFactory?: InputFactory
-  validationEngine?: ValidationEngine
-  strictMode?: boolean
-  allowUnknownTypes?: boolean
-  defaultValues?: Record<string, any>
-  conditionalFields?: boolean
+  language?: string;
+  isMultiLang?: boolean;
+  inputFactory?: InputFactory;
+  validationEngine?: ValidationEngine;
+  strictMode?: boolean;
+  allowUnknownTypes?: boolean;
+  defaultValues?: Record<string, any>;
+  conditionalFields?: boolean;
 }
 
-// Parse result interface
 export interface ParseResult {
-  inputs: IBaseEditFormInput[]
-  errors: string[]
-  warnings: string[]
+  inputs: IBaseEditFormInput[];
+  errors: string[];
+  warnings: string[];
   metadata: {
-    totalInputs: number
-    inputTypes: Record<string, number>
-    hasConditionalFields: boolean
-    hasValidation: boolean
-    languages: string[]
+    totalInputs: number;
+    inputTypes: Record<string, number>;
+    hasConditionalFields: boolean;
+    hasValidation: boolean;
+    languages: string[];
+  };
+}
+
+// Entries the parser cannot turn into a named rule (object rules without a usable `name`, numbers)
+// count as `required`: `parseRules` skips them, so one `required` rule is added per entry to keep the
+// field required. Used by both the legacy `rules:` conversion and the `validation:` normalization.
+function legacyRequiredCount(entries: any[]): number {
+  return entries.filter((entry: any) => {
+    if (entry === null || entry === undefined || typeof entry === 'string') {
+      return false;
+    }
+
+    // An inline function rule is a rule of its own, not a stand-in for `required`.
+    if (typeof entry === 'function') {
+      return false;
+    }
+
+    if (typeof entry === 'object' && !Array.isArray(entry)) {
+      return typeof entry.name !== 'string' || entry.name.trim() === '';
+    }
+
+    return true;
+  }).length;
+}
+
+function toValidationRules(rules: any, isKnownRule?: (name: string) => boolean): any[] {
+  const entries = Array.isArray(rules) ? rules.filter((r: any) => r != null) : [rules];
+  const converted = parseRules(rules, { isKnownRule });
+  const legacyRequired = legacyRequiredCount(entries);
+
+  for (let i = 0; i < legacyRequired; i++) {
+    converted.push({ name: 'required', params: [] });
+  }
+
+  return converted;
+}
+
+// A list's `options.minItems` / `options.maxItems` become the size rules `min:N` / `max:N` (which count the
+// items of an array), unless the schema already carries its own `min` / `max` rule.
+const ITEM_BOUND_TYPES = ['list', 'compact-list'];
+
+function applyItemBounds(schema: TBaseFormInputSchema): void {
+  const options: any = (schema as any).options;
+
+  if (!ITEM_BOUND_TYPES.includes(String(schema.type)) || !options) {
+    return;
+  }
+
+  const rules: any[] = Array.isArray(schema.validation) ? [...schema.validation] : [];
+  const bounds: Array<[string, any]> = [
+    ['min', options.minItems],
+    ['max', options.maxItems]
+  ];
+
+  for (const [name, raw] of bounds) {
+    const count = Number(raw);
+
+    if (
+      raw === undefined ||
+      raw === null ||
+      Number.isNaN(count) ||
+      count <= 0 ||
+      rules.some(r => r && r.name === name)
+    ) {
+      continue;
+    }
+
+    rules.push({ name, params: [String(count)] });
+  }
+
+  if (rules.length > 0) {
+    schema.validation = rules;
   }
 }
 
-// Schema parser class
 export class SchemaParser {
-  private options: SchemaParserOptions
-  private inputFactory: InputFactory
-  private validationEngine: ValidationEngine
-  // Phase 10F: cache parse results by schema reference identity (WeakMap auto-cleans on GC)
-  private parseCache: WeakMap<TBaseFormInputSchema[], ParseResult> = new WeakMap()
+  private options: SchemaParserOptions;
+  private inputFactory: InputFactory;
+  private validationEngine: ValidationEngine;
+  // Rule names the form knows (built-in + registered): a bare comma-token that names one ends a parameter list.
+  private isKnownRule = (name: string): boolean => this.validationEngine.hasRule(name);
+  // Parse results cached by schema reference identity (WeakMap, cleaned on GC)
+  private parseCache: WeakMap<TBaseFormInputSchema[], ParseResult> = new WeakMap();
 
   constructor(options: SchemaParserOptions = {}) {
     this.options = {
@@ -52,27 +124,21 @@ export class SchemaParser {
 
     this.inputFactory = options.inputFactory || new InputFactory();
     this.validationEngine = options.validationEngine || new ValidationEngine();
-
-    // console.log('[SchemaParser] Initialized with options:', this.options)
-    // console.log('[SchemaParser] All methods available as class methods')
   }
 
-  /** Phase 10F: Clear parse cache. Call after adding rules / changing options. */
+  /** Clear the parse cache; call after adding rules or changing options. */
   clearCache(): void {
     this.parseCache = new WeakMap();
   }
 
-  // Main schema parse method
   parse(schema: TBaseFormInputSchema[]): ParseResult {
-    // Phase 10F: cache by reference identity
     if (Array.isArray(schema)) {
       const cached = this.parseCache.get(schema);
 
       if (cached) {
-return cached;
-}
+        return cached;
+      }
     }
-    // console.log(`[SchemaParser] Parsing schema with ${schema.length} items`)
 
     const result: ParseResult = {
       inputs: [],
@@ -93,7 +159,6 @@ return cached;
       result.errors.push(...validationResult.errors);
       result.warnings.push(...validationResult.warnings);
 
-      // In strict mode, stop on critical errors
       if (this.options.strictMode && result.errors.length > 0) {
         console.error('[SchemaParser] Critical errors in strict mode, stopping parsing');
 
@@ -105,7 +170,6 @@ return cached;
           const schemaItem = schema[i];
           const normalizedSchemaItem = this.normalizeSchema(schemaItem, i);
 
-          // Collect warnings from normalization
           const schemaWarnings = (normalizedSchemaItem as any)._warnings || [];
 
           result.warnings.push(...schemaWarnings);
@@ -116,7 +180,6 @@ return cached;
           result.inputs.push(...parsedInputs);
 
           this.updateMetadata(result.metadata, normalizedSchemaItem, parsedInputs);
-
         } catch (error) {
           const errorMessage = `Error parsing schema item at index ${i}: ${error}`;
 
@@ -131,9 +194,6 @@ return cached;
       }
 
       result.metadata.totalInputs = result.inputs.length;
-
-      // console.log(`[SchemaParser] Parsing completed. Created ${result.inputs.length} inputs`)
-
     } catch (error) {
       const errorMessage = `Critical error during schema parsing: ${error}`;
 
@@ -141,7 +201,7 @@ return cached;
       result.errors.push(errorMessage);
     }
 
-    // Phase 10F: write to cache only when no errors (avoid caching broken results)
+    // Cache only error-free results
     if (Array.isArray(schema) && result.errors.length === 0) {
       this.parseCache.set(schema, result);
     }
@@ -149,34 +209,26 @@ return cached;
     return result;
   }
 
-  // Public class methods
   setLanguage(language: string): this {
     this.options.language = language;
 
-    // console.log(`[SchemaParser] Language set to: ${language}`)
     return this;
   }
 
   setMultiLang(isMultiLang: boolean): this {
     this.options.isMultiLang = isMultiLang;
 
-    // console.log(`[SchemaParser] Multi-language mode: ${isMultiLang}`)
     return this;
   }
 
   setStrictMode(strictMode: boolean): this {
     this.options.strictMode = strictMode;
 
-    // console.log(`[SchemaParser] Strict mode: ${strictMode}`)
     return this;
   }
 
   getOptions(): SchemaParserOptions {
     return { ...this.options };
-  }
-
-  logOptions(): void {
-    // console.log('[SchemaParser] Current options:', this.options)
   }
 
   clone(newOptions: Partial<SchemaParserOptions> = {}): SchemaParser {
@@ -186,14 +238,11 @@ return cached;
     });
   }
 
-  // Parse a single normalized schema item (internal)
   private parseSchemaItemInternal(normalizedSchema: TBaseFormInputSchema, index: number): IBaseEditFormInput[] {
     const inputs: IBaseEditFormInput[] = [];
 
-    // console.log(`[SchemaParser] parseSchemaItemInternal: type=${normalizedSchema.type}, key=${normalizedSchema.key}, index=${index}`)
-
     if (normalizedSchema.condition && !this.options.conditionalFields) {
-      getLogger().warn("core", String(`[SchemaParser] Conditional field ignored: ${normalizedSchema.key}`));
+      getLogger().warn('core', String(`[SchemaParser] Conditional field ignored: ${normalizedSchema.key}`));
 
       return inputs;
     }
@@ -201,23 +250,18 @@ return cached;
     const localizedSchema = this.processLocalization(normalizedSchema);
 
     try {
-      // console.log(`[SchemaParser] Creating input for type: ${localizedSchema.type}`)
       const input = this.inputFactory.createInput(localizedSchema);
 
-      // console.log(`[SchemaParser] Created input: type=${input.getType()}, key=${input.getKey()}`)
       inputs.push(input);
 
-      // Recursively process nested structures
       const nestedInputs = this.parseNestedStructures(localizedSchema);
 
       inputs.push(...nestedInputs);
-
     } catch (error) {
       const errorMessage = `Failed to create input for type '${normalizedSchema.type}': ${error}`;
 
       if (this.options.allowUnknownTypes) {
-        getLogger().warn("core", `[SchemaParser] ${errorMessage}`);
-        // Create a placeholder for unknown types
+        getLogger().warn('core', `[SchemaParser] ${errorMessage}`);
         const placeholderInput = this.createPlaceholderInput(normalizedSchema);
 
         if (placeholderInput) {
@@ -231,27 +275,32 @@ return cached;
     return inputs;
   }
 
-  // Normalize a schema item
   private normalizeSchema(schema: TBaseFormInputSchema, index: number): TBaseFormInputSchema {
     const normalized = { ...schema };
     const warnings: string[] = [];
 
-    // Generate a key if missing.
-    // Structure container types can work without a key —
-    // skipping auto-key for them avoids wrapping data under a spurious key.
-    // In particular, a keyless multilang-section means flat multilang format (not wrapped).
-    const KEYLESS_STRUCTURE_TYPES = ['multilang-section', 'section', 'columns', 'column', 'tabs', 'tab', 'accordion', 'accordion-section'];
+    // Structure containers work without a key: an auto-key would wrap their data under a spurious key
+    // (a keyless multilang-section means flat multilang format).
+    const KEYLESS_STRUCTURE_TYPES = [
+      'multilang-section',
+      'section',
+      'columns',
+      'column',
+      'tabs',
+      'tab',
+      'accordion',
+      'accordion-section'
+    ];
 
     if (!normalized.key && !KEYLESS_STRUCTURE_TYPES.includes(String(normalized.type))) {
       normalized.key = `input_${index}`;
       const warning = `Generated key for input at index ${index}: ${normalized.key} for type: ${normalized.type}`;
 
-      getLogger().warn("core", String(`[SchemaParser] ${warning}`));
-      getLogger().warn("core", '[SchemaParser] Original schema:', schema);
+      getLogger().warn('core', String(`[SchemaParser] ${warning}`));
+      getLogger().warn('core', '[SchemaParser] Original schema:', schema);
       warnings.push(warning);
     }
 
-    // Apply default values from options
     if (this.options.defaultValues) {
       const defaultValue = this.options.defaultValues[normalized.key as string];
 
@@ -260,40 +309,35 @@ return cached;
       }
     }
 
-    // Backward compatibility: handle old format
-    // Convert old 'identifier' to 'type' if type is missing
     if (!normalized.type && (normalized as any).identifier) {
       normalized.type = (normalized as any).identifier;
       const warning = `Converted identifier '${(normalized as any).identifier}' to type for backward compatibility`;
 
-      getLogger().warn("core", String(`[SchemaParser] ${warning}`));
+      getLogger().warn('core', String(`[SchemaParser] ${warning}`));
       warnings.push(warning);
     }
 
-    // Set default type if still missing
     if (!normalized.type) {
       normalized.type = 'text';
       const warning = `Set default type 'text' for input at index ${index}`;
 
-      getLogger().warn("core", String(`[SchemaParser] ${warning}`));
+      getLogger().warn('core', String(`[SchemaParser] ${warning}`));
       warnings.push(warning);
     }
 
-    // Normalize type to lowercase
     normalized.type = normalized.type.toLowerCase();
 
-    // Normalize common type aliases
     if (normalized.type) {
       const rawType = normalized.type;
       const typeMap: Record<string, string> = {
-        'rich_text': 'rich-text',
-        'richtext': 'rich-text',
+        rich_text: 'rich-text',
+        richtext: 'rich-text',
         'tags[]': 'tags',
-        'tag': 'tags',
-        'columns': 'columns',
-        'column': 'column',
+        tag: 'tags',
+        columns: 'columns',
+        column: 'column',
         // PHP StringInput → text
-        'string': 'text',
+        string: 'text',
         // select-search → select (plugin overrides with search support)
         'select-search': 'select'
       };
@@ -303,7 +347,7 @@ return cached;
         if (normalized.type !== rawType) {
           const warning = `Normalized input type '${rawType}' to '${normalized.type}' at index ${index}`;
 
-          getLogger().warn("core", String(`[SchemaParser] ${warning}`));
+          getLogger().warn('core', String(`[SchemaParser] ${warning}`));
           warnings.push(warning);
         }
       }
@@ -315,10 +359,22 @@ return cached;
       //   date-time   → native <input type="datetime-local">
     }
 
+    // The schema contract: `options: [...]` of a select-like field is its `items`, and a key the type
+    // declares at the top level (`min`, `maxLength`, `step` ...) reaches the input through `options`.
+    Object.assign(normalized, normalizeFieldSchema(normalized));
+
     // Normalize object-map `items` → array of {value,text} for select-like inputs.
     // Preserves `items` as the universal top-level field (NOT moved to `options`).
     // The `options` field is reserved for the component-config bag (3-tier separation).
-    const selectTypes = ['select', 'combobox', 'select-search', 'radio', 'checkbox-group', 'button-toggle-group', 'tags'];
+    const selectTypes = [
+      'select',
+      'combobox',
+      'select-search',
+      'radio',
+      'checkbox-group',
+      'button-toggle-group',
+      'tags'
+    ];
 
     if (selectTypes.includes(normalized.type) && (normalized as any).items) {
       const raw = (normalized as any).items;
@@ -326,123 +382,63 @@ return cached;
       if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
         (normalized as any).items = Object.entries(raw).map(([value, text]) => ({ value, text: String(text) }));
       }
-      // Array form left as-is.
     }
 
-    // Backward compatibility: convert old 'rules' to new 'validation' format
-    // Handles both string ("required") and array (["required"]) formats
+    // The rule parser owns the whole Laravel grammar (top-level '|' OR ',',
+    // verbatim regex patterns, object rules with per-rule messages).
     if ((normalized as any).rules && !normalized.validation) {
-      const rawRules = (normalized as any).rules;
-      const rulesArray = Array.isArray(rawRules)
-        ? rawRules
-        : typeof rawRules === 'string'
-          ? rawRules.split('|').map((r: string) => r.trim()).filter(Boolean)
-          : [rawRules];
+      normalized.validation = toValidationRules((normalized as any).rules, this.isKnownRule);
 
-      normalized.validation = rulesArray.map((rule: any) =>
-        typeof rule === 'string'
-          ? this.parseStringRule(rule)
-          : {
-              name: rule.name || 'required',
-              params: rule.params ? rule.params : [],
-              message: rule.message ? rule.message : undefined
-            }
-      );
       const warning = `Converted old 'rules' to 'validation' format for backward compatibility`;
 
-      getLogger().warn("core", String(`[SchemaParser] ${warning}`));
+      getLogger().warn('core', String(`[SchemaParser] ${warning}`));
       warnings.push(warning);
     }
 
-    // Backward compatibility: convert old 'inputs' to new 'structure' format
     if ((normalized as any).inputs && Array.isArray((normalized as any).inputs) && !(normalized as any).structure) {
       (normalized as any).structure = (normalized as any).inputs;
       const warning = `Converted old 'inputs' to 'structure' format for backward compatibility`;
 
-      getLogger().warn("core", String(`[SchemaParser] ${warning}`));
+      getLogger().warn('core', String(`[SchemaParser] ${warning}`));
       warnings.push(warning);
     }
 
     // Attach warnings as a temporary property to pass back to caller
     (normalized as any)._warnings = warnings;
 
-    // Normalize validation rules array
-    if (normalized.validation && Array.isArray(normalized.validation)) {
-      normalized.validation = normalized.validation.filter(r => r != null).map(rule => {
-        if (typeof rule === 'string') {
-          return this.parseStringRule(rule);
-        }
-
-        if (rule && typeof rule === 'object') {
-          const ruleObj = rule as any;
-
-          return {
-            name: ruleObj.name || 'required',
-            params: Array.isArray(ruleObj.params) ? ruleObj.params : [],
-            message: ruleObj.message || undefined
-          };
-        }
-
-        return { name: 'required', params: [], message: undefined };
-      });
+    if (normalized.validation != null) {
+      normalized.validation = toValidationRules(normalized.validation, this.isKnownRule);
     }
+
+    applyItemBounds(normalized);
 
     return normalized;
   }
 
-  /**
-   * Parse a Laravel-style string rule into { name, params }.
-   * "required"        → { name: 'required', params: [] }
-   * "min:5"           → { name: 'min', params: [5] }
-   * "between:1,10"    → { name: 'between', params: [1, 10] }
-   * "required_if:a,b" → { name: 'required_if', params: ['a', 'b'] }
-   * Numeric-looking params are coerced to Number so validators comparing with
-   * `>=`/`<=` work; everything else stays a string (field refs, expected values).
-   */
-  private parseStringRule(rule: string): { name: string; params: any[]; message: undefined } {
-    const trimmed = rule.trim();
-    const colonIdx = trimmed.indexOf(':');
-
-    if (colonIdx === -1) {
-      return { name: trimmed, params: [], message: undefined };
-    }
-
-    const name = trimmed.slice(0, colonIdx).trim();
-    const params = trimmed
-      .slice(colonIdx + 1)
-      .split(',')
-      .map(p => p.trim())
-      .map(p => (p !== '' && !isNaN(Number(p)) ? Number(p) : p));
-
-    return { name, params, message: undefined };
-  }
-
-  // Process localization for multilang schemas
   private processLocalization(schema: TBaseFormInputSchema): TBaseFormInputSchema {
     const localized = { ...schema };
 
     if (this.options.isMultiLang && this.options.language) {
-      // Resolve multilang labels
       if (typeof localized.label === 'object' && localized.label !== null) {
-        localized.label = localized.label[this.options.language] ||
-                         localized.label['en'] ||
-                         Object.values(localized.label)[0] || '';
+        localized.label =
+          localized.label[this.options.language] || localized.label['en'] || Object.values(localized.label)[0] || '';
       }
 
-      // Resolve multilang placeholders
       if (typeof localized.placeholder === 'object' && localized.placeholder !== null) {
-        localized.placeholder = localized.placeholder[this.options.language] ||
-                               localized.placeholder['en'] ||
-                               Object.values(localized.placeholder)[0] || '';
+        localized.placeholder =
+          localized.placeholder[this.options.language] ||
+          localized.placeholder['en'] ||
+          Object.values(localized.placeholder)[0] ||
+          '';
       }
 
-      // Resolve multilang option labels
       if (localized.options && Array.isArray(localized.options)) {
         localized.options = localized.options.map(option => ({
           ...option,
-          label: typeof option.label === 'object'
-            ? option.label[this.options.language!] || option.label['en'] || Object.values(option.label)[0] || ''
-            : option.label
+          label:
+            typeof option.label === 'object'
+              ? option.label[this.options.language!] || option.label['en'] || Object.values(option.label)[0] || ''
+              : option.label
         }));
       }
     }
@@ -450,30 +446,36 @@ return cached;
     return localized;
   }
 
-  // Parse nested structures
   private parseNestedStructures(schema: TBaseFormInputSchema): IBaseEditFormInput[] {
     const nestedInputs: IBaseEditFormInput[] = [];
 
     // Wrapper types whose children are rendered by their own Vue components
-    const wrapperTypes = ['tabs', 'columns', 'list', 'compact-list', 'section', 'switch-section', 'multilang-section', 'accordion', 'accordion-section', 'tab', 'column'];
-
-    // console.log(`[SchemaParser] parseNestedStructures for type: ${schema.type}, isWrapper: ${wrapperTypes.includes(schema.type)}`)
+    const wrapperTypes = [
+      'tabs',
+      'columns',
+      'list',
+      'compact-list',
+      'section',
+      'switch-section',
+      'multilang-section',
+      'accordion',
+      'accordion-section',
+      'tab',
+      'column'
+    ];
 
     // For structure wrapper types (columns, tabs, etc.) do NOT flatten nested inputs —
     // they will be handled by their corresponding Vue components (Columns.vue, Tabs.vue)
     if (wrapperTypes.includes(schema.type)) {
-      // console.log(`[SchemaParser] Skipping nested parsing for wrapper type: ${schema.type}`)
       return nestedInputs;
     }
 
-    // 1) Process 'structure'
     if (schema.structure && Array.isArray(schema.structure)) {
       const structureResult = this.parse(schema.structure);
 
       nestedInputs.push(...structureResult.inputs);
     }
 
-    // 2) Process 'inputs'
     if (schema.inputs && Array.isArray(schema.inputs)) {
       const inputsResult = this.parse(schema.inputs);
 
@@ -483,24 +485,43 @@ return cached;
     // 3) Process 'items' only for non-leaf structure types (section, etc.)
     // Leaf types treat 'items' as option-list / data, NOT nested structure.
     const leafTypes = [
-      // selection / option-bearing
-      'select', 'combobox', 'select-search', 'radio', 'checkbox-group', 'button-toggle-group', 'tags',
-      // text-like
-      'text', 'email', 'password', 'url', 'tel', 'search', 'textarea',
-      // numeric
-      'number', 'range', 'spin-number',
-      // date/time
-      'date', 'datetime', 'date-time', 'date-range', 'time',
-      // media / files
-      'file', 'image', 'image-uploader',
-      // color / visual
-      'color', 'color-palette', 'gradient',
-      // toggles
-      'switch', 'checkbox',
-      // rich content
-      'rich-text', 'code', 'editor', 'map',
-      // misc
-      'button', 'hidden', 'custom'
+      'select',
+      'combobox',
+      'select-search',
+      'radio',
+      'checkbox-group',
+      'button-toggle-group',
+      'tags',
+      'text',
+      'email',
+      'password',
+      'url',
+      'tel',
+      'search',
+      'textarea',
+      'number',
+      'range',
+      'spin-number',
+      'date',
+      'datetime',
+      'date-time',
+      'date-range',
+      'time',
+      'file',
+      'image',
+      'image-uploader',
+      'color',
+      'color-palette',
+      'gradient',
+      'switch',
+      'checkbox',
+      'rich-text',
+      'code',
+      'editor',
+      'map',
+      'button',
+      'hidden',
+      'custom'
     ];
 
     if (schema.items && Array.isArray(schema.items) && !leafTypes.includes(schema.type)) {
@@ -517,7 +538,6 @@ return cached;
       nestedInputs.push(...columnsResult.inputs);
     }
 
-    // 5) Legacy 'tabs' format
     if (schema.tabs && Array.isArray(schema.tabs)) {
       const tabsResult = this.parse(schema.tabs);
 
@@ -527,7 +547,6 @@ return cached;
     return nestedInputs;
   }
 
-  // Validate the schema array
   private validateSchema(schema: TBaseFormInputSchema[]): { errors: string[]; warnings: string[] } {
     const errors: string[] = [];
     const warnings: string[] = [];
@@ -543,13 +562,11 @@ return cached;
     for (let i = 0; i < schema.length; i++) {
       const item = schema[i];
 
-      // Check required fields
       if (!item.type) {
         errors.push(`Schema item at index ${i} is missing required 'type' field`);
         continue;
       }
 
-      // Check for duplicate keys
       if (item.key) {
         if (usedKeys.has(item.key as string)) {
           errors.push(`Duplicate key '${item.key}' found at index ${i}`);
@@ -558,7 +575,6 @@ return cached;
         }
       }
 
-      // Check input type registration
       if (!this.inputFactory.hasInputType(item.type)) {
         const message = `Unknown input type '${item.type}' at index ${i}`;
 
@@ -569,7 +585,6 @@ return cached;
         }
       }
 
-      // Type-specific validation
       const typeValidation = this.validateInputType(item, i);
 
       errors.push(...typeValidation.errors);
@@ -579,14 +594,11 @@ return cached;
     return { errors, warnings };
   }
 
-  // Validate a specific input type schema
   private validateInputType(schema: TBaseFormInputSchema, index: number): { errors: string[]; warnings: string[] } {
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    // Skip validation for custom/plugin types that are not built-in
     if (!this.inputFactory.hasInputType(schema.type)) {
-      // This is a custom plugin type, skip built-in validation
       return { errors, warnings };
     }
 
@@ -595,7 +607,13 @@ return cached;
       case 'radio':
         const selectSchema = schema as any;
         // 3-tier schema: items live at top-level. Accept array OR object-map.
-        const selectItems = selectSchema.items;
+        // `options: [...]` is the same list under its other name (schema/contract.ts).
+        const selectItems =
+          selectSchema.items !== undefined
+            ? selectSchema.items
+            : Array.isArray(selectSchema.options)
+              ? selectSchema.options
+              : undefined;
 
         if (schema.key && (!selectItems || (!Array.isArray(selectItems) && typeof selectItems !== 'object'))) {
           errors.push(`Input type '${schema.type}' at index ${index} requires 'items' array or object-map`);
@@ -605,7 +623,6 @@ return cached;
 
       case 'range':
         const rangeSchema = schema as any;
-        // Check for options.min/max (new format) or direct min/max (old format)
         const rangeMin = rangeSchema.options?.min ?? rangeSchema.min;
         const rangeMax = rangeSchema.options?.max ?? rangeSchema.max;
 
@@ -621,7 +638,6 @@ return cached;
 
       case 'tabs':
         const tabsSchema = schema as any;
-        // Support 'items', 'tabs', and 'inputs' array formats for backward compatibility
         const tabsArray = tabsSchema.items || tabsSchema.tabs || tabsSchema.inputs;
 
         if (!tabsArray || !Array.isArray(tabsArray)) {
@@ -635,7 +651,6 @@ return cached;
               errors.push(`Tab at index ${i} in tabs input at index ${index} is missing 'key'`);
             }
 
-            // Support both 'structure' and 'inputs' for tab content
             const tabContent = tab.structure || tab.inputs;
 
             if (!tabContent || !Array.isArray(tabContent)) {
@@ -648,7 +663,6 @@ return cached;
 
       case 'columns':
         const columnsSchema = schema as any;
-        // Support 'columns', 'inputs', and 'items' (used by Columns.ts)
         const columnsArray = columnsSchema.columns || columnsSchema.inputs || columnsSchema.items;
 
         if (!columnsArray || !Array.isArray(columnsArray)) {
@@ -670,10 +684,8 @@ return cached;
     return { errors, warnings };
   }
 
-  // Create a placeholder input for unknown types
   private createPlaceholderInput(schema: TBaseFormInputSchema): IBaseEditFormInput | null {
     try {
-      // Use 'text' type as a fallback placeholder
       const placeholderSchema = {
         ...schema,
         type: 'text',
@@ -688,9 +700,11 @@ return cached;
     }
   }
 
-  // Update parse result metadata
-  private updateMetadata(metadata: ParseResult['metadata'], schema: TBaseFormInputSchema, inputs: IBaseEditFormInput[]): void {
-    // Count input types
+  private updateMetadata(
+    metadata: ParseResult['metadata'],
+    schema: TBaseFormInputSchema,
+    inputs: IBaseEditFormInput[]
+  ): void {
     if (!metadata.inputTypes[schema.type]) {
       metadata.inputTypes[schema.type] = 0;
     }
@@ -705,12 +719,10 @@ return cached;
       metadata.hasValidation = true;
     }
 
-    // Also check legacy 'rules' format
     if ((schema as any).rules && Array.isArray((schema as any).rules) && (schema as any).rules.length > 0) {
       metadata.hasValidation = true;
     }
 
-    // Collect languages from multilang labels
     if (typeof schema.label === 'object' && schema.label !== null) {
       const languages = Object.keys(schema.label);
 
@@ -722,7 +734,6 @@ return cached;
     }
   }
 
-  // Static convenience methods
   static parse(schema: TBaseFormInputSchema[], options: SchemaParserOptions = {}): ParseResult {
     const parser = new SchemaParser(options);
 
@@ -736,12 +747,10 @@ return cached;
   }
 }
 
-// Factory function for creating new SchemaParser instances
 export function createSchemaParser(options: SchemaParserOptions = {}): SchemaParser {
   return new SchemaParser(options);
 }
 
-// Global singleton instance
 let globalSchemaParser: SchemaParser | null = null;
 
 export function getGlobalSchemaParser(): SchemaParser {
@@ -755,5 +764,3 @@ export function getGlobalSchemaParser(): SchemaParser {
 export function setGlobalSchemaParser(parser: SchemaParser): void {
   globalSchemaParser = parser;
 }
-
-// Removed duplicate export to avoid conflicts

@@ -1,0 +1,31 @@
+# On every push and pull request: the formatting check (Prettier), lint, the type check, the Vue 3 unit suite,
+# the library build (dist/) and the declarations, and the tarball check - all of it is `npm run verify`,
+# the same command a local or rig run uses. Then the consumer smoke: the packed tarball installed
+# into a scratch Vue 3 strict-TypeScript project, imported (ESM and CommonJS), type-checked and
+# bundled without any UI framework installed.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Verify (format, lint, types, tests, build, tarball)
+        run: npm run verify
+
+      - name: Consumer smoke (the tarball in a scratch Vue 3 strict-TS project)
+        run: npm run smoke:consumer

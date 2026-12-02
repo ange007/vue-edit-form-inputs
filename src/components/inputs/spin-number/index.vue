@@ -3,6 +3,7 @@
     :is="adapterComponent"
     v-if="adapterComponent"
     :id="inputId"
+    :aria-describedby="ariaDescribedby"
     :model-value="modelValue"
     :min="min"
     :max="max"
@@ -19,6 +20,8 @@
   <input
     v-else
     :id="inputId"
+    :class="sc('efi-control')"
+    :aria-describedby="ariaDescribedby"
     type="number"
     :value="modelValue"
     :min="min"
@@ -33,29 +36,13 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent } from 'vue';
-const BootstrapSpinNumberInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifySpinNumberInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindSpinNumberInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import { defineComponent } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3SpinNumberInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3SpinNumberInput = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
+import { useShellClasses } from '../../../composables/useShellClasses';
 
 export default defineComponent({
   name: 'SpinNumberInput',
-
-  components: {
-    BootstrapSpinNumberInput,
-    Bootstrap3SpinNumberInput,
-    VuetifySpinNumberInput,
-    Vuetify3SpinNumberInput,
-    TailwindSpinNumberInput
-  },
 
   props: {
     ...baseInputProps,
@@ -67,24 +54,21 @@ export default defineComponent({
 
   emits: ['update:modelValue', 'change', 'input', 'blur', 'focus', 'error'],
 
+  setup() {
+    const { sc } = useShellClasses();
+
+    return { sc };
+  },
+
   data() {
     return {
-      inputId: this.id || generateInputId(),
-      availableAdapters: {
-        bootstrap: BootstrapSpinNumberInput,
-        bootstrap3: Bootstrap3SpinNumberInput,
-        vuetify: VuetifySpinNumberInput,
-        vuetify3: Vuetify3SpinNumberInput,
-        tailwind: TailwindSpinNumberInput
-      }
+      inputId: this.id || generateInputId()
     };
   },
 
   computed: {
     adapterComponent() {
-      const adapters = this.availableAdapters;
-
-      return adapters[this.adapter as keyof typeof adapters] || null;
+      return resolveAdapterComponent('spin-number', this.adapter, null);
     }
   },
 
@@ -95,11 +79,15 @@ export default defineComponent({
     handleChange(value: any) {
       this.$emit('change', value);
     },
+    // A number control holds a number: the typed text is converted (an empty or non-numeric text stays as typed).
+    toNumber(raw: string) {
+      return raw === '' || Number.isNaN(Number(raw)) ? raw : Number(raw);
+    },
     handleInputEvent(event: Event) {
-      this.handleInput((event.target as HTMLInputElement).value);
+      this.handleInput(this.toNumber((event.target as HTMLInputElement).value));
     },
     handleChangeEvent(event: Event) {
-      this.handleChange((event.target as HTMLInputElement).value);
+      this.handleChange(this.toNumber((event.target as HTMLInputElement).value));
     }
   }
 });

@@ -1,12 +1,15 @@
-<!-- Tailwind adapter for Tags Input. Plain HTML + Tailwind utility classes — no framework
-     package dependency (works with any Tailwind setup, nothing to install). Removable
-     chip-style tags with a text input for adding new ones (Enter or comma to commit). -->
 <template>
   <div>
-    <label v-if="label" :for="id" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+    <label v-if="label" :for="id" class="block text-sm font-medium text-[color:var(--efi-color-text,#333)] mb-1">{{
+      label
+    }}</label>
     <div
       class="flex flex-wrap items-center gap-1.5 rounded-md border px-2 py-1.5 shadow-sm focus-within:ring-2 focus-within:ring-blue-500"
-      :class="errorMessage ? 'border-red-500' : 'border-gray-300'"
+      :class="
+        errorMessage
+          ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+          : 'border-[color:var(--efi-color-border,#ced4da)]'
+      "
     >
       <span
         v-for="(tag, index) in tagsArray"
@@ -14,12 +17,7 @@
         class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-sm text-blue-800"
       >
         {{ tag }}
-        <button
-          type="button"
-          class="text-blue-600 hover:text-blue-900"
-          :disabled="disabled"
-          @click="removeTag(index)"
-        >
+        <button type="button" class="text-blue-600 hover:text-blue-900" :disabled="disabled" @click="removeTag(index)">
           &times;
         </button>
       </span>
@@ -32,18 +30,19 @@
         :readonly="readonly"
         :required="required"
         :name="name"
-        class="min-w-[6rem] flex-1 border-none text-sm focus:outline-none focus:ring-0"
+        :aria-invalid="errorMessage ? 'true' : undefined"
+        :aria-describedby="ariaDescribedby"
+        class="min-w-[6rem] flex-1 border-none bg-transparent text-sm text-[color:var(--efi-color-text,#333)] focus:outline-none focus:ring-0"
         @keydown.enter.prevent="commitDraft"
         @keydown="handleCommitKey"
         @blur="commitDraft"
       />
     </div>
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, computed } from 'vue';
+import { defineComponent } from 'vue';
 import { baseAdapterProps, baseAdapterEmits } from '../../../../composables/adapterHelpers';
 
 export default defineComponent({
@@ -59,54 +58,50 @@ export default defineComponent({
 
   emits: baseAdapterEmits,
 
-  setup(props, { emit }) {
-    const draft = ref('');
+  data() {
+    return { draft: '' };
+  },
 
-    const tagsArray = computed<string[]>(() => {
-      return Array.isArray(props.modelValue) ? (props.modelValue as string[]) : [];
-    });
+  computed: {
+    tagsArray(): string[] {
+      return Array.isArray(this.modelValue) ? (this.modelValue as string[]) : [];
+    }
+  },
 
-    const emitTags = (tags: string[]): void => {
-      emit('update:modelValue', tags);
-      emit('input', tags);
-      emit('change', tags);
-    };
+  methods: {
+    emitTags(tags: string[]): void {
+      this.$emit('update:modelValue', tags);
+      this.$emit('input', tags);
+      this.$emit('change', tags);
+    },
 
-    const commitDraft = (): void => {
-      const value = draft.value.trim();
+    commitDraft(): void {
+      const value = this.draft.trim();
 
       if (!value) {
         return;
       }
 
-      if (!tagsArray.value.includes(value)) {
-        emitTags([...tagsArray.value, value]);
+      if (!this.tagsArray.includes(value)) {
+        this.emitTags([...this.tagsArray, value]);
       }
 
-      draft.value = '';
-    };
+      this.draft = '';
+    },
 
-    const handleCommitKey = (event: KeyboardEvent): void => {
+    handleCommitKey(event: KeyboardEvent): void {
       if (event.key === ',') {
         event.preventDefault();
-        commitDraft();
+        this.commitDraft();
       }
-    };
+    },
 
-    const removeTag = (index: number): void => {
-      const next = [...tagsArray.value];
+    removeTag(index: number): void {
+      const next = [...this.tagsArray];
 
       next.splice(index, 1);
-      emitTags(next);
-    };
-
-    return {
-      draft,
-      tagsArray,
-      commitDraft,
-      handleCommitKey,
-      removeTag
-    };
+      this.emitTags(next);
+    }
   }
 });
 </script>

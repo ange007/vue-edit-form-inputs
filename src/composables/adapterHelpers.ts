@@ -1,12 +1,5 @@
-/**
- * Helpers for UI framework adapters
- */
+import { nextTick, onMounted, onUpdated, watch } from 'vue';
 
-import { computed, ComputedRef } from 'vue';
-
-/**
- * Base props shared by all adapters
- */
 export const baseAdapterProps = {
   id: {
     type: String,
@@ -36,104 +29,56 @@ export const baseAdapterProps = {
     type: String,
     default: ''
   },
+  // Ids of the field's visible error and help text (built by the form, see fieldDescribedBy): an adapter that
+  // renders its own markup binds it as aria-describedby on its control instead of letting it land on its root.
+  ariaDescribedby: {
+    type: String,
+    default: undefined
+  },
   name: {
     type: String,
     default: ''
   },
-  // Universal input label — several adapter templates (vuetify, …) bind :label,
-  // so it belongs in the shared adapter prop set (was previously missing → TS errors
-  // in every adapter that referenced it).
   label: {
     type: String,
     default: ''
   }
 };
 
-export const baseAdapterEmits = ['update:modelValue', 'change', 'input', 'blur', 'focus'];
-
 /**
- * Creates computed CSS classes for an input with error state support
+ * Binds aria-describedby on an element INSIDE a framework component whose own props cannot reach it (the
+ * focusable part of a Bootstrap file input or spin button): `rootRef` is the component (or element), `selector`
+ * finds the control in its markup. Re-applied after every render of the adapter and when the value changes;
+ * an empty value removes the attribute.
  */
-export function useInputClasses(
-  baseClass: string | string[],
-  errorMessage: ComputedRef<string> | string
-): ComputedRef<(string | Record<string, boolean>)[]> {
-  return computed(() => {
-    const classes = Array.isArray(baseClass) ? [...baseClass] : [baseClass];
-    const hasError = typeof errorMessage === 'string'
-      ? !!errorMessage
-      : !!errorMessage.value;
+export function useDescribedByOn(rootRef: { value: any }, selector: string, value: () => string | undefined): void {
+  const apply = (): void => {
+    const root = rootRef.value && rootRef.value.$el ? rootRef.value.$el : rootRef.value;
+    const target = root && typeof root.querySelector === 'function' ? root.querySelector(selector) : null;
 
-    return [
-      ...classes,
-      { 'is-invalid': hasError }
-    ];
-  });
-}
+    if (!target) {
+      return;
+    }
 
-/**
- * Extracts a value from a DOM Event OR returns the value directly.
- * Bootstrap Vue / Vuetify emit values, not DOM Events — handled here.
- */
-export function extractInputValue(eventOrValue: any): unknown {
-  if (
-    eventOrValue !== null &&
-    eventOrValue !== undefined &&
-    typeof eventOrValue === 'object' &&
-    'target' in eventOrValue &&
-    eventOrValue.target !== null &&
-    'value' in eventOrValue.target
-  ) {
-    const target = eventOrValue.target as HTMLInputElement;
+    const ids = value();
 
-    if (target.type === 'checkbox') {
-return target.checked;
-}
-
-    if (target.type === 'number' || target.type === 'range') {
-return parseFloat(target.value) || 0;
-}
-
-    return target.value;
-  }
-
-  return eventOrValue;
-}
-
-/**
- * Creates standard event handlers for adapters.
- * Supports both native DOM Events (event.target.value) and plain values
- * (emitted by Bootstrap Vue / Vuetify instead of native events).
- */
-export function createAdapterHandlers(emit: (event: string, ...args: unknown[]) => void): Record<string, (eventOrValue: any) => void> {
-  return {
-    handleInput(eventOrValue: any): void {
-      const value = extractInputValue(eventOrValue);
-
-      emit('update:modelValue', value);
-      emit('input', value);
-    },
-
-    handleChange(eventOrValue: any): void {
-      const value = extractInputValue(eventOrValue);
-
-      emit('change', value);
-    },
-
-    handleBlur(event: Event): void {
-      emit('blur', event);
-    },
-
-    handleFocus(event: Event): void {
-      emit('focus', event);
+    if (ids) {
+      target.setAttribute('aria-describedby', ids);
+    } else {
+      target.removeAttribute('aria-describedby');
     }
   };
+
+  onMounted(apply);
+  onUpdated(apply);
+  watch(value, () => nextTick(apply));
 }
 
-/**
- * Creates handlers for custom values (not events)
- */
-export function createValueHandlers(emit: (event: string, ...args: unknown[]) => void): Record<string, (value: unknown) => void> {
+export const baseAdapterEmits = ['update:modelValue', 'change', 'input', 'blur', 'focus'];
+
+export function createValueHandlers(
+  emit: (event: string, ...args: unknown[]) => void
+): Record<string, (value: unknown) => void> {
   return {
     handleInput(value: unknown): void {
       emit('update:modelValue', value);

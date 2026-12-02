@@ -2,7 +2,8 @@
   <div class="list-header">
     <div class="list-title">
       <h6 v-if="label" class="list-label">{{ label }}</h6>
-      <span v-if="showCount" class="item-count">({{ count }} {{ itemsLabel }})</span>
+      <!-- one isolated string: in a right-to-left form the parentheses and the number stay where the message put them -->
+      <bdi v-if="showCount" class="item-count">{{ countLabel }}</bdi>
     </div>
     <slot name="controls"></slot>
   </div>
@@ -15,7 +16,14 @@ export default {
     label: String,
     count: Number,
     showCount: Boolean,
-    itemsLabel: { type: String, default: 'items' }
+    itemsLabel: { type: String, default: 'items' },
+    // the whole "(3 items)" message, from the form's i18n; without it the pieces are joined here
+    countText: { type: String, default: '' }
+  },
+  computed: {
+    countLabel() {
+      return this.countText || `(${this.count} ${this.itemsLabel})`;
+    }
   }
 };
 </script>
@@ -28,8 +36,8 @@ export default {
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background-color: var(--list-header-bg, #f8f9fa);
-  border-bottom: 1px solid var(--list-border-color, #ddd);
+  background-color: var(--list-header-bg, var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #f8f9fa)));
+  border-bottom: 1px solid var(--list-border-color, var(--efi-color-border, var(--efi-host-color-border, #ddd)));
 }
 
 .list-title {
@@ -46,6 +54,6 @@ export default {
 }
 
 .item-count {
-  color: var(--text-muted, #666);
+  color: var(--text-muted, var(--efi-color-text-muted, var(--efi-host-color-text-muted, #666)));
 }
 </style>

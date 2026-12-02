@@ -14,7 +14,6 @@
       :all-form-data="allFormData"
       :deep-level="deepLevel + 1"
       :request-params="requestParams"
-      :validation-observer="validationObserver"
       :ui-adapter="uiAdapter"
       @update:modelValue="onNestedUpdate"
       @update:value="onNestedUpdate"
@@ -24,11 +23,11 @@
 </template>
 
 <script>
-import { createLoggerFromOptions } from '../../../utils/Logger';
-import { getEFITexts } from '../../../utils/localeTexts';
-import { loadStructureAdapter } from '../../../utils/structureAdapterFile';
-import _ from 'lodash';
-import { defineAsyncComponent } from 'vue';
+import { resolveAdapterComponent } from '../../../adapters/components';
+import NativeAdapter from './adapters/native.vue';
+import { useBaseStructure } from '../../../composables/useBaseStructure';
+import { isEqual } from '../../../utils/object';
+import { NestedEditFormInputs } from '../../../utils/nestedForm';
 
 export default {
   name: 'Section',
@@ -39,7 +38,7 @@ export default {
     // `defineAsyncComponent` in Vue 3 is not an option: a component registered
     // with a bare function is a FUNCTIONAL component, and the promise it
     // returns is rendered as the text "[object Promise]".
-    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
+    EditFormInputs: NestedEditFormInputs
   },
 
   props: {
@@ -75,10 +74,6 @@ export default {
       type: Object,
       default: () => ({})
     },
-    validationObserver: {
-      type: Object,
-      default: null
-    },
     uiAdapter: {
       type: [String, Object],
       default: null
@@ -86,6 +81,10 @@ export default {
   },
 
   emits: ['update:modelValue', 'update:value', 'update:data', 'input'],
+
+  setup(props, { emit }) {
+    return useBaseStructure(props, emit);
+  },
 
   data() {
     const key = this.input && this.input.getKey ? this.input.getKey() : '';
@@ -96,73 +95,18 @@ export default {
     let sliced;
 
     if (key && !isFlat) {
-      sliced = (parentValue && typeof parentValue === 'object') ? (parentValue[key] || {}) : {};
+      sliced = parentValue && typeof parentValue === 'object' ? parentValue[key] || {} : {};
     } else {
       sliced = parentValue;
     }
 
     return {
-      logger: createLoggerFromOptions({ logging: this.options.logging }),
-      currentData: (sliced && typeof sliced === 'object') ? { ...sliced } : {},
+      currentData: sliced && typeof sliced === 'object' ? { ...sliced } : {},
       isCollapsed: false
     };
   },
 
   computed: {
-    resolvedAdapter() {
-      if (!this.uiAdapter) {
-return 'native';
-}
-
-      if (typeof this.uiAdapter === 'string') {
-return this.uiAdapter;
-}
-
-      if (typeof this.uiAdapter === 'object' && this.uiAdapter.name) {
-return this.uiAdapter.name;
-}
-
-      return 'native';
-    },
-
-    isNativeMode() {
-      return this.uiAdapter === 'native' || !this.uiAdapter;
-    },
-
-    getInputOption() {
-      return (key, defaultValue) => {
-        if (this.input && this.input.getOption && typeof this.input.getOption === 'function') {
-          return this.input.getOption(key, defaultValue);
-        }
-
-        return this.options[key] !== undefined ? this.options[key] : defaultValue;
-      };
-    },
-
-    inputLabel() {
-      if (this.input && this.input.getLabel && typeof this.input.getLabel === 'function') {
-        return this.input.getLabel();
-      }
-
-      return this.input.label || '';
-    },
-
-    isDisabled() {
-      if (this.input && this.input.isDisabled && typeof this.input.isDisabled === 'function') {
-        return this.input.isDisabled();
-      }
-
-      return this.input.disabled || false;
-    },
-
-    hasErrors() {
-      if (this.input && this.input.hasErrors && typeof this.input.hasErrors === 'function') {
-        return this.input.hasErrors();
-      }
-
-      return false;
-    },
-
     sectionLabel() {
       return this.input.getLabel ? this.input.getLabel() : '';
     },
@@ -186,8 +130,8 @@ return this.uiAdapter.name;
       const opt = this.input && this.input.getOption ? this.input.getOption('flatten') : undefined;
 
       if (opt !== undefined) {
-return !!opt;
-}
+        return !!opt;
+      }
 
       return !!this.options.isFlatten;
     },
@@ -200,10 +144,7 @@ return !!opt;
     },
 
     sectionAdapter() {
-      return loadStructureAdapter(
-        this.resolvedAdapter,
-        fileName => import(`./adapters/${fileName}.vue`)
-      );
+      return resolveAdapterComponent('structure/Section', this.resolvedAdapter, NativeAdapter);
     }
   },
 
@@ -212,11 +153,9 @@ return !!opt;
       handler(newValue) {
         const key = this.input && this.input.getKey ? this.input.getKey() : '';
         // When flatten is forced — keep root data; only nest under key when structured
-        const sectionData = (key && !this.isFlattenResolved)
-          ? ((newValue || {})[key] || {})
-          : { ...(newValue || {}) };
+        const sectionData = key && !this.isFlattenResolved ? (newValue || {})[key] || {} : { ...(newValue || {}) };
 
-        if (!_.isEqual(sectionData, this.currentData)) {
+        if (!isEqual(sectionData, this.currentData)) {
           this.currentData = sectionData;
         }
       },
@@ -226,11 +165,9 @@ return !!opt;
     value: {
       handler(newValue) {
         const key = this.input && this.input.getKey ? this.input.getKey() : '';
-        const sectionData = (key && !this.isFlattenResolved)
-          ? ((newValue || {})[key] || {})
-          : { ...(newValue || {}) };
+        const sectionData = key && !this.isFlattenResolved ? (newValue || {})[key] || {} : { ...(newValue || {}) };
 
-        if (!_.isEqual(sectionData, this.currentData)) {
+        if (!isEqual(sectionData, this.currentData)) {
           this.currentData = sectionData;
         }
       },
@@ -245,109 +182,6 @@ return !!opt;
   },
 
   methods: {
-    emitStructureUpdate(updatedData) {
-      this.$emit('update:modelValue', updatedData);
-      this.$emit('update:value', updatedData);
-      this.$emit('update:data', updatedData);
-      this.$emit('input', updatedData);
-    },
-
-    getInitialValue(fallback = {}) {
-      if (this.modelValue != null) {
-return this.modelValue;
-}
-
-      if (this.value != null) {
-return this.value;
-}
-
-      return fallback;
-    },
-
-    getInputsFromInput() {
-      if (this.input && this.input.getInputs && typeof this.input.getInputs === 'function') {
-        return this.input.getInputs();
-      }
-
-      return this.input.inputs || [];
-    },
-
-    getSchemaFromInput() {
-      if (this.input && this.input.toObject && typeof this.input.toObject === 'function') {
-        return this.input.toObject();
-      }
-
-      return this.input.schema || this.input;
-    },
-
-    flattenData(data, prefix, sourceData = null) {
-      if (!data || typeof data !== 'object') {
-return {};
-}
-
-      const checkData = sourceData || this.currentData || this.modelValue;
-      const flattenedData = {};
-      const useClearKey = this.options.useClearKey === true;
-
-      Object.keys(data).forEach(key => {
-        const finalKey = useClearKey ? key : `${prefix}.${key}`;
-
-        if (useClearKey && checkData && Object.prototype.hasOwnProperty.call(checkData, finalKey)) {
-          this.logger.warn(`Duplicate key "${finalKey}" — new value will overwrite previous.`);
-        }
-
-        flattenedData[finalKey] = data[key];
-      });
-
-      return flattenedData;
-    },
-
-    unflattenData(prefix, sourceData = null) {
-      const data = sourceData || this.currentData || this.modelValue;
-
-      if (!data || typeof data !== 'object') {
-return {};
-}
-
-      const useClearKey = this.options.useClearKey === true;
-      const unflattenedData = {};
-
-      if (useClearKey) {
-        Object.keys(data).forEach(key => {
-          if (!key.includes('.')) {
-unflattenedData[key] = data[key];
-}
-        });
-      } else {
-        const prefixDot = `${prefix}.`;
-
-        Object.keys(data).forEach(key => {
-          if (key.startsWith(prefixDot)) {
-            unflattenedData[key.substring(prefixDot.length)] = data[key];
-          }
-        });
-      }
-
-      return unflattenedData;
-    },
-
-    updateRequestParams(newParams) {
-      // eslint-disable-next-line vue/no-mutating-props
-      this.requestParams = { ...this.requestParams, ...newParams };
-      this.$emit('update:requestParams', this.requestParams);
-    },
-
-    t(section, key, fallback) {
-      const locale = this.options?.locale || 'en';
-      const texts = getEFITexts(locale);
-
-      return texts[section]?.[key] ?? fallback ?? key;
-    },
-
-    log(level, message, ...args) {
-      this.logger.log(level, this.$options.name || 'Structure', message, ...args);
-    },
-
     toggleCollapse() {
       this.isCollapsed = !this.isCollapsed;
     },

@@ -1,5 +1,3 @@
-<!-- Tailwind adapter for Color Input. Plain HTML + Tailwind utility classes — no framework
-     package dependency (works with any Tailwind setup, nothing to install). -->
 <template>
   <div>
     <div class="flex items-center gap-2">
@@ -11,19 +9,24 @@
         :required="required"
         :name="name"
         class="h-9 w-14 rounded border p-1 cursor-pointer disabled:cursor-not-allowed"
-        :class="errorMessage ? 'border-red-500' : 'border-gray-300'"
+        :aria-invalid="errorMessage ? 'true' : undefined"
+        :aria-describedby="ariaDescribedby"
+        :class="
+          errorMessage
+            ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+            : 'border-[color:var(--efi-color-border,#ced4da)]'
+        "
         @input="onInputEvent($event)"
         @change="onChangeEvent($event)"
       />
-      <span class="text-sm text-gray-600">{{ modelValue }}</span>
+      <span class="text-sm text-[color:var(--efi-color-text-muted,#666)]">{{ modelValue }}</span>
     </div>
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { baseAdapterProps, baseAdapterEmits, createValueHandlers } from '../../../../composables/adapterHelpers';
+import { baseAdapterProps, baseAdapterEmits } from '../../../../composables/adapterHelpers';
 
 export default defineComponent({
   name: 'TailwindColorInput',
@@ -35,15 +38,23 @@ export default defineComponent({
 
   emits: baseAdapterEmits,
 
-  setup(props, { emit }) {
-    const { handleInput, handleChange } = createValueHandlers(emit);
+  methods: {
+    handleInput(value: unknown): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
 
-    // Cast lives here (real TS) rather than inline in the template — Vue2's babel-based
-    // template compiler can't parse `as` type-assertion syntax in template expressions.
-    const onInputEvent = (event: Event): void => handleInput((event.target as HTMLInputElement).value);
-    const onChangeEvent = (event: Event): void => handleChange((event.target as HTMLInputElement).value);
+    handleChange(value: unknown): void {
+      this.$emit('change', value);
+    },
 
-    return { handleInput, handleChange, onInputEvent, onChangeEvent };
+    onInputEvent(event: Event): void {
+      this.handleInput((event.target as HTMLInputElement).value);
+    },
+
+    onChangeEvent(event: Event): void {
+      this.handleChange((event.target as HTMLInputElement).value);
+    }
   }
 });
 </script>

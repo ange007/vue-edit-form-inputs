@@ -1,6 +1,5 @@
-<!-- Vuetify 3 adapter for Text Input -->
 <template>
-  <VTextField
+  <v-text-field
     :id="id"
     :model-value="modelValue"
     :type="type"
@@ -10,57 +9,96 @@
     :readonly="readonly"
     :required="required"
     :name="name"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    hide-details="auto"
     @update:model-value="handleInput"
     @change="handleChange"
     @blur="handleBlur"
-  />
+  >
+    <!-- A password field: the reveal button is the eye inside the field (inline SVG: no icon font needed). -->
+    <template v-if="revealable" #append-inner>
+      <button
+        type="button"
+        class="efi-password-reveal"
+        :disabled="disabled"
+        :aria-label="revealLabel"
+        :aria-controls="id"
+        :title="revealLabel"
+        @click="$emit('toggle-reveal')"
+      >
+        <reveal-icon :revealed="revealed" />
+      </button>
+    </template>
+  </v-text-field>
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VTextField (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VTextField is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VTextField exists at runtime.
 import { VTextField } from 'vuetify/components';
+import RevealIcon from '../RevealIcon.vue';
 
-interface Props {
-  id?: string
-  modelValue?: string | number
-  type?: string
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  errorMessage?: string
+export default defineComponent({
+  name: 'Vuetify3TextInput',
+
+  components: { VTextField, RevealIcon },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: [String, Number] as PropType<string | number>, default: '' },
+    type: { type: String, default: 'text' },
+    label: { type: String, default: undefined },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    errorMessage: { type: String, default: undefined },
+    // A password field: the form asks the adapter for the reveal button inside the field.
+    revealable: { type: Boolean, default: false },
+    revealed: { type: Boolean, default: false },
+    revealLabel: { type: String, default: '' }
+  },
+
+  emits: ['update:modelValue', 'input', 'change', 'blur', 'toggle-reveal'],
+
+  methods: {
+    handleInput(value: string | number): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: string | number): void {
+      this.$emit('change', value);
+    },
+
+    handleBlur(event: Event): void {
+      this.$emit('blur', event);
+    }
+  }
+});
+</script>
+
+<style scoped>
+.efi-password-reveal {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  opacity: 0.7;
 }
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: '',
-  type: 'text'
-});
+.efi-password-reveal:hover:not(:disabled),
+.efi-password-reveal:focus-visible {
+  opacity: 1;
+}
 
-const emit = defineEmits<{
-  'update:modelValue': [value: string | number]
-  'input': [value: string | number]
-  'change': [value: string | number]
-  'blur': [event: Event]
-}>();
-
-const handleInput = (value: string | number): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: string | number): void => {
-  emit('change', value);
-};
-
-const handleBlur = (event: Event): void => {
-  emit('blur', event);
-};
-</script>
+.efi-password-reveal:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+</style>

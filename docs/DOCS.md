@@ -15,8 +15,8 @@
 
 ```
 src/
-├── core/                           # Framework-agnostic logic (vue-demi)
-│   ├── SchemaParser.js            # Parses schema into input objects
+├── core/                           # Framework-agnostic logic
+│   ├── SchemaParser.ts            # Parses schema into input objects
 │   ├── SchemaBuilder.ts           # Fluent API for building schemas
 │   ├── FormStore.ts               # Manages form data state
 │   ├── ValidationEngine.ts        # Validation rules and engine
@@ -25,10 +25,6 @@ src/
 │   ├── base/
 │   │   ├── UIAdapter.ts           # Base adapter interface
 │   │   └── native.ts              # Default HTML5 adapter
-│   ├── vue2/                      # Vue 2 adapters
-│   │   ├── bootstrap-vue2.ts      # BootstrapVue 2 adapter
-│   │   ├── vuetify2.ts            # Vuetify 2 adapter
-│   │   └── tailwind2.ts           # Tailwind CSS for Vue 2
 │   ├── vue3/                      # Vue 3 adapters
 │   │   ├── bootstrap-vue3-shim.ts # Bootstrap Vue 3 shim (native + Bootstrap CSS)
 │   │   └── tailwind3.ts           # Tailwind CSS for Vue 3
@@ -46,7 +42,7 @@ src/
 ```typescript
 interface UIAdapter {
   name: string
-  vueVersion: 2 | 3
+  vueVersion: 3
   components: Record<string, Component | string>
   install?: (app: App) => void
   wrapFormGroup?: (slot: () => VNode, props: FormGroupProps) => VNode
@@ -62,13 +58,6 @@ interface UIAdapter {
   :schema="schema"
   ui-adapter="bootstrap-vue3-shim"
 />
-
-<!-- Vue 2 with BootstrapVue -->
-<EditFormInputs
-  v-model="formData"
-  :schema="schema"
-  ui-adapter="bootstrapVue2"
-/>
 ```
 
 ---
@@ -81,7 +70,7 @@ interface UIAdapter {
 
 | Aspect | Old | New |
 |--------|-----|-----|
-| Vue version | Vue 2 only | Vue 2 + Vue 3 |
+| Vue version | Vue 2 only | Vue 3 only |
 | CSS Framework | BootstrapVue only | Bootstrap, Tailwind, Vuetify, Native |
 | v-model | `:data` + `@update:data` | `v-model` (standard) |
 | Schema type | `identifier` | `type` |
@@ -159,95 +148,35 @@ import { EditFormInputs } from 'vue-edit-form-inputs'
 
 ```
 tests/
-├── vitest/                         # Unit & Integration tests
-│   ├── unit/core/                  # Framework-agnostic tests
-│   │   ├── SchemaParser.test.ts
-│   │   ├── FormStore.test.ts
-│   │   ├── ValidationEngine.test.ts
-│   │   └── InputFactory.test.ts
-│   └── integration/                # Vue-specific tests
-│       ├── vue2/
-│       │   └── EditFormInputs.test.ts
-│       └── vue3/
-│           ├── EditFormInputs.test.ts
-│           └── EditFormInputs.comprehensive.test.ts
-└── playwright/                     # Visual tests
-    ├── vue2/
-    │   └── storybook.spec.ts
-    └── vue3/
-        └── storybook.spec.ts
+└── vitest/                         # Unit & integration tests (Vitest + jsdom)
+    ├── unit/                       # core, builders, composables, adapters, inputs, theming, ...
+    ├── integration/vue3/           # whole-form mounts
+    ├── helpers/                    # mountForm, mountInput, waitFor, vuetify
+    └── setup.vue3.ts
 ```
 
 ### Running Tests
 
-#### All Tests
+The scripts in `package.json` are the only entry points:
 
 ```bash
-npm run test:all
+npm test               # the Vue 3 unit suite (same as test:vue3)
+npm run test:vue3      # Vue 3 suite (tests/vitest/vitest.config.vue3.ts) - mounts the components
+npm run test:watch     # Vue 3 suite in watch mode
+npm run test:coverage  # Vue 3 coverage, report in coverage/vue3/
+npm run lint           # eslint over src/
+npm run typecheck      # vue-tsc --noEmit
+npm run build          # the library build (dist/) and the declarations (dist/types/)
+npm run check:package  # the tarball check (after a build)
+npm run verify         # all of the above, in the order a release runs them
+npm run smoke:consumer # pack, install into a scratch Vue 3 strict-TS project, import, type-check, build
 ```
 
-#### Unit Tests (Vitest)
-
-```bash
-# Vue 3
-npm run test:vitest:vue3
-
-# Vue 2
-npm run test:vitest:vue2
-
-# Both
-npm run test:vitest:all
-
-# Watch mode
-npm run test:vitest:watch
-npm run test:vitest:watch:vue2
-```
-
-#### Visual Tests (Playwright)
-
-**Important:** Start Storybook first!
-
-```bash
-# Terminal 1: Start Storybook
-npm run storybook:vue3  # or storybook:vue2
-
-# Terminal 2: Run tests
-npm run test:playwright:vue3  # or test:playwright:vue2
-
-# All visual tests
-npm run test:playwright:all
-
-# With UI
-npm run test:playwright:ui
-
-# Headed mode
-npm run test:playwright:headed
-```
-
-#### Coverage
-
-```bash
-# Vue 3
-npm run test:vitest:coverage
-
-# Vue 2
-npm run test:vitest:coverage:vue2
-```
-
-Reports: `coverage/vue3/` and `coverage/vue2/`
+For manual checks run the demo: `npm run dev` (`examples/playground`).
 
 ### Test Artifacts
 
-All test artifacts are stored in subdirectories:
-
-- `tests/playwright/test-results-vue2/`
-- `tests/playwright/test-results-vue3/`
-- `tests/playwright/playwright-report-vue2/`
-- `tests/playwright/playwright-report-vue3/`
-- `coverage/vue2/`
-- `coverage/vue3/`
-
-These are automatically excluded from Git (see `.gitignore`).
+Coverage is written to `coverage/vue3/` (excluded from Git, see `.gitignore`).
 
 ---
 
@@ -372,17 +301,22 @@ const schema = [
 ]
 ```
 
+Labels, placeholders, `helpText`, `description` and option texts given as a language map (as above) are resolved to one
+string in a single place that every adapter goes through. Order: the form `locale` (the UI language; the one that also
+drives the validation messages, and empty `locale` follows the content language), then the current content language, then
+`en`, then the first non-empty value of the map. A language the map lacks falls back, it never renders `[object Object]`,
+and a `locale` change on a mounted form updates the texts. Field values (`multi_lang`) are a separate matter: see the README.
+
 ---
 
 ## Best Practices
 
 1. **Use TypeScript** for schema definitions
 2. **Use SchemaBuilder** for complex forms
-3. **Keep adapters separate** - don't mix Vue 2/3 code
-4. **Test both Vue versions** if using shared components
-5. **Use watch mode** during development
-6. **Run visual tests** before committing
-7. **Check coverage** to ensure adequate testing
+3. **Keep adapters separate** - one UI framework per adapter
+4. **Use watch mode** during development
+5. **Run visual tests** before committing
+6. **Check coverage** to ensure adequate testing
 
 ---
 
@@ -393,31 +327,6 @@ const schema = [
 ```bash
 npm install
 ```
-
-### Playwright can't connect to Storybook
-
-Ensure Storybook is running:
-
-```bash
-npm run storybook:vue3  # Port 6007
-npm run storybook:vue2  # Port 6006
-```
-
-### Vue 2 tests failing
-
-Install Vue 2 test dependencies:
-
-```bash
-npm install --save-dev @vue/test-utils@^1.3.6
-```
-
-### Build artifacts in wrong location
-
-Check configurations:
-- `playwright.vue2.config.ts` - outputDir
-- `playwright.vue3.config.ts` - outputDir
-- `.storybook-vue2/package.json` - build-storybook output
-- `.storybook-vue3/package.json` - build-storybook output
 
 ---
 

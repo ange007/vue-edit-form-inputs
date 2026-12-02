@@ -8,11 +8,12 @@
       :disabled="disabled"
       :readonly="readonly"
       :required="required"
+      :aria-describedby="ariaDescribedby"
       :min="min"
       :max="endValue || max"
-      class="form-control-native date-range__start"
-      :class="{ 'is-invalid': errorMessage || hasRangeError }"
-      :aria-label="label ? label + ' — start' : 'Start date'"
+      class="date-range__start"
+      :class="[sc('efi-control'), { 'is-invalid': errorMessage || hasRangeError }]"
+      :aria-label="rangeLabel(startLabel)"
       @input="onStartInput"
       @change="emitChange"
     />
@@ -25,11 +26,12 @@
       :disabled="disabled"
       :readonly="readonly"
       :required="required"
+      :aria-describedby="ariaDescribedby"
       :min="startValue || min"
       :max="max"
-      class="form-control-native date-range__end"
-      :class="{ 'is-invalid': errorMessage || hasRangeError }"
-      :aria-label="label ? label + ' — end' : 'End date'"
+      class="date-range__end"
+      :class="[sc('efi-control'), { 'is-invalid': errorMessage || hasRangeError }]"
+      :aria-label="rangeLabel(endLabel)"
       @input="onEndInput"
       @change="emitChange"
     />
@@ -39,6 +41,8 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
+import { useShellClasses } from '../../../composables/useShellClasses';
+import { useUiI18n } from '../../../composables/useUiI18n';
 
 export interface DateRangeValue {
   start: string;
@@ -58,6 +62,13 @@ export default defineComponent({
 
   emits: ['update:modelValue', 'change', 'input'],
 
+  setup() {
+    const { sc } = useShellClasses();
+    const i18n = useUiI18n();
+
+    return { sc, i18n };
+  },
+
   data() {
     return {
       inputId: this.id || generateInputId()
@@ -65,6 +76,12 @@ export default defineComponent({
   },
 
   computed: {
+    startLabel(): string {
+      return this.i18n.t('dateRange.start');
+    },
+    endLabel(): string {
+      return this.i18n.t('dateRange.end');
+    },
     rangeValue(): DateRangeValue {
       const v = this.modelValue;
 
@@ -75,11 +92,11 @@ export default defineComponent({
       return { start: '', end: '' };
     },
     startValue(): string {
- return this.rangeValue.start;
-},
+      return this.rangeValue.start;
+    },
     endValue(): string {
- return this.rangeValue.end;
-},
+      return this.rangeValue.end;
+    },
     hasRangeError(): boolean {
       const { start, end } = this.rangeValue;
 
@@ -88,6 +105,9 @@ export default defineComponent({
   },
 
   methods: {
+    rangeLabel(part: string): string {
+      return this.label ? `${this.label} — ${part}` : part;
+    },
     emitValue(start: string, end: string) {
       const value = { start, end };
 
@@ -126,7 +146,7 @@ export default defineComponent({
 }
 
 .date-range__separator {
-  color: var(--text-muted, #6c757d);
+  color: var(--text-muted, var(--efi-color-text-muted, var(--efi-host-color-text-muted, #6c757d)));
   flex: 0 0 auto;
   user-select: none;
 }

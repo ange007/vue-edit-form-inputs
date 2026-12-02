@@ -1,4 +1,3 @@
-<!-- Native HTML adapter for Select Input -->
 <template>
   <select
     :id="id"
@@ -6,16 +5,10 @@
     :disabled="disabled"
     :required="required"
     :multiple="multiple"
-    class="form-control-native"
-    :class="{ 'is-invalid': errorMessage }"
+    :class="[sc('efi-control', 'efi-select-chevron'), { 'is-invalid': errorMessage }]"
     @change="handleChange"
   >
-    <option
-      v-for="option in normalizedOptions"
-      :key="option.value"
-      :value="option.value"
-      :disabled="option.disabled"
-    >
+    <option v-for="option in normalizedOptions" :key="option.value" :value="option.value" :disabled="option.disabled">
       {{ option.text }}
     </option>
   </select>
@@ -23,6 +16,7 @@
 
 <script lang="ts">
 import { defineComponent, type PropType } from 'vue';
+import { useShellClasses } from '../../../../composables/useShellClasses';
 
 type SelectOption = {
   value: string | number;
@@ -44,6 +38,12 @@ export default defineComponent({
     required: Boolean,
     multiple: Boolean,
     errorMessage: String
+  },
+
+  setup() {
+    const { sc } = useShellClasses();
+
+    return { sc };
   },
 
   emits: ['update:modelValue', 'change'],
@@ -87,5 +87,3 @@ export default defineComponent({
   }
 });
 </script>
-
-<style src="../../../../styles/native-input.scss" lang="scss" scoped></style>

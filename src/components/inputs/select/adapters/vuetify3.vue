@@ -1,60 +1,68 @@
-<!-- Vuetify 3 adapter for Select Input -->
 <template>
-  <VSelect
+  <v-select
     :id="id"
     :model-value="modelValue"
-    :items="items"
+    :items="vuetifyItems"
     :label="label"
     :placeholder="placeholder"
     :disabled="disabled"
     :readonly="readonly"
     :required="required"
     :name="name"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    hide-details="auto"
     @update:model-value="handleInput"
     @change="handleChange"
   />
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VSelect (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VSelect is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+import { optionText, optionValue } from '../../../../utils/options';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VSelect exists at runtime.
 import { VSelect } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: any
-  items?: any[]
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3SelectInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: null,
-  items: () => []
+  components: { VSelect },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: null, default: null },
+    items: { type: Array as PropType<any[]>, default: () => [] },
+    label: { type: String, default: undefined },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  computed: {
+    // VSelect reads `title` and `value` of an item: map the shapes every adapter accepts ({ value, text }, { value, label }, a scalar).
+    vuetifyItems(): { title: string; value: unknown; props: { disabled: boolean } | undefined }[] {
+      return (this.items || []).map((item: any) => ({
+        title: optionText(item),
+        value: optionValue(item),
+        props: item && typeof item === 'object' && item.disabled ? { disabled: true } : undefined
+      }));
+    }
+  },
+
+  methods: {
+    handleInput(value: unknown): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: unknown): void {
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: any]
-  'input': [value: any]
-  'change': [value: any]
-}>();
-
-const handleInput = (value: any): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: any): void => {
-  emit('change', value);
-};
 </script>

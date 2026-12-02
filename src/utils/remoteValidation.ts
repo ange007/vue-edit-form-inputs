@@ -1,13 +1,11 @@
 /**
- * Remote validation helper (Phase 10H).
- *
- * Creates a ValidationRule that checks value against a backend endpoint.
- * Includes debounce, in-memory cache (TTL + LRU), graceful failure handling.
+ * Creates a ValidationRule that checks a value against a backend endpoint: debounce, in-memory cache
+ * (TTL + LRU) and graceful failure handling.
  *
  * Usage:
- *   import { createRemoteRule } from 'vue-edit-form-inputs/utils/remoteValidation'
- *   import { validationEngine } from 'vue-edit-form-inputs'
+ *   import { createRemoteRule, ValidationEngine } from 'vue-edit-form-inputs'
  *
+ *   const validationEngine = new ValidationEngine()   // or the engine the form already uses
  *   validationEngine.registerRule(...createRemoteRule({
  *     name: 'unique_email',
  *     endpoint: '/api/users/check-email',
@@ -19,44 +17,38 @@
 
 export interface RemoteRuleOptions {
   /** Rule name (used for ValidationEngine.registerRule). */
-  name: string
+  name: string;
   /** Backend URL or function returning URL based on value. */
-  endpoint: string | ((value: any) => string)
+  endpoint: string | ((value: any) => string);
   /** HTTP method. Default 'POST'. */
-  method?: 'GET' | 'POST' | 'PUT'
+  method?: 'GET' | 'POST' | 'PUT';
   /** Debounce window for rapid value changes. Default 500ms. */
-  debounceMs?: number
+  debounceMs?: number;
   /** Cache time-to-live for previously seen values. Default 5000ms. */
-  cacheTtl?: number
+  cacheTtl?: number;
   /** Custom request headers. */
-  headers?: Record<string, string>
+  headers?: Record<string, string>;
   /** Build request body from value. Default: { value }. */
-  payload?: (value: any) => any
+  payload?: (value: any) => any;
   /** Interpret response as valid/invalid. Default: response.valid === true. */
-  validate?: (response: any) => boolean
+  validate?: (response: any) => boolean;
   /** Error message if invalid. Default: 'Value is not valid'. */
-  message?: string
+  message?: string;
   /** Custom fetch implementation (for testing). Default: globalThis.fetch. */
-  fetchImpl?: typeof fetch
+  fetchImpl?: typeof fetch;
 }
 
 interface CacheEntry {
-  result: boolean
-  timestamp: number
+  result: boolean;
+  timestamp: number;
 }
 
 const MAX_CACHE_SIZE = 100;
 
-/**
- * Build a validator function + register-friendly tuple.
- * Returns `[name, validator, message, options]` ready for `ValidationEngine.registerRule(...)`.
- */
-export function createRemoteRule(opts: RemoteRuleOptions): [
-  string,
-  (value: any) => Promise<boolean>,
-  string,
-  { async: true }
-] {
+/** Returns `[name, validator, message, options]` ready for `ValidationEngine.registerRule(...)`. */
+export function createRemoteRule(
+  opts: RemoteRuleOptions
+): [string, (value: any) => Promise<boolean>, string, { async: true }] {
   const {
     name,
     endpoint,
@@ -78,12 +70,12 @@ export function createRemoteRule(opts: RemoteRuleOptions): [
 
   const getFetch = (): typeof fetch => {
     if (fetchImpl) {
-return fetchImpl;
-}
+      return fetchImpl;
+    }
 
     if (typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function') {
-return globalThis.fetch;
-}
+      return globalThis.fetch;
+    }
 
     throw new Error('[remoteValidation] No fetch available; provide fetchImpl in options');
   };
@@ -93,8 +85,8 @@ return globalThis.fetch;
 
     for (const [k, v] of cache) {
       if (now - v.timestamp > cacheTtl) {
-cache.delete(k);
-}
+        cache.delete(k);
+      }
     }
 
     // Simple LRU: drop oldest entries past max size
@@ -102,8 +94,8 @@ cache.delete(k);
       const oldestKey = cache.keys().next().value;
 
       if (oldestKey === undefined) {
-break;
-}
+        break;
+      }
 
       cache.delete(oldestKey);
     }
@@ -120,8 +112,8 @@ break;
       });
 
       if (!response.ok) {
-return false;
-}
+        return false;
+      }
 
       const data = await response.json();
 
@@ -138,8 +130,8 @@ return false;
   const validator = async (value: any): Promise<boolean> => {
     // Empty values pass — combine with `required` rule for non-empty enforcement
     if (value === null || value === undefined || value === '') {
-return true;
-}
+      return true;
+    }
 
     const cacheKey = JSON.stringify(value);
 
@@ -153,13 +145,13 @@ return true;
 
     // Debounce: each call replaces pending timer
     if (pendingTimer) {
-clearTimeout(pendingTimer);
-}
+      clearTimeout(pendingTimer);
+    }
 
     if (!pendingPromise) {
       pendingPromise = new Promise<boolean>(resolve => {
- pendingResolve = resolve;
-});
+        pendingResolve = resolve;
+      });
     }
 
     lastValue = value;

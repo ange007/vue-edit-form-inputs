@@ -1,7 +1,7 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import path from 'path'
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import path from 'path';
 
 export default defineConfig({
   plugins: [vue()],
@@ -11,17 +11,19 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./setup.vue3.ts'],
-    include: [
-      'debug-test.ts',
-      'unit/**/*.{test,spec}.{js,ts}',
-      'integration/vue3/**/*.{test,spec}.{js,ts}'
-    ],
+    include: ['unit/**/*.{test,spec}.{js,ts}', 'integration/vue3/**/*.{test,spec}.{js,ts}'],
     exclude: ['node_modules', 'dist'],
     testTimeout: 10000,
     hookTimeout: 10000,
     threads: false,
     deps: {
       inline: ['@vue/test-utils', 'vue']
+    },
+    // Vuetify's components import .css files: Vite has to transform them, Node cannot load them.
+    server: {
+      deps: {
+        inline: ['vuetify']
+      }
     },
     coverage: {
       provider: 'v8',
@@ -32,8 +34,7 @@ export default defineConfig({
         '../../src/**/*.d.ts',
         '../../src/**/*.test.{js,ts}',
         '../../src/**/*.spec.{js,ts}',
-        '../../src/**/index.ts',
-        '../../src/**/*.stories.ts'
+        '../../src/**/index.ts'
       ],
       // Coverage thresholds
       thresholds: {
@@ -47,11 +48,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, '../../src'),
-      'vue-demi': path.resolve(__dirname, '../../node_modules/vue-demi'),
-      'vue': path.resolve(__dirname, '../../node_modules/vue')
+      vue: path.resolve(__dirname, '../../node_modules/vue')
     }
   },
   optimizeDeps: {
     include: ['vue', 'lodash']
   }
-})
+});

@@ -2,67 +2,70 @@
   <component
     :is="adapterComponent"
     v-if="adapterComponent"
+    :id="inputId"
     :model-value="modelValue"
     :options="items"
+    :aria-describedby="ariaDescribedby"
+    :name="groupName"
+    :disabled="disabled"
+    :required="required"
+    :readonly="adapter === 'vuetify3' ? readonly : undefined"
+    :error-message="errorMessage"
+    :aria-readonly="readonly ? 'true' : undefined"
     v-bind="$attrs"
+    @click.capture="onReadonlyClick"
     @update:modelValue="handleInput"
     @change="handleChange"
   />
   <div
     v-else
     class="radio-group"
+    role="radiogroup"
+    :aria-describedby="ariaDescribedby"
+    :aria-readonly="readonly ? 'true' : undefined"
+    @click.capture="onReadonlyClick"
   >
-    <div
-      v-for="(option, index) in items"
-      :key="index"
-      class="form-check"
-    >
+    <div v-for="(option, index) in items" :key="index" :class="sc('efi-check')">
       <input
         :id="`${inputId}_${index}`"
         type="radio"
-        class="form-check-input"
-        :name="name"
+        :class="sc('efi-check__input')"
+        :name="groupName"
         :value="option.value"
         :disabled="disabled || option.disabled"
+        :required="required"
         :checked="modelValue === option.value"
+        :aria-invalid="errorMessage ? 'true' : undefined"
         @change="handleChange({ target: { value: option.value } })"
       />
-      <label :for="`${inputId}_${index}`" class="form-check-label">
-        {{ option.text }}
+      <label :for="`${inputId}_${index}`" :class="sc('efi-check__label')">
+        {{ optionText(option) }}
       </label>
     </div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
-const BootstrapRadioInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifyRadioInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindRadioInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import { useShellClasses } from '../../../composables/useShellClasses';
+import { defineComponent, type PropType } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3RadioInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3RadioInput = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
+import { optionText } from '../../../utils/options';
 
 type RadioOption = { value: string | number | boolean; text: string; disabled?: boolean };
 
 export default defineComponent({
   name: 'RadioInput',
+  setup() {
+    const { sc } = useShellClasses();
 
-  components: {
-    BootstrapRadioInput,
-    Bootstrap3RadioInput,
-    VuetifyRadioInput,
-    Vuetify3RadioInput,
-    TailwindRadioInput
+    return { sc, optionText };
   },
 
   props: {
     ...baseInputProps,
+    // the form fills `name` with the field key when the schema has none; that key repeats across forms
+    fieldKey: { type: String, default: undefined },
     items: {
       type: Array as PropType<RadioOption[]>,
       default: () => []
@@ -73,32 +76,46 @@ export default defineComponent({
 
   data() {
     return {
-      inputId: this.id || generateInputId(),
-      availableAdapters: {
-        bootstrap: BootstrapRadioInput,
-        bootstrap3: Bootstrap3RadioInput,
-        vuetify: VuetifyRadioInput,
-        vuetify3: Vuetify3RadioInput,
-        tailwind: TailwindRadioInput,
-        native: null
-      }
+      inputId: this.id || generateInputId()
     };
   },
 
   computed: {
-    adapterComponent() {
-      const adapters = this.availableAdapters;
+    // The radios of one field share this name (the browser's radio group: arrow keys, "1 of 3"). An explicit
+    // schema `name` is the host's choice; otherwise the id, which is unique to the field within its form
+    // (the key is not: two forms on a page with the same key would be one group).
+    groupName(): string {
+      return this.name && this.name !== this.fieldKey ? this.name : this.inputId;
+    },
 
-      return adapters[this.adapter as keyof typeof adapters] || null;
+    adapterComponent() {
+      return resolveAdapterComponent('radio', this.adapter, null);
     }
   },
 
   methods: {
+    // A readonly field keeps its value and stays focusable and announced (`aria-readonly`): the click that
+    // would toggle a native control is cancelled in the capture phase, and the handlers below ignore edits
+    // from controls that cannot be cancelled (a select, a third-party component).
+    onReadonlyClick(event: Event) {
+      if (this.readonly) {
+        event.preventDefault();
+      }
+    },
+
     handleInput(value: any) {
+      if (this.readonly) {
+        return;
+      }
+
       this.$emit('update:modelValue', value);
     },
 
     handleChange(event: any) {
+      if (this.readonly) {
+        return;
+      }
+
       const value = event.target?.value ?? event;
 
       this.$emit('update:modelValue', value);

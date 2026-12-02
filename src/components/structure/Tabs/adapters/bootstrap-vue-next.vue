@@ -1,8 +1,6 @@
 <template>
-  <b-tabs
-    :model-value="activeIndex"
-    @update:model-value="$emit('select-tab', $event)"
-  >
+  <!-- bootstrap-vue-next 1.x: `v-model:index` is the active tab number; `modelValue` is the tab ID (a string). -->
+  <b-tabs :index="activeIndex" content-class="pt-3" @update:index="$emit('select-tab', $event)">
     <b-tab
       v-for="(tab, index) in tabs"
       :key="`tab_${index}`"

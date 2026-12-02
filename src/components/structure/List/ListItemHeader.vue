@@ -1,11 +1,12 @@
 <template>
   <div class="item-header">
     <div class="item-title">
-      <span class="item-number">{{ index + 1 }}.</span>
-      <span v-if="title" class="item-label">{{ title }}</span>
-      <span v-else class="item-label item-label-default">{{ label }}</span>
+      <bdi v-if="showNumber" class="item-number">{{ index + 1 }}.</bdi>
+      <span v-if="title" class="item-label" dir="auto">{{ title }}</span>
+      <span v-else class="item-label item-label-default" dir="auto">{{ label }}</span>
     </div>
     <list-item-controls
+      :index="index"
       :sort-mode="sortMode"
       :allow-sort="allowSort"
       :allow-reorder="allowReorder"
@@ -37,6 +38,9 @@ export default {
     index: Number,
     title: String,
     label: String,
+    // The default label ("Item 3") already holds the row number; a custom title, or a label template without
+    // {index}, does not, and gets the number in front of it.
+    numbered: Boolean,
     sortMode: Boolean,
     allowSort: Boolean,
     allowReorder: Boolean,
@@ -48,7 +52,12 @@ export default {
     isMaxItems: Boolean,
     disabled: Boolean
   },
-  emits: ['move-up', 'move-down', 'duplicate', 'remove', 'drag-start']
+  emits: ['move-up', 'move-down', 'duplicate', 'remove', 'drag-start'],
+  computed: {
+    showNumber() {
+      return this.numbered || !!this.title;
+    }
+  }
 };
 </script>
 
@@ -58,8 +67,8 @@ export default {
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1rem;
-  background-color: var(--item-header-bg, #f8f9fa);
-  border-bottom: 1px solid var(--list-border-color, #ddd);
+  background-color: var(--item-header-bg, var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #f8f9fa)));
+  border-bottom: 1px solid var(--list-border-color, var(--efi-color-border, var(--efi-host-color-border, #ddd)));
   border-radius: var(--list-border-radius, 4px) var(--list-border-radius, 4px) 0 0;
 }
 
@@ -70,12 +79,12 @@ export default {
   min-width: 0;
   flex: 1;
   overflow: hidden;
-  margin-right: 0.5rem;
+  margin-inline-end: 0.5rem;
 }
 
 .item-number {
   font-weight: 600;
-  color: var(--text-primary, #333);
+  color: var(--text-primary, var(--efi-color-text, var(--efi-host-color-text, #333)));
   flex-shrink: 0;
 }
 
@@ -87,6 +96,6 @@ export default {
 }
 
 .item-label-default {
-  color: var(--text-muted, #666);
+  color: var(--text-muted, var(--efi-color-text-muted, var(--efi-host-color-text-muted, #666)));
 }
 </style>

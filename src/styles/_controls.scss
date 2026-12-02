@@ -1,0 +1,214 @@
+@use "mixins" as *;
+
+/* text-like controls: the text, number, select, textarea... inputs of every adapter that has no framework class of its own */
+@include twin(efi-control, form-control) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--efi-spacing-1, 0.375rem) var(--efi-spacing-3, 0.75rem);
+  font-family: var(--efi-font-family, inherit);
+  font-size: var(--efi-font-size, 1rem);
+  line-height: var(--efi-line-height, 1.5);
+  color: token(color-text, #212529);
+  background-color: token(color-surface, #fff);
+  background-clip: padding-box;
+  border: var(--efi-border-width, 1px) var(--efi-border-style, solid) token(color-border, #ced4da);
+  border-radius: var(--efi-radius, 0.375rem);
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
+
+  &:focus {
+    outline: 0;
+    border-color: token(color-focus, #86b7fe);
+    box-shadow: 0 0 0 0.2rem token(color-focus-ring, rgba(13, 110, 253, 0.25));
+  }
+}
+/* :is() lifts these to 0,2,0, above the base rule's background-color */
+@include twin(efi-control, form-control, ":is(:disabled, [readonly])") {
+  background-color: token(color-surface-muted, #e9ecef);
+  opacity: 1;
+}
+@include twin(efi-control, form-control, ".is-invalid") {
+  border-color: token(color-danger, #dc3545);
+
+  &:focus {
+    border-color: token(color-danger, #dc3545);
+    box-shadow: 0 0 0 0.2rem token(color-danger-ring, rgba(220, 53, 69, 0.25));
+  }
+}
+:where(.efi-control--mono):not(.font-monospace) {
+  font-family: var(--efi-font-family-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+}
+:where(textarea.efi-control) {
+  resize: vertical;
+}
+:where(.efi-field-group) {
+  margin-block-end: var(--efi-spacing-2, 0.5rem);
+}
+
+:where(.efi-input-group) {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+:where(.efi-input-group__prepend),
+:where(.efi-input-group__append) {
+  display: flex;
+}
+:where(.efi-input-group--start) {
+  align-items: flex-start;
+}
+
+/* A control joined to a language selector or a reveal button as one visual unit (the native adapters): the inner corners are
+   square and the neighbours share one border line. Plain classes (0,2,0 and up) so they beat the control's own radius. */
+.efi-input-group--joined {
+  > .efi-control {
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+  }
+  > .efi-language-selector {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+  }
+  > .efi-control:not(:first-child),
+  > .efi-language-selector:not(:first-child) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  > .efi-control:not(:last-child),
+  > .efi-language-selector:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  > :not(:first-child) {
+    margin-inline-start: -1px;
+  }
+  // the -1px overlap would paint the neighbour over the focus ring: lift the focused control
+  > .efi-control:focus,
+  > .efi-control:focus-visible,
+  > .efi-language-selector:focus,
+  > .efi-language-selector:focus-visible,
+  .efi-btn:focus,
+  .efi-btn:focus-visible {
+    position: relative;
+    z-index: 3;
+  }
+  > .efi-input-group__append > .efi-btn {
+    white-space: nowrap;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  // the password reveal button: an icon, square-ish and as tall as the input
+  .efi-password-reveal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+}
+
+/* the arrow of every select-like control (native <select>, the tailwind <select>, the combobox trigger): one image, from the token,
+   so it follows the dark palette; a native arrow would ignore it */
+.efi-select-chevron {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image: var(
+    --efi-chevron-image,
+    url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")
+  );
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1.25em 1.25em;
+
+  &[multiple] {
+    background-image: none;
+    padding-inline-end: 0.75rem;
+  }
+}
+[dir="rtl"] .efi-select-chevron {
+  background-position: left 0.5rem center;
+}
+
+/* the language <select> of a multi_lang field (LanguageSelector.vue); a global rule, so every selector starts with `.efi-language-selector` */
+.efi-language-selector {
+  min-width: 80px;
+  max-width: 120px;
+  padding-block: 0.375rem;
+  padding-inline: 0.75rem 2rem;
+  font-family: inherit;
+  font-size: var(--efi-font-size-sm, 0.875rem);
+  font-weight: 500;
+  line-height: 1.5;
+  color: token(color-text, #212529);
+  background-color: token(color-surface, #fff);
+  /* the chevron is an image, so its stroke cannot follow currentColor: --efi-chevron-image is the grey one, the dark palette (_tokens.scss) swaps in a light one */
+  background-image: var(
+    --efi-chevron-image,
+    url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")
+  );
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1.25em 1.25em;
+  border: 1px solid token(color-border, #ced4da);
+  border-radius: var(--efi-radius, 0.375rem);
+  cursor: pointer;
+  appearance: none;
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
+
+  &:hover {
+    border-color: token(color-focus, #86b7fe);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: token(color-focus, #86b7fe);
+  }
+
+  &:disabled {
+    background-color: token(color-surface-muted, #e9ecef);
+    opacity: 1;
+    cursor: not-allowed;
+  }
+}
+
+.efi-language-selector-sm {
+  padding-block: 0.25rem;
+  padding-inline: 0.5rem 1.75rem;
+  font-size: 0.8125rem;
+  min-width: 70px;
+}
+
+.efi-language-selector-md {
+  padding-block: 0.375rem;
+  padding-inline: 0.75rem 2rem;
+  font-size: var(--efi-font-size-sm, 0.875rem);
+}
+
+.efi-language-selector-lg {
+  padding-block: 0.5rem;
+  padding-inline: 1rem 2.25rem;
+  font-size: 1rem;
+  min-width: 100px;
+}
+
+.efi-language-selector-top {
+  margin-bottom: 0.5rem;
+}
+
+.efi-language-selector-bottom {
+  margin-top: 0.5rem;
+}
+
+.efi-language-selector-prepend,
+.efi-language-selector-append {
+  border-radius: 0;
+}
+
+/* The chevron is a background image and has no logical position: it moves to the start side under dir="rtl". */
+[dir="rtl"] .efi-language-selector {
+  background-position: left 0.5rem center;
+}

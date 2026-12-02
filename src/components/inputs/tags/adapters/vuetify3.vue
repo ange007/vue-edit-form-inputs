@@ -1,6 +1,5 @@
-<!-- Vuetify 3 adapter for Tags Input -->
 <template>
-  <VCombobox
+  <v-combobox
     :id="id"
     :model-value="modelValue"
     :label="label"
@@ -13,86 +12,86 @@
     :chips="chips"
     :closable-chips="closableChips"
     :multiple="multiple"
-    :small-chips="smallChips"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    hide-details="auto"
     @update:model-value="handleInput"
   >
     <template v-if="chips" #chip="{ item, index }">
-      <VChip
+      <v-chip
         :size="smallChips ? 'small' : 'default'"
         :closable="closableChips"
         :disabled="disabled"
         @click:close="removeTag(index)"
       >
-        {{ item }}
-      </VChip>
+        {{ chipText(item) }}
+      </v-chip>
     </template>
-  </VCombobox>
+  </v-combobox>
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VCombobox (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VCombobox is a real, valid export at runtime.
-import { VCombobox } from 'vuetify/components';
-// @ts-expect-error — see comment above; VChip is a real, valid export at runtime.
-import { VChip } from 'vuetify/components';
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VCombobox and VChip exist at runtime.
+import { VCombobox, VChip } from 'vuetify/components';
 import { useUiI18n } from '../../../../composables/useUiI18n';
 
-const i18n = useUiI18n();
+export default defineComponent({
+  name: 'Vuetify3TagsInput',
 
-interface Props {
-  id?: string
-  modelValue?: string[]
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  items?: string[]
-  chips?: boolean
-  closableChips?: boolean
-  multiple?: boolean
-  smallChips?: boolean
-  errorMessage?: string
-}
+  components: { VCombobox, VChip },
 
-const props = withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: () => [],
-  items: () => [],
-  chips: true,
-  closableChips: true,
-  multiple: true,
-  smallChips: false
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: Array as PropType<string[]>, default: () => [] },
+    // Declared so the field's raw `value` attribute does not fall through onto the text input.
+    value: { type: null, default: undefined },
+    label: { type: String, default: undefined },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    items: { type: Array as PropType<string[]>, default: () => [] },
+    chips: { type: Boolean, default: true },
+    closableChips: { type: Boolean, default: true },
+    multiple: { type: Boolean, default: true },
+    smallChips: { type: Boolean, default: false },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  setup() {
+    const i18n = useUiI18n();
+
+    return { i18n };
+  },
+
+  methods: {
+    emitValue(value: string[]): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    },
+
+    handleInput(value: string[]): void {
+      this.emitValue(Array.isArray(value) ? value.filter(v => v !== null && v !== undefined) : []);
+    },
+
+    // Vuetify 3 hands the slot a list item ({ title, value, raw }), not the bare tag.
+    chipText(item: any): string {
+      const source = item && typeof item === 'object' ? (item.title ?? item.raw ?? item.value) : item;
+
+      return source == null ? '' : String(source);
+    },
+
+    removeTag(index: number): void {
+      const currentValue = Array.isArray(this.modelValue) ? [...this.modelValue] : [];
+
+      currentValue.splice(index, 1);
+      this.emitValue(currentValue);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string[]]
-  'input': [value: string[]]
-  'change': [value: string[]]
-}>();
-
-const handleInput = (value: string[]): void => {
-  const cleanValue = Array.isArray(value)
-    ? value.filter(v => v !== null && v !== undefined)
-    : [];
-
-  emit('update:modelValue', cleanValue);
-  emit('input', cleanValue);
-  emit('change', cleanValue);
-};
-
-const removeTag = (index: number): void => {
-  const currentValue = Array.isArray(props.modelValue) ? [...props.modelValue] : [];
-
-  currentValue.splice(index, 1);
-
-  emit('update:modelValue', currentValue);
-  emit('input', currentValue);
-  emit('change', currentValue);
-};
 </script>

@@ -6,7 +6,7 @@ This directory contains all documentation for the vue-edit-form-inputs library.
 
 ### [DOCS.md](./DOCS.md)
 Complete technical documentation including:
-- **Architecture** - Project structure, adapter system, Storybook setup
+- **Architecture** - Project structure, adapter system, test layout
 - **Migration Guide** - Migrating from old edit-form-inputs to vue-edit-form-inputs
 - **Testing Guide** - Unit, integration, and visual testing
 - **Plugin Development** - Creating custom input components
@@ -19,17 +19,11 @@ Flatten Mode & useClearKey Option:
 - **Limitations** - Name conflicts and caveats
 - **Best Practices** - When to use each mode
 
-### [CHANGELOG.md](./CHANGELOG.md)
-- Version history
-- Feature additions
-- Bug fixes
-- Breaking changes
+### [CHANGELOG.md](../CHANGELOG.md)
+The one changelog, at the package root (version history, breaking changes).
 
-### [CLEANUP_SUMMARY.md](./CLEANUP_SUMMARY.md)
-- Recent cleanup report (2026-02-03)
-- Documentation consolidation
-- Test artifact organization
-- Configuration updates
+### [release.md](./release.md)
+How a version is published to the public npm registry.
 
 ---
 

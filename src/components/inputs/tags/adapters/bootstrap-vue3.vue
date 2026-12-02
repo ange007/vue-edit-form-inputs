@@ -1,6 +1,5 @@
-<!-- Bootstrap Vue 3 adapter for Tags Input -->
 <template>
-  <BFormTags
+  <b-form-tags
     :id="id"
     :model-value="modelValue"
     :placeholder="placeholder || i18n.t('tags.addTags')"
@@ -20,55 +19,50 @@
   />
 </template>
 
-<script setup lang="ts">
-// TS module-resolution gap between bootstrap-vue-next's package metadata and this project's
-// tsconfig (the export genuinely exists and works at runtime/bundling — verified in
-// node_modules/bootstrap-vue-next/dist/components/index.d.ts). Only tsc's type-check is affected.
-// @ts-expect-error — see comment above; BFormTags is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+// bootstrap-vue-next's package metadata does not resolve under this tsconfig (the export exists at runtime).
+// @ts-expect-error — TS resolution gap only; BFormTags exists at runtime.
 import { BFormTags } from 'bootstrap-vue-next';
 import { useUiI18n } from '../../../../composables/useUiI18n';
 
-const i18n = useUiI18n();
+export default defineComponent({
+  name: 'BootstrapVue3TagsInput',
 
-interface Props {
-  id?: string
-  modelValue?: string[]
-  placeholder?: string
-  disabled?: boolean
-  required?: boolean
-  name?: string
-  tagVariant?: string
-  tagPills?: boolean
-  separator?: string | string[]
-  removeOnDelete?: boolean
-  addOnChange?: boolean
-  noAddOnEnter?: boolean
-  duplicateTagText?: string
-  limit?: number
-  errorMessage?: string
-}
+  components: { BFormTags },
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: () => [],
-  tagVariant: 'secondary',
-  tagPills: false,
-  separator: ' ',
-  removeOnDelete: false,
-  addOnChange: false,
-  noAddOnEnter: false,
-  duplicateTagText: 'Duplicate tag'
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: Array as PropType<string[]>, default: () => [] },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    tagVariant: { type: String, default: 'secondary' },
+    tagPills: { type: Boolean, default: false },
+    separator: { type: [String, Array] as PropType<string | string[]>, default: ' ' },
+    removeOnDelete: { type: Boolean, default: false },
+    addOnChange: { type: Boolean, default: false },
+    noAddOnEnter: { type: Boolean, default: false },
+    duplicateTagText: { type: String, default: 'Duplicate tag' },
+    limit: { type: Number, default: undefined },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  setup() {
+    const i18n = useUiI18n();
+
+    return { i18n };
+  },
+
+  methods: {
+    handleInput(value: string[]): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string[]]
-  'input': [value: string[]]
-  'change': [value: string[]]
-}>();
-
-const handleInput = (value: string[]): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

@@ -1,0 +1,395 @@
+/* The shell reads the form's own tokens, so dark mode and the primary colour apply to it as well. */
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  background: var(--efi-color-surface-muted, #f5f6f8);
+  color: var(--efi-color-text, #333);
+}
+
+.shell .top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--efi-color-surface, #fff);
+  border-bottom: 1px solid var(--efi-color-border, #ddd);
+}
+
+.shell .brand {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell .brand small {
+  color: var(--efi-color-text-muted, #666);
+  font-weight: 400;
+}
+
+.shell nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.shell nav a {
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--efi-radius, 0.25rem);
+  color: var(--efi-color-text-muted, #666);
+  text-decoration: none;
+}
+
+.shell nav a:hover {
+  background: var(--efi-color-hover, rgba(0, 0, 0, 0.05));
+}
+
+.shell nav a.active {
+  background: var(--efi-color-primary, #0066cc);
+  color: var(--efi-color-on-primary, #fff);
+}
+
+.shell main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.shell,
+.shell *,
+.shell *::before,
+.shell *::after {
+  box-sizing: border-box;
+}
+
+/* Headings are set explicitly: Tailwind's preflight and Vuetify's reset strip the browser defaults. */
+.shell h1,
+.shell h2,
+.shell h3 {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.shell h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.6rem;
+}
+
+.shell h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.shell .intro {
+  margin: 0 0 1.25rem;
+  color: var(--efi-color-text-muted, #666);
+  max-width: 70ch;
+}
+
+.shell .grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .shell .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.shell aside {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: 1rem;
+}
+
+.shell .panel {
+  padding: 1rem 1.25rem;
+  background: var(--efi-color-surface, #fff);
+  border: 1px solid var(--efi-color-border, #ddd);
+  border-radius: var(--efi-radius-lg, 0.5rem);
+}
+
+.shell .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.shell .toolbar.vertical {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.shell .demo-btn {
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  cursor: pointer;
+  color: var(--efi-color-text, #333);
+  background: var(--efi-color-surface, #fff);
+  border: 1px solid var(--efi-color-border-strong, #999);
+  border-radius: var(--efi-radius, 0.25rem);
+}
+
+.shell .demo-btn:hover {
+  background: var(--efi-color-hover, rgba(0, 0, 0, 0.05));
+}
+
+.shell .demo-btn.primary {
+  color: var(--efi-color-on-primary, #fff);
+  background: var(--efi-color-primary, #0066cc);
+  border-color: var(--efi-color-primary, #0066cc);
+}
+
+.shell .check,
+.shell .field-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+
+.shell .field-row {
+  justify-content: space-between;
+}
+
+.shell .muted {
+  color: var(--efi-color-text-muted, #666);
+  font-size: 0.9rem;
+}
+
+.shell .note {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--efi-color-info-soft, #d1ecf1);
+  color: var(--efi-color-info-soft-text, #0c5460);
+  border-radius: var(--efi-radius, 0.25rem);
+  overflow-wrap: anywhere;
+}
+
+.shell .bad,
+.shell td.bad {
+  color: var(--efi-color-danger, #dc3545);
+}
+
+.shell td.ok {
+  color: var(--efi-color-success, #198754);
+}
+
+.shell td.on {
+  font-weight: 600;
+}
+
+.shell code,
+.shell pre {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.shell code {
+  font-size: 0.9em;
+}
+
+.shell pre {
+  margin: 0.5rem 0 0;
+  max-height: 22rem;
+  overflow: auto;
+  font-size: 0.8rem;
+}
+
+.shell .model-view summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.shell table.meta {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.shell table.meta th,
+.shell table.meta td {
+  padding: 0.25rem 0.5rem;
+  text-align: start;
+  border-bottom: 1px solid var(--efi-color-border, #ddd);
+}
+
+.shell ul.log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.shell .settings-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin-inline-start: auto;
+  font-size: 0.9rem;
+}
+
+/* The header controls are drawn here, so they look the same under every adapter (the resets of Tailwind
+   and Vuetify remove the native box of a select and of a checkbox). */
+.shell .settings-bar select {
+  appearance: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0.2rem 0.4rem;
+  font: inherit;
+  line-height: 1.3;
+  color: var(--efi-color-text, #333);
+  background-color: var(--efi-color-surface, #fff);
+  border: 1px solid var(--efi-color-border-strong, #999);
+  border-radius: var(--efi-radius, 0.25rem);
+}
+
+.shell .settings-bar select option {
+  color: var(--efi-color-text, #333);
+  background-color: var(--efi-color-surface, #fff);
+}
+
+.shell .settings-bar input[type="checkbox"] {
+  appearance: auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  opacity: 1;
+  position: static;
+  accent-color: var(--efi-color-primary, #0066cc);
+}
+
+.shell .settings-bar .check {
+  cursor: pointer;
+}
+
+/* The demo's editor engine (see editorEngine.ts), drawn with the form's tokens. */
+.demo-editor {
+  border: 1px solid var(--efi-color-border-strong, #999);
+  border-radius: var(--efi-radius, 0.25rem);
+  background: var(--efi-color-surface, #fff);
+  color: var(--efi-color-text, #333);
+  overflow: hidden;
+}
+
+.demo-editor .demo-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--efi-color-border, #ddd);
+  background: var(--efi-color-surface-muted, #f5f6f8);
+}
+
+.demo-editor .demo-editor-bar button {
+  min-width: 2rem;
+  padding: 0.15rem 0.5rem;
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+  color: inherit;
+  background: var(--efi-color-surface, #fff);
+  border: 1px solid var(--efi-color-border, #ddd);
+  border-radius: var(--efi-radius, 0.25rem);
+}
+
+.demo-editor .demo-editor-bar button:hover {
+  background: var(--efi-color-hover, rgba(0, 0, 0, 0.05));
+}
+
+.demo-editor .demo-editor-body {
+  min-height: 6rem;
+  padding: 0.5rem 0.75rem;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.demo-editor .demo-editor-body:focus {
+  box-shadow: inset 0 0 0 2px var(--efi-color-primary, #0066cc);
+}
+
+.demo-editor .demo-editor-body p {
+  margin: 0 0 0.5rem;
+}
+
+.demo-editor .demo-editor-body ul,
+.demo-editor .demo-editor-body ol {
+  margin: 0 0 0.5rem;
+  padding-inline-start: 1.5rem;
+  list-style: revert;
+}
+
+.demo-editor .demo-editor-body a {
+  color: var(--efi-color-primary, #0066cc);
+}
+
+.demo-editor.is-code .demo-editor-body {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  direction: ltr;
+}
+
+.code-engine > .demo-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.code-engine > .demo-editor .demo-editor-body {
+  flex: 1;
+  overflow: auto;
+}
+
+.demo-editor.is-disabled {
+  opacity: 0.65;
+}
+
+.shell .settings-bar .check {
+  margin: 0;
+}
+
+.shell .cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+/* the Adapters page promises four columns: at 1200px and up they all fit, so no adapter wraps under the others */
+@media (min-width: 1200px) {
+  .shell .cols {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .shell .cols .panel {
+    padding: 0.75rem 0.75rem;
+  }
+}
+
+.shell textarea.schema-json {
+  width: 100%;
+  min-height: 16rem;
+  box-sizing: border-box;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  direction: ltr;
+}

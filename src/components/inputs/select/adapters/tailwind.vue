@@ -1,8 +1,8 @@
-<!-- Tailwind adapter for Select Input. Plain HTML + Tailwind utility classes — no framework
-     package dependency (works with any Tailwind setup, nothing to install). -->
 <template>
   <div>
-    <label v-if="label" :for="id" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+    <label v-if="label" :for="id" class="block text-sm font-medium text-[color:var(--efi-color-text,#333)] mb-1">{{
+      label
+    }}</label>
     <select
       :id="id"
       :value="modelValue"
@@ -10,26 +10,27 @@
       :disabled="disabled"
       :required="required"
       :name="name"
-      class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-      :class="errorMessage ? 'border-red-500' : 'border-gray-300'"
+      class="efi-select-chevron block w-full rounded-md border px-3 py-2 text-sm shadow-sm bg-[color:var(--efi-color-surface,#fff)] text-[color:var(--efi-color-text,#333)] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-[color:var(--efi-color-surface-muted,#f5f5f5)]"
+      :aria-invalid="errorMessage ? 'true' : undefined"
+      :aria-describedby="ariaDescribedby"
+      :class="
+        errorMessage
+          ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+          : 'border-[color:var(--efi-color-border,#ced4da)]'
+      "
       @change="handleSelectChange"
     >
-      <option
-        v-for="(option, index) in options"
-        :key="index"
-        :value="option.value"
-        :disabled="option.disabled"
-      >
-        {{ option.text }}
+      <option v-for="(option, index) in options" :key="index" :value="option.value" :disabled="option.disabled">
+        {{ optionText(option) }}
       </option>
     </select>
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
-import { baseAdapterProps, baseAdapterEmits, createValueHandlers } from '../../../../composables/adapterHelpers';
+import { baseAdapterProps, baseAdapterEmits } from '../../../../composables/adapterHelpers';
+import { optionText } from '../../../../utils/options';
 
 export default defineComponent({
   name: 'TailwindSelectInput',
@@ -37,30 +38,34 @@ export default defineComponent({
   props: {
     ...baseAdapterProps,
     modelValue: { type: [String, Number, Array, Object, null], default: null },
-    options: { type: Array as PropType<Array<{ value: unknown; text: string; disabled?: boolean }>>, default: () => [] },
+    options: {
+      type: Array as PropType<Array<{ value: unknown; text: string; disabled?: boolean }>>,
+      default: () => []
+    },
     multiple: { type: Boolean, default: false }
   },
 
   emits: baseAdapterEmits,
 
-  setup(props, { emit }) {
-    const { handleInput, handleChange } = createValueHandlers(emit);
+  methods: {
+    optionText,
 
-    const handleSelectChange = (event: Event): void => {
+    handleInput(value: unknown): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: unknown): void {
+      this.$emit('change', value);
+    },
+
+    handleSelectChange(event: Event): void {
       const select = event.target as HTMLSelectElement;
+      const value = this.multiple ? Array.from(select.selectedOptions).map(opt => opt.value) : select.value;
 
-      if (props.multiple) {
-        const values = Array.from(select.selectedOptions).map(opt => opt.value);
-
-        handleInput(values);
-        handleChange(values);
-      } else {
-        handleInput(select.value);
-        handleChange(select.value);
-      }
-    };
-
-    return { handleInput, handleChange, handleSelectChange };
+      this.handleInput(value);
+      this.handleChange(value);
+    }
   }
 });
 </script>

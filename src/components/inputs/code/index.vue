@@ -1,37 +1,47 @@
 <template>
   <div class="code-input-wrapper">
-    <div class="alert alert-info mb-2">
-      <strong>{{ i18n.t('code.fallbackInfo') }}</strong> {{ i18n.t('code.fallbackText') }}
-    </div>
+    <!-- An editor engine (registerEditorEngine) mounts here; without one the textarea below is the whole input. -->
+    <div v-show="engineActive" ref="host" class="code-engine" :style="{ height: height, minHeight: '120px' }"></div>
     <textarea
-      :value="modelValue"
+      v-show="!engineActive"
+      :value="textValue"
       :style="{ height: height, minHeight: '120px' }"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
-      class="form-control font-monospace"
+      :aria-describedby="ariaDescribedby"
+      :class="sc('efi-control efi-control--mono')"
       @input="onCodeChange"
     ></textarea>
   </div>
 </template>
 
 <script lang="ts">
+import { useShellClasses } from '../../../composables/useShellClasses';
 import { defineComponent } from 'vue';
-import { baseInputProps, generateInputId } from '../../../composables/baseInput';
+import { baseInputProps, generateInputId, toTextValue } from '../../../composables/baseInput';
 import { useUiI18n } from '../../../composables/useUiI18n';
+import { useTextEngine } from '../../../composables/useTextEngine';
 
 export default defineComponent({
   name: 'CodeInput',
 
   props: {
     ...baseInputProps,
-    height: { type: String, default: '300px' }
+    height: { type: String, default: '300px' },
+    language: { type: String, default: '' },
+    // Name of a registered editor engine (registerEditorEngine); '' = the 'default' engine, if any.
+    engine: { type: String, default: '' },
+    engineOptions: { type: Object, default: () => ({}) }
   },
 
   emits: ['update:modelValue', 'change', 'input', 'blur', 'focus', 'error'],
 
-  setup() {
-    return { i18n: useUiI18n() };
+  setup(props, { emit }) {
+    const { sc } = useShellClasses();
+    const { host, engineActive } = useTextEngine('code', props, emit);
+
+    return { sc, i18n: useUiI18n(), host, engineActive };
   },
 
   data() {
@@ -44,6 +54,10 @@ export default defineComponent({
   },
 
   computed: {
+    textValue(): string {
+      return toTextValue(this.modelValue);
+    },
+
     adapterComponent() {
       return null;
     }
@@ -66,8 +80,8 @@ export default defineComponent({
 }
 
 textarea {
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 0.875rem;
+  font-family: var(--efi-font-family-mono, 'Courier New', Courier, monospace);
+  font-size: var(--efi-font-size-sm, 0.875rem);
   line-height: 1.5;
   resize: vertical;
   tab-size: 2;

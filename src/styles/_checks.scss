@@ -1,0 +1,74 @@
+@use "mixins" as *;
+
+/* check / radio / switch */
+
+/* one class of specificity (not zero): a framework's `* { padding: 0 }` reset must not strip the room the box leaves for its input */
+@include twin(efi-check, form-check) {
+  display: block;
+  min-block-size: 1.5rem;
+  padding-inline-start: 1.5em;
+  margin-block-end: var(--efi-spacing-1, 0.125rem);
+}
+@include twin(efi-check--inline, form-check-inline) {
+  display: inline-block;
+  margin-inline-end: var(--efi-spacing-4, 1rem);
+}
+@include twin(efi-check__input, form-check-input) {
+  float: inline-start;
+  margin-inline-start: -1.5em;
+  margin-block-start: 0.25em;
+  accent-color: token(color-primary, #0d6efd);
+}
+:where(.efi-check__label) {
+  color: token(color-text, inherit);
+}
+@include twin(efi-switch, form-switch) {
+  padding-inline-start: 2.5em;
+}
+
+/* the switch's knob: the input itself, drawn as a pill */
+$switch-input: ".efi-check__input:not(.form-check-input)";
+
+:where(.efi-switch) #{$switch-input} {
+  appearance: none;
+  box-sizing: border-box;
+  inline-size: 2em;
+  block-size: 1.125em;
+  margin-inline-start: -2.5em;
+  border-radius: 2em;
+  cursor: pointer;
+  background-color: var(--efi-color-border-strong, #adb5bd);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-size: auto 100%;
+  background-position: left center;
+  transition:
+    background-position 0.15s ease-in-out,
+    background-color 0.15s ease-in-out;
+
+  &:checked {
+    background-color: token(color-primary, #0d6efd);
+    background-position: right center;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+:where([dir="rtl"] .efi-switch) #{$switch-input} {
+  background-position: right center;
+
+  &:checked {
+    background-position: left center;
+  }
+}
+
+/* a lone native checkbox (no wrapper): below its label, like on the other adapters */
+:where(.efi-check-single) {
+  display: block;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  margin: var(--efi-spacing-1, 0.25rem) 0;
+  accent-color: token(color-primary, #0d6efd);
+}

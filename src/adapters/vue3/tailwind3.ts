@@ -10,10 +10,18 @@ export function createTailwind3Adapter(): UIAdapter {
       formGroup: defineComponent({
         name: 'TailwindFormGroup',
         props: ['label', 'description', 'for'],
-        setup(props: FormGroupProps, { slots }) {
-          return () => h('div', { class: 'mb-4' }, [
-            props.label ? h('label', { for: props.for, class: 'block text-sm font-medium text-gray-700 mb-1' }, props.label as any) : null,
-            slots.default?.(),
+        render() {
+          const props = this.$props as FormGroupProps;
+
+          return h('div', { class: 'mb-4' }, [
+            props.label
+              ? h(
+                  'label',
+                  { for: props.for, class: 'block text-sm font-medium text-gray-700 mb-1' },
+                  props.label as any
+                )
+              : null,
+            this.$slots.default?.(),
             props.description ? h('p', { class: 'mt-1 text-sm text-gray-500' }, props.description as any) : null
           ]);
         }
@@ -29,7 +37,9 @@ export function createTailwind3Adapter(): UIAdapter {
     },
     wrapFormGroup(slot, props: FormGroupProps) {
       return h('div', { class: 'mb-4' }, [
-        props.label ? h('label', { for: props.for, class: 'block text-sm font-medium text-gray-700 mb-1' }, props.label as any) : null,
+        props.label
+          ? h('label', { for: props.for, class: 'block text-sm font-medium text-gray-700 mb-1' }, props.label as any)
+          : null,
         slot(),
         props.description ? h('p', { class: 'mt-1 text-sm text-gray-500' }, props.description as any) : null
       ]);

@@ -1,27 +1,14 @@
 /**
- * List of options for choice fields (select, radio, checkbox-group).
- *
- * The server sends options in whatever shape its field class produced:
- * `{value, text}` (simple shape), `{value, label}` (select shape from
- * InputsBuilder) or `{value, html}` (checkbox-group with a colored badge).
- *
- * bootstrap-vue-next takes the option label from `text` (its `text-field` by
- * default) and knows nothing about `label` — so an option that had only
- * `label` came out with its VALUE: the group filter showed "2", "3",
- * "4" instead of the group names. The bootstrap-vue 2 adapters normalized the
- * options themselves; the bootstrap-vue-next adapters passed them through
- * as-is — so the same list looked different depending on which adapter the
- * application picked.
- *
- * One normalizer for all: `text` is taken from `text` → `label` → value,
- * and all other keys (`html`, `disabled`, …) are kept.
+ * Choice-field option normalized to `{ value, text, ... }`. The server sends `{value, text}`, `{value, label}`
+ * or `{value, html}`; bootstrap-vue-next reads only `text`, so every adapter gets the same shape:
+ * `text` comes from `text` -> `label` -> value, other keys (`html`, `disabled`, ...) are kept.
  */
 export interface NormalizedOption {
-  value: any
-  text: string
-  disabled?: boolean
-  html?: string
-  [key: string]: any
+  value: any;
+  text: string;
+  disabled?: boolean;
+  html?: string;
+  [key: string]: any;
 }
 
 export function normalizeOption(option: any): NormalizedOption {
@@ -38,8 +25,8 @@ export function normalizeOption(option: any): NormalizedOption {
   return {
     ...option,
     value,
-    text: option.text ?? option.label ?? String(value ?? ''),
-    disabled: option.disabled ?? false,
+    text: optionText(option),
+    disabled: option.disabled ?? false
   };
 }
 
@@ -49,4 +36,25 @@ export function normalizeOptions(options: any): NormalizedOption[] {
   }
 
   return options.map(normalizeOption);
+}
+
+/**
+ * The visible text of one choice option, the same on every adapter and every choice input:
+ * `text`, else `label`, else the value. A scalar option is its own text; a missing one is ''.
+ */
+export function optionText(option: any): string {
+  if (option === null || option === undefined) {
+    return '';
+  }
+
+  if (typeof option !== 'object') {
+    return String(option);
+  }
+
+  return String(option.text ?? option.label ?? option.value ?? '');
+}
+
+/** The value of one choice option: `value` of an object option, the option itself when it is a scalar. */
+export function optionValue(option: any): any {
+  return option !== null && typeof option === 'object' ? (option.value ?? null) : option;
 }

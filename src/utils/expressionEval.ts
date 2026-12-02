@@ -1,7 +1,5 @@
 /**
- * Mini expression evaluator for conditional logic (Phase 10A).
- *
- * Recursive-descent parser, ~150 LOC, NO eval/Function — secure, CSP-safe.
+ * Mini expression evaluator for conditional logic: recursive-descent parser, NO eval/Function (secure, CSP-safe).
  *
  * Supported grammar:
  *   expr      := orExpr
@@ -19,10 +17,6 @@
  *   in(val, arr|string)       — inverse of contains
  *   empty(v)                  — null/undefined/'' /[]/{}
  *   notEmpty(v)               — inverse of empty
- *
- * Usage:
- *   evaluateExpression("role === 'admin' && age > 18", { role: 'admin', age: 21 })  // true
- *   evaluateExpression("contains(tags, 'vue')", { tags: ['vue', 'react'] })          // true
  */
 
 type Token =
@@ -32,10 +26,10 @@ type Token =
   | { type: 'null'; value?: undefined }
   | { type: 'identifier'; value: string }
   | { type: 'operator'; value: string }
-  | { type: 'punct'; value: string }
+  | { type: 'punct'; value: string };
 
 class Tokenizer {
-  private pos = 0
+  private pos = 0;
   constructor(private src: string) {}
 
   tokens(): Token[] {
@@ -45,40 +39,51 @@ class Tokenizer {
       const c = this.src[this.pos];
 
       if (/\s/.test(c)) {
- this.pos++; continue;
-}
+        this.pos++;
+        continue;
+      }
 
       if (c === '"' || c === "'") {
- out.push(this.readString(c)); continue;
-}
+        out.push(this.readString(c));
+        continue;
+      }
 
       if (/[0-9]/.test(c) || (c === '-' && /[0-9]/.test(this.src[this.pos + 1] || ''))) {
-        out.push(this.readNumber()); continue;
+        out.push(this.readNumber());
+        continue;
       }
 
       if (/[a-zA-Z_$]/.test(c)) {
- out.push(this.readWord()); continue;
-}
+        out.push(this.readWord());
+        continue;
+      }
 
-      // Multi-char operators
       const three = this.src.substr(this.pos, 3);
 
       if (three === '===' || three === '!==') {
-        out.push({ type: 'operator', value: three }); this.pos += 3; continue;
+        out.push({ type: 'operator', value: three });
+        this.pos += 3;
+        continue;
       }
 
       const two = this.src.substr(this.pos, 2);
 
       if (two === '==' || two === '!=' || two === '>=' || two === '<=' || two === '&&' || two === '||') {
-        out.push({ type: 'operator', value: two }); this.pos += 2; continue;
+        out.push({ type: 'operator', value: two });
+        this.pos += 2;
+        continue;
       }
 
       if (c === '>' || c === '<' || c === '!') {
- out.push({ type: 'operator', value: c }); this.pos++; continue;
-}
+        out.push({ type: 'operator', value: c });
+        this.pos++;
+        continue;
+      }
 
       if (c === '(' || c === ')' || c === ',' || c === '.' || c === '[' || c === ']') {
-        out.push({ type: 'punct', value: c }); this.pos++; continue;
+        out.push({ type: 'punct', value: c });
+        this.pos++;
+        continue;
       }
 
       throw new Error(`Unexpected char "${c}" at pos ${this.pos}`);
@@ -88,7 +93,7 @@ class Tokenizer {
   }
 
   private readString(quote: string): Token {
-    this.pos++; // skip opening quote
+    this.pos++;
     let value = '';
 
     while (this.pos < this.src.length && this.src[this.pos] !== quote) {
@@ -102,10 +107,10 @@ class Tokenizer {
     }
 
     if (this.src[this.pos] !== quote) {
-throw new Error('Unterminated string literal');
-}
+      throw new Error('Unterminated string literal');
+    }
 
-    this.pos++; // skip closing quote
+    this.pos++;
 
     return { type: 'string', value };
   }
@@ -114,19 +119,19 @@ throw new Error('Unterminated string literal');
     const start = this.pos;
 
     if (this.src[this.pos] === '-') {
-this.pos++;
-}
+      this.pos++;
+    }
 
     while (this.pos < this.src.length && /[0-9.]/.test(this.src[this.pos])) {
-this.pos++;
-}
+      this.pos++;
+    }
 
     const text = this.src.substring(start, this.pos);
     const value = Number(text);
 
     if (Number.isNaN(value)) {
-throw new Error(`Invalid number "${text}"`);
-}
+      throw new Error(`Invalid number "${text}"`);
+    }
 
     return { type: 'number', value };
   }
@@ -135,22 +140,22 @@ throw new Error(`Invalid number "${text}"`);
     const start = this.pos;
 
     while (this.pos < this.src.length && /[a-zA-Z0-9_$]/.test(this.src[this.pos])) {
-this.pos++;
-}
+      this.pos++;
+    }
 
     const word = this.src.substring(start, this.pos);
 
     if (word === 'true') {
-return { type: 'boolean', value: true };
-}
+      return { type: 'boolean', value: true };
+    }
 
     if (word === 'false') {
-return { type: 'boolean', value: false };
-}
+      return { type: 'boolean', value: false };
+    }
 
     if (word === 'null' || word === 'undefined') {
-return { type: 'null' };
-}
+      return { type: 'null' };
+    }
 
     return { type: 'identifier', value: word };
   }
@@ -159,12 +164,12 @@ return { type: 'null' };
 const FUNCTIONS: Record<string, (...args: any[]) => any> = {
   contains(haystack: any, needle: any): boolean {
     if (Array.isArray(haystack)) {
-return haystack.includes(needle);
-}
+      return haystack.includes(needle);
+    }
 
     if (typeof haystack === 'string') {
-return haystack.includes(String(needle));
-}
+      return haystack.includes(String(needle));
+    }
 
     return false;
   },
@@ -173,16 +178,16 @@ return haystack.includes(String(needle));
   },
   empty(v: any): boolean {
     if (v === null || v === undefined || v === '') {
-return true;
-}
+      return true;
+    }
 
     if (Array.isArray(v)) {
-return v.length === 0;
-}
+      return v.length === 0;
+    }
 
     if (typeof v === 'object') {
-return Object.keys(v).length === 0;
-}
+      return Object.keys(v).length === 0;
+    }
 
     return false;
   },
@@ -192,8 +197,11 @@ return Object.keys(v).length === 0;
 };
 
 class Parser {
-  private pos = 0
-  constructor(private tokens: Token[], private data: Record<string, any>) {}
+  private pos = 0;
+  constructor(
+    private tokens: Token[],
+    private data: Record<string, any>
+  ) {}
 
   parse(): any {
     const result = this.parseOr();
@@ -206,11 +214,11 @@ class Parser {
   }
 
   private peek(): Token | undefined {
- return this.tokens[this.pos];
-}
+    return this.tokens[this.pos];
+  }
   private consume(): Token {
- return this.tokens[this.pos++];
-}
+    return this.tokens[this.pos++];
+  }
 
   private parseOr(): any {
     let left = this.parseAnd();
@@ -257,16 +265,24 @@ class Parser {
       const right = this.parsePrimary();
 
       switch (op.value) {
-        case '===': return left === right;
-        case '!==': return left !== right;
-        // eslint-disable-next-line eqeqeq
-        case '==':  return left == right;
-        // eslint-disable-next-line eqeqeq
-        case '!=':  return left != right;
-        case '>':   return Number(left) > Number(right);
-        case '<':   return Number(left) < Number(right);
-        case '>=':  return Number(left) >= Number(right);
-        case '<=':  return Number(left) <= Number(right);
+        case '===':
+          return left === right;
+        case '!==':
+          return left !== right;
+        case '==':
+          // eslint-disable-next-line eqeqeq -- the expression language's own loose equality
+          return left == right;
+        case '!=':
+          // eslint-disable-next-line eqeqeq -- the expression language's own loose inequality
+          return left != right;
+        case '>':
+          return Number(left) > Number(right);
+        case '<':
+          return Number(left) < Number(right);
+        case '>=':
+          return Number(left) >= Number(right);
+        case '<=':
+          return Number(left) <= Number(right);
       }
     }
 
@@ -277,35 +293,33 @@ class Parser {
     const tok = this.consume();
 
     if (!tok) {
-throw new Error('Unexpected end of expression');
-}
+      throw new Error('Unexpected end of expression');
+    }
 
     if (tok.type === 'string' || tok.type === 'number' || tok.type === 'boolean') {
-return tok.value;
-}
+      return tok.value;
+    }
 
     if (tok.type === 'null') {
-return null;
-}
+      return null;
+    }
 
     if (tok.type === 'punct' && tok.value === '(') {
       const v = this.parseOr();
       const close = this.consume();
 
       if (!close || close.type !== 'punct' || close.value !== ')') {
-throw new Error('Expected ")"');
-}
+        throw new Error('Expected ")"');
+      }
 
       return v;
     }
 
     if (tok.type === 'identifier') {
-      // Function call?
       if (this.peek()?.type === 'punct' && this.peek()?.value === '(') {
         return this.parseFunctionCall(tok.value);
       }
 
-      // Identifier with optional .field / [key] access
       return this.resolveIdentifier(tok.value);
     }
 
@@ -313,7 +327,7 @@ throw new Error('Expected ")"');
   }
 
   private parseFunctionCall(name: string): any {
-    this.consume(); // skip '('
+    this.consume();
     const args: any[] = [];
 
     if (this.peek()?.type !== 'punct' || this.peek()?.value !== ')') {
@@ -327,14 +341,14 @@ throw new Error('Expected ")"');
     const close = this.consume();
 
     if (!close || close.type !== 'punct' || close.value !== ')') {
-throw new Error('Expected ")" in function call');
-}
+      throw new Error('Expected ")" in function call');
+    }
 
     const fn = FUNCTIONS[name];
 
     if (!fn) {
-throw new Error(`Unknown function "${name}"`);
-}
+      throw new Error(`Unknown function "${name}"`);
+    }
 
     return fn(...args);
   }
@@ -350,8 +364,8 @@ throw new Error(`Unknown function "${name}"`);
         const prop = this.consume();
 
         if (!prop || prop.type !== 'identifier') {
-throw new Error('Expected identifier after "."');
-}
+          throw new Error('Expected identifier after "."');
+        }
 
         value = value == null ? undefined : value[prop.value];
       } else if (next?.type === 'punct' && next.value === '[') {
@@ -360,8 +374,8 @@ throw new Error('Expected identifier after "."');
         const close = this.consume();
 
         if (!close || close.type !== 'punct' || close.value !== ']') {
-throw new Error('Expected "]"');
-}
+          throw new Error('Expected "]"');
+        }
 
         value = value == null ? undefined : value[key];
       } else {
@@ -373,21 +387,18 @@ throw new Error('Expected "]"');
   }
 }
 
-/**
- * Evaluate a string expression against form data.
- * Returns boolean (truthy → true, falsy → false). Malformed expressions return false (safe default).
- */
+/** Evaluates against form data to a boolean; a malformed expression returns false (safe default). */
 export function evaluateExpression(expr: string, data: Record<string, any>): boolean {
   if (!expr || typeof expr !== 'string') {
-return false;
-}
+    return false;
+  }
 
   try {
     const tokens = new Tokenizer(expr).tokens();
 
     if (tokens.length === 0) {
-return false;
-}
+      return false;
+    }
 
     const result = new Parser(tokens, data || {}).parse();
 
@@ -398,6 +409,26 @@ return false;
     }
 
     return false;
+  }
+}
+
+/**
+ * Whether an expression is well-formed: null when it parses, the parser message when it does not.
+ * It parses against empty data and never warns, so a schema validator can ask without noise.
+ */
+export function checkExpression(expr: string): string | null {
+  try {
+    const tokens = new Tokenizer(expr).tokens();
+
+    if (tokens.length === 0) {
+      return 'the expression is empty';
+    }
+
+    new Parser(tokens, {}).parse();
+
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
   }
 }
 

@@ -35,13 +35,13 @@ export default {
   computed: {
     vuetifyColor() {
       const map = {
-        'primary': 'primary',
+        primary: 'primary',
         'outline-primary': 'primary',
-        'secondary': 'secondary',
+        secondary: 'secondary',
         'outline-secondary': 'secondary',
-        'danger': 'error',
+        danger: 'error',
         'outline-danger': 'error',
-        'info': 'info',
+        info: 'info',
         'outline-info': 'info'
       };
 

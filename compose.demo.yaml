@@ -1,0 +1,24 @@
+# The vue-edit-form-inputs demo: examples/playground, built to static files and served by nginx.
+# Modelled on the pie-js demo (compose.demo.yaml there):
+#   * the build is `npm run build:demo` (vite build --config examples/playground/vite.config.ts), which
+#     writes dist-demo/; base is './', so the pages work under any path or reverse-proxy prefix;
+#   * dependencies come from package-lock.json (`npm ci`); node:22-slim (package.json engines.node '>=18');
+#   * the demo has no backend and fetches nothing at runtime (the remote data page uses a fake async API).
+# Plain compose: `docker compose -f compose.demo.yaml up -d --build` runs it anywhere, on DEMO_PORT
+# (default 8080). Nothing is written into the tree - the build happens inside the image.
+services:
+  web:
+    build:
+      context: .
+      dockerfile_inline: |
+        # syntax=docker/dockerfile:1
+        FROM node:22-slim AS build
+        WORKDIR /src
+        ENV CI=1 NODE_OPTIONS=--max-old-space-size=1024
+        COPY --exclude=**/node_modules --exclude=.git --exclude=**/.git --exclude=coverage --exclude=.openhands --exclude=.scratch --exclude=.freellm --exclude=.rig --exclude=**/dist --exclude=**/dist-demo . .
+        RUN --mount=type=cache,target=/root/.npm if [ -f package-lock.json ]; then npm ci --no-audit --fund=false; else npm install --no-audit --fund=false; fi
+        RUN npm run build:demo
+        FROM nginx:alpine
+        COPY --from=build /src/dist-demo /usr/share/nginx/html
+    ports:
+      - '${DEMO_PORT:-8080}:80'

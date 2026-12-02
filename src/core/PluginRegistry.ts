@@ -68,8 +68,8 @@ class PluginRegistryImpl implements PluginRegistry {
     const plugin = this.plugins.get(type);
 
     if (plugin) {
-return plugin.component;
-}
+      return plugin.component;
+    }
 
     return this.parent ? this.parent.get(type) : null;
   }
@@ -78,8 +78,8 @@ return plugin.component;
     const own = this.plugins.get(type);
 
     if (own) {
-return own;
-}
+      return own;
+    }
 
     return this.parent ? this.parent.getPlugin(type) : null;
   }
@@ -95,16 +95,14 @@ return own;
 
   has(type: string): boolean {
     if (this.plugins.has(type)) {
-return true;
-}
+      return true;
+    }
 
     return this.parent ? this.parent.has(type) : false;
   }
 
   collectMessages(): Partial<Record<LocaleCode, MessageMap>> {
-    const merged: Record<LocaleCode, MessageMap> = this.parent
-      ? Object.assign({}, this.parent.collectMessages())
-      : {};
+    const merged: Record<LocaleCode, MessageMap> = this.parent ? Object.assign({}, this.parent.collectMessages()) : {};
 
     this.plugins.forEach(plugin => {
       if (!plugin.messages) {

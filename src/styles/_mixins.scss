@@ -1,0 +1,14 @@
+// A mapped colour token read: the host's `--efi-color-*` (on :root or any ancestor) wins, then the framework default the
+// adapter class declares (`--efi-host-color-*`, _tokens.scss), then the light literal. Use it for every `--efi-color-*`
+// of $bootstrap-map / $vuetify-map so a new rule cannot skip the middle step.
+@function token($name, $fallback) {
+  @return var(--efi-#{$name}, var(--efi-host-#{$name}, #{$fallback}));
+}
+
+// `:where(.efi-x):not(.<bootstrap twin>)` (specificity 0,1,0): above a framework's element reset, skipped where the Bootstrap twin
+// is present. $state adds a pseudo-class after it (":hover", ":focus"); the content may nest further `&` rules.
+@mixin twin($efi, $twin, $state: "") {
+  :where(.#{$efi}):not(.#{$twin})#{$state} {
+    @content;
+  }
+}

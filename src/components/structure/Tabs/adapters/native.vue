@@ -1,13 +1,7 @@
 <template>
   <div class="tabs-wrapper-native">
-    <!-- Tab navigation -->
     <ul class="tabs-nav" role="tablist">
-      <li
-        v-for="(tab, index) in tabs"
-        :key="`tab_${index}`"
-        class="tab-item"
-        role="presentation"
-      >
+      <li v-for="(tab, index) in tabs" :key="`tab_${index}`" class="tab-item" role="presentation">
         <button
           :id="`tab-${tabId}-${index}`"
           class="tab-button"
@@ -25,7 +19,6 @@
       </li>
     </ul>
 
-    <!-- Tab content panels -->
     <div class="tab-content">
       <div
         v-for="(tab, index) in tabs"
@@ -38,14 +31,7 @@
         :hidden="activeIndex !== index"
         tabindex="0"
       >
-        <slot :name="`tab-${index}`">
-          <!-- Fallback if slot is empty -->
-          <div style="padding: 20px; background: #fff3cd; border: 1px solid #ffc107;">
-            <strong>⚠️ No content for tab {{ index }}</strong>
-            <br />Slot name: <code>tab-{{ index }}</code>
-            <br />Tab label: {{ tab.label || tab.title }}
-          </div>
-        </slot>
+        <slot :name="`tab-${index}`"></slot>
       </div>
     </div>
   </div>
@@ -76,10 +62,7 @@ export default {
   },
 
   methods: {
-    /**
-     * Phase 10E: keyboard navigation per WAI-ARIA tablist pattern.
-     * Left/Right cycle, Home/End jump to first/last, Enter/Space activate.
-     */
+    /** Keyboard navigation per the WAI-ARIA tablist pattern: Left/Right cycle, Home/End jump, Enter/Space activate. */
     onTabKeydown(event, index) {
       const total = this.tabs.length;
       let target = -1;
@@ -114,8 +97,8 @@ export default {
         const el = document.getElementById(`tab-${this.tabId}-${target}`);
 
         if (el) {
-el.focus();
-}
+          el.focus();
+        }
       });
     }
   }
@@ -133,10 +116,16 @@ el.focus();
   list-style: none;
   padding: 0;
   margin: 0;
-  border-bottom: 2px solid #dee2e6;
-  background-color: #f8f9fa;
+  border-bottom: 2px solid var(--efi-color-border, var(--efi-host-color-border, #dee2e6));
+  background-color: var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #f8f9fa));
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  /* the bar still scrolls sideways when it overflows, but draws no scrollbar (and no stray arrows) */
+  scrollbar-width: none;
+}
+
+.tabs-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-item {
@@ -149,7 +138,7 @@ el.focus();
   font-family: inherit;
   font-size: 0.9375rem;
   line-height: 1.5;
-  color: #495057;
+  color: var(--efi-color-text, var(--efi-host-color-text, #495057));
   background-color: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -160,21 +149,21 @@ el.focus();
 }
 
 .tab-button:hover {
-  color: #0066cc;
-  background-color: #e9ecef;
+  color: var(--efi-color-primary, var(--efi-host-color-primary, #0066cc));
+  background-color: var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #e9ecef));
 }
 
 .tab-button.active {
-  color: #0066cc;
+  color: var(--efi-color-primary, var(--efi-host-color-primary, #0066cc));
   font-weight: 600;
-  border-bottom-color: #0066cc;
-  background-color: #fff;
+  border-bottom-color: var(--efi-color-primary, var(--efi-host-color-primary, #0066cc));
+  background-color: var(--efi-color-surface, var(--efi-host-color-surface, #fff));
 }
 
 .tab-content {
   padding: 1.5rem;
-  background-color: #fff;
-  border: 1px solid #dee2e6;
+  background-color: var(--efi-color-surface, var(--efi-host-color-surface, #fff));
+  border: 1px solid var(--efi-color-border, var(--efi-host-color-border, #dee2e6));
   border-top: none;
 }
 

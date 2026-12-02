@@ -1,23 +1,29 @@
 <template>
   <div class="rich-text-input-wrapper">
-    <div class="rich-text-notice">
-      <strong>{{ i18n.t('richText.fallbackInfo') }}</strong> {{ i18n.t('richText.fallbackText') }}
-    </div>
+    <!-- An editor engine (registerEditorEngine) mounts here; without one the textarea below is the whole input. -->
+    <div v-show="engineActive" ref="host" class="rich-text-engine"></div>
     <textarea
+      v-show="!engineActive"
       :value="modelValue"
       class="rich-text-textarea"
+      :class="sc('efi-control')"
       rows="8"
       :placeholder="placeholder || i18n.t('richText.placeholder')"
       :disabled="disabled"
       :readonly="readonly"
+      :aria-describedby="ariaDescribedby"
       @input="handleInput"
     ></textarea>
+    <!-- Only once mounted (the engine is looked up on mount) and only when none is registered. -->
+    <small v-if="mounted && !engineActive" :class="sc('efi-help')">{{ i18n.t('richText.noEngine') }}</small>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from 'vue';
+import { useShellClasses } from '../../../composables/useShellClasses';
 import { useUiI18n } from '../../../composables/useUiI18n';
+import { useTextEngine } from '../../../composables/useTextEngine';
 
 export default defineComponent({
   props: {
@@ -25,7 +31,6 @@ export default defineComponent({
       type: String,
       default: ''
     },
-    // Inherit base props
     label: { type: String, default: '' },
     name: { type: String, default: '' },
     id: { type: String, default: '' },
@@ -34,13 +39,29 @@ export default defineComponent({
     required: { type: Boolean, default: false },
     placeholder: { type: String, default: '' },
     helpText: { type: String, default: '' },
-    errorMessage: { type: String, default: '' }
+    errorMessage: { type: String, default: '' },
+    ariaDescribedby: { type: String, default: undefined },
+    // Name of a registered editor engine (registerEditorEngine); '' = the 'default' engine, if any.
+    engine: { type: String, default: '' },
+    engineOptions: { type: Object, default: () => ({}) }
   },
 
   emits: ['update:modelValue', 'change'],
 
-  setup() {
-    return { i18n: useUiI18n() };
+  setup(props, { emit }) {
+    const { host, engineActive } = useTextEngine('rich-text', props, emit);
+
+    const { sc } = useShellClasses();
+
+    return { i18n: useUiI18n(), sc, host, engineActive };
+  },
+
+  data() {
+    return { mounted: false };
+  },
+
+  mounted() {
+    this.mounted = true;
   },
 
   methods: {
@@ -59,39 +80,13 @@ export default defineComponent({
   width: 100%;
 }
 
-/* Minimal info notice */
-.rich-text-notice {
-  padding: 0.75rem;
-  margin-bottom: 0.5rem;
-  background-color: #f8f9fa;
-  border-left: 3px solid #0066cc;
-  border-radius: 4px;
-  font-size: 0.875rem;
-  color: #495057;
-}
-
-/* Minimal textarea */
+/* The look is the shell's text control (`efi-control`); this is only the textarea's own sizing. */
 .rich-text-textarea {
-  width: 100%;
-  padding: 0.5rem;
-  font-family: inherit;
-  font-size: inherit;
-  line-height: 1.5;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background-color: #fff;
   min-height: 150px;
   resize: vertical;
-  transition: border-color 0.15s ease-in-out;
-}
-
-.rich-text-textarea:focus {
-  outline: none;
-  border-color: #0066cc;
 }
 
 .rich-text-textarea:disabled {
-  background-color: #f5f5f5;
   cursor: not-allowed;
 }
 </style>

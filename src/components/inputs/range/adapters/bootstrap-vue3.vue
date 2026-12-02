@@ -1,6 +1,5 @@
-<!-- Bootstrap Vue 3 adapter for Range Input -->
 <template>
-  <BFormInput
+  <b-form-input
     :id="id"
     type="range"
     :model-value="modelValue"
@@ -16,47 +15,41 @@
   />
 </template>
 
-<script setup lang="ts">
-// TS module-resolution gap between bootstrap-vue-next's package metadata and this project's
-// tsconfig (the export genuinely exists and works at runtime/bundling — verified in
-// node_modules/bootstrap-vue-next/dist/components/index.d.ts). Only tsc's type-check is affected.
-// @ts-expect-error — see comment above; BFormInput is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent } from 'vue';
+// bootstrap-vue-next's package metadata does not resolve under this tsconfig (the export exists at runtime).
+// @ts-expect-error — TS resolution gap only; BFormInput exists at runtime.
 import { BFormInput } from 'bootstrap-vue-next';
 
-interface Props {
-  id?: string
-  modelValue?: number
-  label?: string
-  disabled?: boolean
-  required?: boolean
-  name?: string
-  min?: number
-  max?: number
-  step?: number
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'BootstrapVue3RangeInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: 0,
-  label: '',
-  min: 0,
-  max: 100,
-  step: 1
+  components: { BFormInput },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: Number, default: 0 },
+    label: { type: String, default: '' },
+    disabled: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    min: { type: Number, default: 0 },
+    max: { type: Number, default: 100 },
+    step: { type: Number, default: 1 },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    handleInput(value: number): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: number): void {
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: number]
-  'input': [value: number]
-  'change': [value: number]
-}>();
-
-const handleInput = (value: number): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: number): void => {
-  emit('change', value);
-};
 </script>

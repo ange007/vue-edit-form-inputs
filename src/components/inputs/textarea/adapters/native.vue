@@ -1,80 +1,69 @@
-<!-- Native HTML adapter for Textarea Input with multiLang support -->
 <template>
   <div v-if="multiLang">
-    <!-- Language selector at top -->
     <language-selector
       v-if="languageSelectorPosition === 'top' && currentLang"
       :model-value="currentLang"
       :options="languageOptions"
-      class="mb-2"
-      @input="currentLang = $event"
+      :class="sc('efi-mb-2')"
+      @update:model-value="currentLang = $event"
     />
 
-    <!-- Textarea with div wrapper for append/prepend -->
     <div
       v-if="languageSelectorPosition === 'append' || languageSelectorPosition === 'prepend'"
-      class="input-group-native"
+      :class="sc('efi-input-group', 'efi-input-group--joined', 'efi-input-group--start')"
     >
-      <!-- Prepend selector -->
       <language-selector
         v-if="languageSelectorPosition === 'prepend' && currentLang"
         :model-value="currentLang"
         :options="languageOptions"
-        @input="currentLang = $event"
+        @update:model-value="currentLang = $event"
       />
 
-      <!-- Textarea field -->
       <textarea
         :id="id"
-        :value="translatedValue"
+        :value="translatedText"
         :placeholder="placeholder"
         :disabled="disabled"
         :readonly="readonly"
         :required="required"
         :rows="rows"
         :maxlength="maxLength"
-        class="form-control-native"
-        :class="{ 'is-invalid': errorMessage }"
-        @input="val => handleMultiLangInput(val.target.value)"
-        @change="val => handleMultiLangChange(val.target.value)"
+        :class="[sc('efi-control'), { 'is-invalid': errorMessage }]"
+        @input="onMultiLangInput"
+        @change="onMultiLangChange"
       ></textarea>
 
-      <!-- Append selector -->
       <language-selector
         v-if="languageSelectorPosition === 'append' && currentLang"
         :model-value="currentLang"
         :options="languageOptions"
-        @input="currentLang = $event"
+        @update:model-value="currentLang = $event"
       />
     </div>
 
-    <!-- Textarea without wrapper for top/bottom -->
     <textarea
       v-else
       :id="id"
-      :value="translatedValue"
+      :value="translatedText"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
       :required="required"
       :rows="rows"
       :maxlength="maxLength"
-      class="form-control-native"
-      :class="{ 'is-invalid': errorMessage }"
-      @input="val => handleMultiLangInput(val.target.value)"
-      @change="val => handleMultiLangChange(val.target.value)"
+      :class="[sc('efi-control'), { 'is-invalid': errorMessage }]"
+      @input="onMultiLangInput"
+      @change="onMultiLangChange"
     ></textarea>
 
-    <!-- Language selector at bottom -->
     <language-selector
       v-if="languageSelectorPosition === 'bottom' && currentLang"
       v-model="currentLang"
       :options="languageOptions"
-      class="mt-2"
+      :class="sc('efi-mt-2')"
     />
   </div>
 
-  <!-- Single language -->
   <textarea
     v-else
     :id="id"
@@ -85,10 +74,9 @@
     :required="required"
     :rows="rows"
     :maxlength="maxLength"
-    class="form-control-native"
-    :class="{ 'is-invalid': errorMessage }"
-    @input="val => handleInput(val.target.value)"
-    @change="val => handleChange(val.target.value)"
+    :class="[sc('efi-control'), { 'is-invalid': errorMessage }]"
+    @input="onInput"
+    @change="onChange"
   ></textarea>
 </template>
 
@@ -96,6 +84,10 @@
 import { defineComponent, type PropType } from 'vue';
 import LanguageSelector from '../../../common/LanguageSelector.vue';
 import { useMultiLang } from '../../../../composables/useMultiLang';
+import { useShellClasses } from '../../../../composables/useShellClasses';
+import { toTextValue } from '../../../../composables/baseInput';
+
+const targetValue = (event: Event): string => (event.target as HTMLTextAreaElement).value;
 
 type LanguageOption = {
   value: string;
@@ -140,7 +132,8 @@ export default defineComponent({
 
   emits: ['update:modelValue', 'change', 'update:currentLanguage'],
 
-  setup(props, { emit }) {
+  setup(props) {
+    const { sc } = useShellClasses();
     const multiLangComposable = props.multiLang
       ? useMultiLang({
           modelValue: () => props.modelValue,
@@ -151,36 +144,20 @@ export default defineComponent({
         })
       : null;
 
-    const handleMultiLangInput = (value: string) => {
-      if (!multiLangComposable) {
-return;
-}
-
-      const multiLangValue = multiLangComposable.handleMultiLangInput(value);
-
-      emit('update:modelValue', multiLangValue);
-    };
-
-    const handleMultiLangChange = (value: string) => {
-      if (!multiLangComposable) {
-return;
-}
-
-      const multiLangValue = multiLangComposable.handleMultiLangInput(value);
-
-      emit('change', multiLangValue);
-    };
-
     return {
+      sc,
       currentLang: multiLangComposable?.currentLang,
       translatedValue: multiLangComposable?.translatedValue,
       languageOptions: multiLangComposable?.languageOptions,
-      handleMultiLangInput,
-      handleMultiLangChange
+      toMultiLangValue: multiLangComposable?.handleMultiLangInput
     };
   },
 
   computed: {
+    translatedText(): string {
+      return toTextValue(this.translatedValue);
+    },
+
     safeValue() {
       if (this.modelValue === null || this.modelValue === undefined) {
         return '';
@@ -195,6 +172,34 @@ return;
   },
 
   methods: {
+    handleMultiLangInput(value: string) {
+      if (this.toMultiLangValue) {
+        this.$emit('update:modelValue', this.toMultiLangValue(value));
+      }
+    },
+
+    handleMultiLangChange(value: string) {
+      if (this.toMultiLangValue) {
+        this.$emit('change', this.toMultiLangValue(value));
+      }
+    },
+
+    onMultiLangInput(event: Event) {
+      this.handleMultiLangInput(targetValue(event));
+    },
+
+    onMultiLangChange(event: Event) {
+      this.handleMultiLangChange(targetValue(event));
+    },
+
+    onInput(event: Event) {
+      this.handleInput(targetValue(event));
+    },
+
+    onChange(event: Event) {
+      this.handleChange(targetValue(event));
+    },
+
     handleInput(value: string) {
       this.$emit('update:modelValue', value);
     },
@@ -205,5 +210,3 @@ return;
   }
 });
 </script>
-
-<style src="../../../../styles/native-textarea.scss" lang="scss" scoped></style>

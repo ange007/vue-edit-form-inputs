@@ -6,8 +6,8 @@
         :class="{ 'cursor-pointer': collapsible }"
         @click="collapsible ? $emit('toggle') : null"
       >
-        <span>{{ title }}</span>
-        <span v-if="collapsible">
+        <span class="efi-section-bs__title">{{ title }}</span>
+        <span v-if="collapsible" aria-hidden="true">
           {{ collapsed ? '▼' : '▲' }}
         </span>
       </div>
@@ -40,3 +40,9 @@ export default {
   }
 };
 </script>
+
+<style scoped>
+.efi-section-bs__title {
+  font-weight: 600;
+}
+</style>

@@ -1,6 +1,5 @@
-<!-- Vuetify 3 adapter for Switch Input -->
 <template>
-  <VSwitch
+  <v-switch
     :id="id"
     :model-value="modelValue"
     :label="label"
@@ -8,44 +7,45 @@
     :readonly="readonly"
     :required="required"
     :name="name"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    color="primary"
+    inset
+    density="compact"
+    hide-details="auto"
     @update:model-value="handleInput"
   />
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VSwitch (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VSwitch is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VSwitch exists at runtime.
 import { VSwitch } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: boolean
-  label?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3SwitchInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: false
+  components: { VSwitch },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: Boolean, default: false },
+    label: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    handleInput(value: boolean): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: boolean]
-  'input': [value: boolean]
-  'change': [value: boolean]
-}>();
-
-const handleInput = (value: boolean): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

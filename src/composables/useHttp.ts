@@ -1,10 +1,7 @@
 import { ref, inject, type Ref } from 'vue';
+import type { HttpPostFn } from '../utils/upload';
+import { EFI_INSTALL_OPTIONS_KEY, EFI_INSTALL_HTTP_GET_KEY } from './injectionKeys';
 
-/**
- * Simple HTTP client composable for AJAX requests.
- * Uses injected httpGet (from installVue2 options) when available,
- * falling back to native fetch with same-origin credentials.
- */
 export function useHttp(): {
   loading: Ref<boolean>;
   error: Ref<Error | null>;
@@ -14,14 +11,14 @@ export function useHttp(): {
   const loading = ref(false);
   const error = ref<Error | null>(null);
 
-  // Use injected HTTP client (includes auth tokens, interceptors) if available
   const injectedGet = inject<((url: string, params: Record<string, any>) => Promise<any>) | null>(
-    'vueEditFormInputsHttpGet', null
+    EFI_INSTALL_HTTP_GET_KEY,
+    null
   );
 
-  /**
-   * Perform GET request
-   */
+  // The host's POST client (install option httpPost): auth tokens, interceptors.
+  const installOptions = inject<{ httpPost?: HttpPostFn | null } | null>(EFI_INSTALL_OPTIONS_KEY, null);
+
   async function get<T = unknown>(url: string, params?: Record<string, unknown>): Promise<T> {
     loading.value = true;
     error.value = null;
@@ -33,16 +30,13 @@ export function useHttp(): {
         return data as T;
       }
 
-      // Fallback: native fetch
-      const queryString = params
-        ? '?' + new URLSearchParams(params as Record<string, string>).toString()
-        : '';
+      const queryString = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
 
       const response = await fetch(url + queryString, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          Accept: 'application/json',
           'X-Requested-With': 'XMLHttpRequest'
         },
         credentials: 'same-origin'
@@ -63,19 +57,24 @@ export function useHttp(): {
     }
   }
 
-  /**
-   * Perform POST request
-   */
   async function post<T = unknown>(url: string, data?: unknown): Promise<T> {
     loading.value = true;
     error.value = null;
 
     try {
+      if (typeof installOptions?.httpPost === 'function') {
+        const result = await installOptions.httpPost(url, data, {
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' }
+        });
+
+        return result as T;
+      }
+
       const response = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          Accept: 'application/json',
           'X-Requested-With': 'XMLHttpRequest'
         },
         credentials: 'same-origin',
@@ -105,9 +104,6 @@ export function useHttp(): {
   };
 }
 
-/**
- * Debounce function for search
- */
 export function debounce<T extends (...args: unknown[]) => void>(
   fn: T,
   delay: number

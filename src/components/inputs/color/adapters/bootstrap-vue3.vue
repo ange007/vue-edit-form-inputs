@@ -1,6 +1,5 @@
-<!-- Bootstrap Vue 3 adapter for Color Input -->
 <template>
-  <BFormInput
+  <b-form-input
     :id="id"
     type="color"
     :model-value="modelValue"
@@ -13,39 +12,37 @@
   />
 </template>
 
-<script setup lang="ts">
-// TS module-resolution gap between bootstrap-vue-next's package metadata and this project's
-// tsconfig (the export genuinely exists and works at runtime/bundling — verified in
-// node_modules/bootstrap-vue-next/dist/components/index.d.ts). Only tsc's type-check is affected.
-// @ts-expect-error — see comment above; BFormInput is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent } from 'vue';
+// bootstrap-vue-next's package metadata does not resolve under this tsconfig (the export exists at runtime).
+// @ts-expect-error — TS resolution gap only; BFormInput exists at runtime.
 import { BFormInput } from 'bootstrap-vue-next';
 
-interface Props {
-  id?: string
-  modelValue?: string
-  disabled?: boolean
-  required?: boolean
-  name?: string
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'BootstrapVue3ColorInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: '#000000'
+  components: { BFormInput },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: String, default: '#000000' },
+    disabled: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    handleInput(value: string): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: string): void {
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string]
-  'input': [value: string]
-  'change': [value: string]
-}>();
-
-const handleInput = (value: string): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: string): void => {
-  emit('change', value);
-};
 </script>

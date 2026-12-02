@@ -1,19 +1,22 @@
 <template>
   <fieldset class="multilang-section">
     <legend v-if="inputLabel" class="multilang-section__legend">{{ inputLabel }}</legend>
-    <!-- Language selector -->
+    <p v-if="inputDescription" :class="['multilang-section__description', 'efi-help']">{{ inputDescription }}</p>
     <div class="multilang-selector">
       <component
         :is="languageSelectorAdapter"
         :languages="languages"
         :current-language="currentLanguage"
         :language-labels="languageLabels"
+        :tabs="languageTabs"
+        :panel-id="panelId"
+        :list-label="tabListLabel"
         @change="onLanguageChange"
       />
     </div>
 
-    <!-- Inputs for current language -->
-    <div class="multilang-content">
+    <div :id="panelId" class="multilang-content" role="tabpanel" :aria-labelledby="tabId(currentLanguage)">
+      <p v-if="currentLanguage" class="efi-lang-caption">{{ captionText }}</p>
       <edit-form-inputs
         v-if="hasNestedInputs"
         :model-value="getLanguageData(currentLanguage)"
@@ -22,35 +25,44 @@
         :all-form-data="allFormData"
         :deep-level="deepLevel + 1"
         :request-params="requestParams"
-        :validation-observer="validationObserver"
         :ui-adapter="uiAdapter"
-        @update:modelValue="(data) => onLanguageDataUpdate(currentLanguage, data)"
-        @update:value="(data) => onLanguageDataUpdate(currentLanguage, data)"
-        @update:data="(data) => onLanguageDataUpdate(currentLanguage, data)"
+        @update:modelValue="data => onLanguageDataUpdate(currentLanguage, data)"
+        @update:value="data => onLanguageDataUpdate(currentLanguage, data)"
+        @update:data="data => onLanguageDataUpdate(currentLanguage, data)"
       />
     </div>
   </fieldset>
 </template>
 
 <script>
-import { defineAsyncComponent } from 'vue';
+import { NestedEditFormInputs } from '../../../utils/nestedForm';
 import { createLoggerFromOptions } from '../../../utils/Logger';
-import { getEFITexts } from '../../../utils/localeTexts';
-import { loadStructureAdapter } from '../../../utils/structureAdapterFile';
-import _ from 'lodash';
+import { resolveAdapterComponent } from '../../../adapters/components';
+import NativeAdapter from './adapters/native.vue';
+import { isEqual, merge } from '../../../utils/object';
+import { useUiI18n } from '../../../composables/useUiI18n';
+import { EFI_LANG_MODE_KEY } from '../../../composables/injectionKeys';
+import { instanceId } from '../../../utils/uniqueId';
+import { resolveLocalizedText } from '../../../utils/localizedText';
+import { isFilledValue } from '../../../utils/form/inputValue';
 
 const POSSIBLE_LANGS = ['en', 'uk', 'de', 'fr', 'es', 'it', 'pl'];
+
+/** The language code of an entry of the language list: a string, or an object { value, text }. */
+const codeOf = lang => String(typeof lang === 'string' ? lang : (lang?.value ?? lang?.code ?? ''));
 
 /**
  * Extract language-keyed data from various input formats:
  * 1. Wrapped:       { mls_key: { en: { field: 'v' } } }   → { en: { field: 'v' } }
  * 2. Lang-keys:     { en: { field: 'v' }, uk: {...} }      → same (already internal)
  * 3. Flat multilang:{ field: { en: 'v', uk: 'v' } }       → { en: { field: 'v' }, uk: {...} }
+ *    Only for a section that is flat: a keyless one (it emits flat), or one with the option `flat: true`.
+ *    A keyed section reads its own key only - its siblings' fields are not its data.
  */
-function extractLangData(data, key) {
+function extractLangData(data, key, flat = !key) {
   if (!data || typeof data !== 'object') {
-return {};
-}
+    return {};
+  }
 
   // 1. Wrapped under own key
   if (key && data[key] && typeof data[key] === 'object') {
@@ -60,8 +72,8 @@ return {};
   const dataKeys = Object.keys(data);
 
   if (dataKeys.length === 0) {
-return {};
-}
+    return {};
+  }
 
   // 2. Already in lang-keyed internal format
   if (dataKeys.some(k => POSSIBLE_LANGS.includes(k))) {
@@ -72,19 +84,18 @@ return {};
   const isFlatMultiLang = dataKeys.every(k => {
     const v = data[k];
 
-    return v && typeof v === 'object' && !Array.isArray(v) &&
-      Object.keys(v).some(lk => POSSIBLE_LANGS.includes(lk));
+    return v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some(lk => POSSIBLE_LANGS.includes(lk));
   });
 
-  if (isFlatMultiLang) {
+  if (flat && isFlatMultiLang) {
     const converted = {};
 
     for (const [field, langData] of Object.entries(data)) {
       if (langData && typeof langData === 'object') {
         for (const [lang, value] of Object.entries(langData)) {
           if (!converted[lang]) {
-converted[lang] = {};
-}
+            converted[lang] = {};
+          }
 
           converted[lang][field] = value;
         }
@@ -97,6 +108,15 @@ converted[lang] = {};
   return {};
 }
 
+/** A section is flat when it has no key (it emits flat data) or says so with the option `flat: true`. */
+function isFlatSection(input, key) {
+  if (!key) {
+    return true;
+  }
+
+  return !!(input && typeof input.getOption === 'function' && input.getOption('flat', false) === true);
+}
+
 export default {
   name: 'MultiLangSection',
 
@@ -105,7 +125,13 @@ export default {
     // `defineAsyncComponent` is not optional in Vue 3 — a component registered as a
     // bare function is a FUNCTIONAL component there, and the promise it returns is
     // rendered as the text "[object Promise]".
-    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
+    EditFormInputs: NestedEditFormInputs
+  },
+
+  // The forms below this section: its tabs choose the language and the data they hold is per language already, so a
+  // `multi_lang` flag on a field there is ignored (no switch, no mark) - see `langMode` in EditFormInputs.vue.
+  provide() {
+    return { [EFI_LANG_MODE_KEY]: 'section' };
   },
 
   props: {
@@ -141,10 +167,6 @@ export default {
       type: Object,
       default: () => ({})
     },
-    validationObserver: {
-      type: Object,
-      default: null
-    },
     uiAdapter: {
       type: [String, Object],
       default: null
@@ -153,10 +175,15 @@ export default {
 
   emits: ['update:modelValue', 'update:value', 'update:data', 'input', 'language-changed'],
 
+  setup() {
+    // UI texts (the form's locale) and the ids that tie each tab to the panel it controls.
+    return { i18n: useUiI18n(), idBase: instanceId('efi-mls') };
+  },
+
   data() {
     const rawData = this.modelValue || this.value || {};
     const key = this.input && this.input.getKey ? this.input.getKey() : null;
-    const initialData = extractLangData(rawData, key);
+    const initialData = extractLangData(rawData, key, isFlatSection(this.input, key));
 
     return {
       logger: createLoggerFromOptions({ logging: this.options.logging }),
@@ -168,16 +195,16 @@ export default {
   computed: {
     resolvedAdapter() {
       if (!this.uiAdapter) {
-return 'native';
-}
+        return 'native';
+      }
 
       if (typeof this.uiAdapter === 'string') {
-return this.uiAdapter;
-}
+        return this.uiAdapter;
+      }
 
       if (typeof this.uiAdapter === 'object' && this.uiAdapter.name) {
-return this.uiAdapter.name;
-}
+        return this.uiAdapter.name;
+      }
 
       return 'native';
     },
@@ -196,12 +223,56 @@ return this.uiAdapter.name;
       };
     },
 
+    // The schema's own label / description: a plain string, or a per-language map ({ en, uk, de }) read by
+    // the UI locale first, then the section's language.
+    schemaTexts() {
+      return this.input && typeof this.input.toObject === 'function' ? this.input.toObject() || {} : {};
+    },
+
     inputLabel() {
+      const raw = this.schemaTexts.label;
+
+      if (raw && typeof raw === 'object') {
+        return resolveLocalizedText(raw, this.i18n.locale.value, this.currentLanguage);
+      }
+
       if (this.input && this.input.getLabel && typeof this.input.getLabel === 'function') {
         return this.input.getLabel();
       }
 
       return this.input.label || '';
+    },
+
+    inputDescription() {
+      const raw = this.getInputOption('description') ?? this.schemaTexts.description;
+
+      return raw ? resolveLocalizedText(raw, this.i18n.locale.value, this.currentLanguage) : '';
+    },
+
+    panelId() {
+      return this.idBase + '-panel';
+    },
+
+    // One entry per language for the tabs (see ./tabs.ts): code, label, whether it holds a value, id, accessible name.
+    languageTabs() {
+      return this.languages.map(lang => {
+        const label = this.languageLabels[lang] || lang.toUpperCase();
+        const filled = isFilledValue(this.currentData ? this.currentData[lang] : undefined);
+        const state = this.i18n.t(filled ? 'efi.langFilled' : 'efi.langEmpty');
+
+        return { lang, label, filled, id: this.tabId(lang), ariaLabel: label + ' - ' + state };
+      });
+    },
+
+    tabListLabel() {
+      return this.inputLabel ? this.i18n.t('efi.languageOf', [this.inputLabel]) : this.i18n.t('efi.contentLanguage');
+    },
+
+    // "Editing: Українська": the language every field of the panel below edits.
+    captionText() {
+      return this.i18n.t('efi.editingLanguage', [
+        this.languageLabels[this.currentLanguage] || String(this.currentLanguage).toUpperCase()
+      ]);
     },
 
     isDisabled() {
@@ -220,7 +291,12 @@ return this.uiAdapter.name;
       return false;
     },
 
+    // The language codes (the list may hold strings or { value, text } objects).
     languages() {
+      return this.rawLanguages.map(codeOf);
+    },
+
+    rawLanguages() {
       if (this.options && Array.isArray(this.options.langList) && this.options.langList.length > 0) {
         return this.options.langList;
       }
@@ -229,8 +305,8 @@ return this.uiAdapter.name;
         const fromGetOption = this.input.getOption('languages');
 
         if (fromGetOption) {
-return fromGetOption;
-}
+          return fromGetOption;
+        }
       }
 
       if (this.input && Array.isArray(this.input.languages)) {
@@ -264,8 +340,16 @@ return fromGetOption;
       };
 
       const customLabels = this.input.getOption ? this.input.getOption('languageLabels', {}) : {};
+      // the names the form's own language list gives ({ value, text })
+      const listLabels = {};
 
-      return { ...defaultLabels, ...customLabels };
+      this.rawLanguages.forEach(lang => {
+        if (lang && typeof lang === 'object' && lang.text) {
+          listLabels[codeOf(lang)] = lang.text;
+        }
+      });
+
+      return { ...defaultLabels, ...listLabels, ...customLabels };
     },
 
     nestedInputs() {
@@ -286,10 +370,7 @@ return fromGetOption;
     },
 
     languageSelectorAdapter() {
-      return loadStructureAdapter(
-        this.resolvedAdapter,
-        fileName => import(`./adapters/${fileName}.vue`)
-      );
+      return resolveAdapterComponent('structure/MultiLangSection', this.resolvedAdapter, NativeAdapter);
     }
   },
 
@@ -323,13 +404,12 @@ return fromGetOption;
   },
 
   mounted() {
-    // Initialize language
     if (!this.currentLanguage) {
       this.currentLanguage = this.defaultLanguage;
     }
 
     // Initialize data for all languages — reassign whole object so
-    // reactivity picks up new keys on both Vue 2.7 and Vue 3.
+    // reactivity picks up the new keys at once.
     const seeded = { ...this.currentData };
     let added = false;
 
@@ -355,12 +435,12 @@ return fromGetOption;
 
     getInitialValue(fallback = {}) {
       if (this.modelValue != null) {
-return this.modelValue;
-}
+        return this.modelValue;
+      }
 
       if (this.value != null) {
-return this.value;
-}
+        return this.value;
+      }
 
       return fallback;
     },
@@ -383,8 +463,8 @@ return this.value;
 
     flattenData(data, prefix, sourceData = null) {
       if (!data || typeof data !== 'object') {
-return {};
-}
+        return {};
+      }
 
       const checkData = sourceData || this.currentData || this.modelValue;
       const flattenedData = {};
@@ -407,8 +487,8 @@ return {};
       const data = sourceData || this.currentData || this.modelValue;
 
       if (!data || typeof data !== 'object') {
-return {};
-}
+        return {};
+      }
 
       const useClearKey = this.options.useClearKey === true;
       const unflattenedData = {};
@@ -416,8 +496,8 @@ return {};
       if (useClearKey) {
         Object.keys(data).forEach(key => {
           if (!key.includes('.')) {
-unflattenedData[key] = data[key];
-}
+            unflattenedData[key] = data[key];
+          }
         });
       } else {
         const prefixDot = `${prefix}.`;
@@ -438,30 +518,20 @@ unflattenedData[key] = data[key];
       this.$emit('update:requestParams', this.requestParams);
     },
 
-    t(section, key, fallback) {
-      const locale = this.options?.locale || 'en';
-      const texts = getEFITexts(locale);
-
-      return texts[section]?.[key] ?? fallback ?? key;
-    },
-
     log(level, message, ...args) {
       this.logger.log(level, this.$options.name || 'Structure', message, ...args);
     },
 
-    /**
-     * Extract own slice from parent data.
-     * Parent passes full form data; we only care about data under our key.
-     */
+    // The parent passes the full form data; only the slice under this section's key is read.
     _syncFromParent(newValue) {
       if (!newValue || typeof newValue !== 'object') {
-return;
-}
+        return;
+      }
 
       const key = this.input && this.input.getKey ? this.input.getKey() : null;
-      const extracted = extractLangData(newValue, key);
+      const extracted = extractLangData(newValue, key, isFlatSection(this.input, key));
 
-      if (Object.keys(extracted).length > 0 && !_.isEqual(extracted, this.currentData)) {
+      if (Object.keys(extracted).length > 0 && !isEqual(extracted, this.currentData)) {
         this.currentData = { ...extracted };
       }
     },
@@ -472,6 +542,10 @@ return;
       }
 
       return this.currentData[lang] || {};
+    },
+
+    tabId(lang) {
+      return this.idBase + '-tab-' + lang;
     },
 
     onLanguageChange(lang) {
@@ -488,7 +562,7 @@ return;
     onLanguageDataUpdate(lang, data) {
       // Deep merge to preserve other languages' data
       const existingLangData = this.currentData[lang] || {};
-      const mergedLangData = _.merge({}, existingLangData, data);
+      const mergedLangData = merge({}, existingLangData, data);
 
       this.currentData = {
         ...this.currentData,
@@ -502,19 +576,19 @@ return;
       const updatedData = { ...this.currentData };
       const key = this.input && this.input.getKey ? this.input.getKey() : null;
 
-      if (key) {
+      if (!isFlatSection(this.input, key)) {
         // Emit wrapped: { mls_key: { en: { field: '...' }, uk: { ... } } }
         this.emitStructureUpdate({ [key]: updatedData });
       } else {
-        // No key — convert { en: { field: 'v' } } → { field: { en: 'v', uk: 'v' } }
+        // Flat section (no key, or `flat: true`) — convert { en: { field: 'v' } } → { field: { en: 'v', uk: 'v' } }
         const flatData = {};
 
         for (const [lang, langData] of Object.entries(updatedData)) {
           if (langData && typeof langData === 'object') {
             for (const [field, value] of Object.entries(langData)) {
               if (!flatData[field]) {
-flatData[field] = {};
-}
+                flatData[field] = {};
+              }
 
               flatData[field][lang] = value;
             }
@@ -533,9 +607,9 @@ flatData[field] = {};
   width: 100%;
   margin: 1rem 0;
   padding: 1rem 1.25rem 1.25rem;
-  border: 1px solid #dee2e6;
-  border-radius: 0.5rem;
-  background: #fafafa;
+  border: 1px solid var(--efi-color-border, var(--efi-host-color-border, #dee2e6));
+  border-radius: var(--efi-radius, 0.5rem);
+  background: var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #fafafa));
 }
 
 .multilang-section__legend {
@@ -544,7 +618,7 @@ flatData[field] = {};
   margin-bottom: 0;
   font-size: 0.95rem;
   font-weight: 600;
-  color: #495057;
+  color: var(--efi-color-text, var(--efi-host-color-text, #495057));
 }
 
 .multilang-selector {

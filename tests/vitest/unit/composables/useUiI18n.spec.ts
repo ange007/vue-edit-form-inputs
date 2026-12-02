@@ -16,10 +16,7 @@ import { useUiI18n, EFI_I18N_INJECTION_KEY } from '../../../../src/composables/u
 import { useFormI18n } from '../../../../src/composables/useFormI18n';
 import { pluginRegistry } from '../../../../src/core/PluginRegistry';
 
-// Component-mount tests use @vue/test-utils v2 (Vue 3 API) which is incompatible with
-// the Vue 2 harness (test-utils v1). These render tests run in the Vue 3 suite only;
-// the pure-logic pluginRegistry tests below still run under both. See vitest.config.vue2.ts.
-describe.skipIf(process.env.VUE_ENV === 'vue2')('useUiI18n', () => {
+describe('useUiI18n', () => {
   describe('standalone fallback (no provider)', () => {
     it('returns t() that resolves built-in en defaults', () => {
       const Child = defineComponent({

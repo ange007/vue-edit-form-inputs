@@ -1,12 +1,12 @@
 <template>
   <div class="list-wrapper" :class="{ 'list-wrapper--compact': isCompact }">
-    <!-- List header -->
     <list-header
       v-if="hasLabel || showControls"
       :label="listLabel"
       :count="itemCount"
       :show-count="showItemCount"
       :items-label="t('list', 'items')"
+      :count-text="countText"
     >
       <template #controls>
         <div v-if="showControls" class="list-controls">
@@ -17,13 +17,10 @@
             :disabled="isDisabled"
             @click="addItem"
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-            >
-              <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z" />
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path
+                d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"
+              />
             </svg>
             {{ addButtonText }}
           </component>
@@ -51,154 +48,126 @@
       </template>
     </list-header>
 
-    <!-- Empty state -->
     <div v-if="itemCount === 0" class="list-body list-body--empty">
       <list-empty-state :text="emptyText">
         <template #action>
-          <component
-            :is="buttonComponent"
-            v-if="allowAdd"
-            variant="primary"
-            :disabled="isDisabled"
-            @click="addItem"
-          >
+          <component :is="buttonComponent" v-if="allowAdd" variant="primary" :disabled="isDisabled" @click="addItem">
             {{ addButtonText }}
           </component>
         </template>
       </list-empty-state>
     </div>
 
-    <!-- Phase 10G: bulk-actions toolbar -->
     <div v-if="bulkSelectEnabled && selectedCount > 0" class="list-bulk-toolbar list-body">
-      <span class="list-bulk-info">{{ selectedCount }} selected</span>
+      <bdi class="list-bulk-info">{{ selectedCount }} {{ t('list', 'selected') }}</bdi>
       <button
         v-if="bulkActionsList.includes('duplicate') && allowDuplicate"
         type="button"
-        class="btn btn-sm btn-outline-info"
+        :class="sc('efi-btn efi-btn--sm efi-btn--outline-info')"
         :disabled="isDisabled"
         @click="bulkDuplicate"
       >
-        Duplicate selected
+        {{ t('list', 'duplicateSelected') }}
       </button>
       <button
         v-if="bulkActionsList.includes('delete') && allowRemove"
         type="button"
-        class="btn btn-sm btn-outline-danger"
+        :class="sc('efi-btn efi-btn--sm efi-btn--outline-danger')"
         :disabled="isDisabled"
         @click="bulkDelete"
       >
-        Delete selected
+        {{ t('list', 'deleteSelected') }}
       </button>
-      <button type="button" class="btn btn-sm btn-link" @click="clearSelection">Clear</button>
+      <button type="button" :class="sc('efi-btn efi-btn--sm efi-btn--link')" @click="clearSelection">
+        {{ t('list', 'clear') }}
+      </button>
     </div>
 
-    <!-- List items -->
-    <div v-else-if="itemCount > 0" class="list-items list-body" :class="{ 'sort-mode': sortMode, 'list-items--compact': isCompact }">
-              <!--
-            `v-for` and `:key` sit on the real `<list-item>`, not on a `<template v-for>` wrapper.
-
-            A keyed `<template>` cannot work on both Vue lines: Vue 2's compiler rejects it outright
-            (`<template> cannot be keyed. Place the key on real elements instead.`) and Vue 3's
-            rejects the key on the child instead (`<template v-for> key should be placed on the
-            <template> tag.`). Measured against both compilers, neither placement satisfies both — so
-            the wrapper has to go. This package's peer range is `vue ^2.6.0 || ^3.0.0`, and
-            vue-block-builder's test suite compiles this component with the Vue 2 compiler, which is
-            how the Vue-2-only form surfaced there as a hard failure in six spec files.
-        -->
-
-        <list-item
-          v-for="(item, index) in listItems"
-          v-if="isItemVisible(item)"
-          :key="getItemKey(item, index)"
-
-
-          :index="index"
-          :title="getItemTitle(item)"
-          :label="getFormattedItemLabel(index)"
-          :show-header="showItemHeaders"
-          :compact="isCompact"
-          :sort-mode="sortMode"
-          :allow-sort="allowSort"
-          :allow-reorder="allowReorder"
-          :allow-duplicate="allowDuplicate"
-          :allow-remove="allowRemove"
-          :is-first="index === 0"
-          :is-last="index === itemCount - 1"
-          :is-min-items="isAtMinItems"
-          :is-max-items="isAtMaxItems"
-          :disabled="isDisabled"
-          :dragging="dragIndex === index"
-          :bulk-select-enabled="bulkSelectEnabled"
-          :bulk-selected="selectedIndices.includes(index)"
-          @move-up="moveItem(index, index - 1)"
-          @move-down="moveItem(index, index + 1)"
-          @duplicate="duplicateItem(index)"
-          @remove="removeItem(index)"
-          @drag-start="startDrag(index)"
-          @bulk-toggle="toggleBulkSelect(index)"
-        >
-          <edit-form-inputs
-            v-if="hasItemInputs"
-            :model-value="getItemData(index)"
-            :schema="getItemInputs()"
-            :options="itemOptions"
-            :all-form-data="allFormData"
-            :deep-level="deepLevel + 1"
-            :request-params="requestParams"
-            :validation-observer="validationObserver"
-            :ui-adapter="uiAdapter"
-            @update:modelValue="(data) => onItemUpdate(index, data)"
-            @update:data="(data) => onItemUpdate(index, data)"
-          />
-        </list-item>
-
-    </div>
-
-    <!-- Add item button (bottom, hidden in compact mode) -->
-    <div v-if="!isCompact && allowAdd && itemCount > 0 && !isAtMaxItems" class="add-item-bottom">
-      <component
-        :is="buttonComponent"
-        variant="outline-primary"
+    <div
+      v-if="itemCount > 0"
+      class="list-items list-body"
+      :class="{ 'sort-mode': sortMode, 'list-items--compact': isCompact }"
+    >
+      <list-item
+        v-for="{ item, index } in visibleRows"
+        :key="getItemKey(item, index)"
+        :index="index"
+        :title="getItemTitle(item)"
+        :label="getFormattedItemLabel(index)"
+        :numbered="!itemLabelHasIndex"
+        :show-header="showItemHeaders"
+        :compact="isCompact"
+        :sort-mode="sortMode"
+        :allow-sort="allowSort"
+        :allow-reorder="allowReorder"
+        :allow-duplicate="allowDuplicate"
+        :allow-remove="allowRemove"
+        :is-first="index === 0"
+        :is-last="index === itemCount - 1"
+        :is-min-items="isAtMinItems"
+        :is-max-items="isAtMaxItems"
         :disabled="isDisabled"
-        @click="addItem"
+        :dragging="dragIndex === index"
+        :bulk-select-enabled="bulkSelectEnabled"
+        :bulk-selected="selectedIds.includes(rowIds[index])"
+        @move-up="moveItem(index, index - 1)"
+        @move-down="moveItem(index, index + 1)"
+        @duplicate="duplicateItem(index)"
+        @remove="removeItem(index)"
+        @drag-start="startDrag(index)"
+        @bulk-toggle="toggleBulkSelect(index)"
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="currentColor"
-          class="me-1"
-        >
-          <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z" />
+        <edit-form-inputs
+          v-if="hasItemInputs"
+          :model-value="getItemData(index)"
+          :schema="getItemInputs()"
+          :options="itemOptions"
+          :all-form-data="allFormData"
+          :deep-level="deepLevel + 1"
+          :request-params="requestParams"
+          :ui-adapter="uiAdapter"
+          @update:modelValue="data => onItemUpdate(index, data)"
+          @update:data="data => onItemUpdate(index, data)"
+        />
+      </list-item>
+    </div>
+
+    <div v-if="!isCompact && allowAdd && itemCount > 0 && !isAtMaxItems" class="add-item-bottom">
+      <component :is="buttonComponent" variant="outline-primary" :disabled="isDisabled" @click="addItem">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" :class="sc('efi-me-1')">
+          <path
+            d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"
+          />
         </svg>
         {{ addButtonText }}
       </component>
     </div>
 
-    <!-- List info -->
     <div v-if="showListInfo" class="list-info">
-      <small class="text-muted">
-        {{ itemCount }} / {{ maxItems || '∞' }} {{ t('list', 'items') }}
-        <span v-if="minItems > 0"> (min: {{ minItems }})</span>
+      <small :class="sc('efi-muted')">
+        <!-- one isolated message: in a right-to-left form the numbers and parentheses keep the order the messages give them -->
+        <bdi>{{ infoLine }}</bdi>
       </small>
     </div>
 
-    <!-- Validation errors -->
-    <div v-if="hasErrors" class="invalid-feedback">
+    <div v-if="hasErrors" :class="sc('efi-feedback')">
       {{ getErrorMessage() }}
     </div>
   </div>
 </template>
 
 <script>
+import { useShellClasses } from '../../../composables/useShellClasses';
 import { createLoggerFromOptions } from '../../../utils/Logger';
-import { getEFITexts } from '../../../utils/localeTexts';
+import { useBaseStructure } from '../../../composables/useBaseStructure';
 import { evaluateExpression, isExpression } from '../../../utils/expressionEval';
-import { loadStructureAdapter } from '../../../utils/structureAdapterFile';
-import { defineAsyncComponent } from 'vue';
+import { resolveAdapterComponent } from '../../../adapters/components';
+import NativeAdapter from './adapters/native.vue';
+import { NestedEditFormInputs } from '../../../utils/nestedForm';
 import ListHeader from './ListHeader.vue';
 import ListEmptyState from './ListEmptyState.vue';
 import ListItem from './ListItem.vue';
+import { createListActions, createRowIds, stripRowKeys, withoutRowKey } from '../../../utils/listActions';
 
 export default {
   name: 'List',
@@ -212,7 +181,7 @@ export default {
     // `defineAsyncComponent` in Vue 3 is not an option: a component registered
     // with a bare function is a FUNCTIONAL component, and the promise it
     // returns is rendered as the text "[object Promise]".
-    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
+    EditFormInputs: NestedEditFormInputs
   },
 
   props: {
@@ -248,10 +217,6 @@ export default {
       type: Object,
       default: () => ({})
     },
-    validationObserver: {
-      type: Object,
-      default: null
-    },
     uiAdapter: {
       type: [String, Object],
       default: null
@@ -260,80 +225,37 @@ export default {
 
   emits: ['update:modelValue', 'update:value', 'update:data', 'input', 'item-added', 'item-removed', 'item-moved'],
 
+  setup(props, { emit }) {
+    const { sc } = useShellClasses();
+
+    // No options object: List keeps the strict `options.useClearKey === true`
+    // reading, unlike Tabs (`clearKeyWhenFlattened: true`).
+    return { ...useBaseStructure(props, emit), sc };
+  },
+
   data() {
     const rawValue = this.modelValue || this.value || [];
     const listKey = this.input && this.input.getKey ? this.input.getKey() : null;
     // When structure components receive the full form data object, extract our key slice
-    const initialValue = (listKey && !Array.isArray(rawValue) && typeof rawValue === 'object' && rawValue !== null)
-      ? (rawValue[listKey] || [])
-      : rawValue;
-    const arrayValue = Array.isArray(initialValue) ? initialValue : [];
+    const initialValue =
+      listKey && !Array.isArray(rawValue) && typeof rawValue === 'object' && rawValue !== null
+        ? rawValue[listKey] || []
+        : rawValue;
+    const arrayValue = Array.isArray(initialValue) ? stripRowKeys(initialValue) : [];
 
     return {
       logger: createLoggerFromOptions({ logging: this.options.logging }),
       listItems: [...arrayValue],
+      // Row identities, parallel to listItems: they move with the rows and never enter the data.
+      rowIds: createRowIds(arrayValue.length),
       sortMode: false,
       dragIndex: null,
-      // Phase 10G: bulk-select state
-      selectedIndices: []
+      // Bulk-select state (row ids: indices shift on remove/move)
+      selectedIds: []
     };
   },
 
   computed: {
-    resolvedAdapter() {
-      if (!this.uiAdapter) {
-return 'native';
-}
-
-      if (typeof this.uiAdapter === 'string') {
-return this.uiAdapter;
-}
-
-      if (typeof this.uiAdapter === 'object' && this.uiAdapter.name) {
-return this.uiAdapter.name;
-}
-
-      return 'native';
-    },
-
-    isNativeMode() {
-      return this.uiAdapter === 'native' || !this.uiAdapter;
-    },
-
-    getInputOption() {
-      return (key, defaultValue) => {
-        if (this.input && this.input.getOption && typeof this.input.getOption === 'function') {
-          return this.input.getOption(key, defaultValue);
-        }
-
-        return this.options[key] !== undefined ? this.options[key] : defaultValue;
-      };
-    },
-
-    inputLabel() {
-      if (this.input && this.input.getLabel && typeof this.input.getLabel === 'function') {
-        return this.input.getLabel();
-      }
-
-      return this.input.label || '';
-    },
-
-    isDisabled() {
-      if (this.input && this.input.isDisabled && typeof this.input.isDisabled === 'function') {
-        return this.input.isDisabled();
-      }
-
-      return this.input.disabled || false;
-    },
-
-    hasErrors() {
-      if (this.input && this.input.hasErrors && typeof this.input.hasErrors === 'function') {
-        return this.input.hasErrors();
-      }
-
-      return false;
-    },
-
     listLabel() {
       return this.inputLabel;
     },
@@ -348,8 +270,8 @@ return this.uiAdapter.name;
 
     allowRemove() {
       if (!this.input.getOption) {
-return true;
-}
+        return true;
+      }
 
       // Support both PHP 'can-remove' and direct 'allowRemove' option names
       const canRemove = this.input.getOption('can-remove');
@@ -363,8 +285,8 @@ return true;
 
     allowSort() {
       if (!this.input.getOption) {
-return true;
-}
+        return true;
+      }
 
       // Support both PHP 'can-sort' and direct 'allowSort' option names
       const canSort = this.input.getOption('can-sort');
@@ -388,7 +310,6 @@ return true;
       return this.input.getOption ? this.input.getOption('compact', false) : false;
     },
 
-    // Phase 10G: bulk-actions configuration
     bulkActionsList() {
       const v = this.input.getOption ? this.input.getOption('bulkActions', []) : [];
 
@@ -397,11 +318,16 @@ return true;
     bulkSelectEnabled() {
       return this.bulkActionsList.length > 0;
     },
+    // Indices of the selected rows, from the ids (a removed row's id drops out).
+    selectedIndices() {
+      const ids = this.selectedIds;
+
+      return this.rowIds.map((id, i) => (ids.includes(id) ? i : -1)).filter(i => i >= 0);
+    },
     selectedCount() {
       return this.selectedIndices.length;
     },
 
-    // Phase 10G: per-row visibility expression
     itemConditionExpr() {
       return this.input.getOption ? this.input.getOption('itemCondition') : null;
     },
@@ -430,6 +356,53 @@ return true;
 
     maxItems() {
       return this.input.getOption ? this.input.getOption('maxItems') : null;
+    },
+
+    // the rows that pass `itemCondition`, each with its place in the whole list (the data operations use that place)
+    visibleRows() {
+      const rows = [];
+
+      this.listItems.forEach((item, index) => {
+        if (this.isItemVisible(item)) {
+          rows.push({ item, index });
+        }
+      });
+
+      return rows;
+    },
+
+    countText() {
+      return this.fmt(
+        'list',
+        'itemCount',
+        [this.itemCount],
+        `(${this.itemCount} ${this.t('list', 'items')})`,
+        this.itemCount
+      );
+    },
+
+    infoText() {
+      const max = this.maxItems || this.t('list', 'unlimited', '∞');
+
+      return this.fmt(
+        'list',
+        'info',
+        [this.itemCount, max],
+        `${this.itemCount} / ${max} ${this.t('list', 'items')}`,
+        this.maxItems || 2
+      );
+    },
+
+    infoLine() {
+      return this.minItems > 0 ? `${this.infoText} ${this.minItemsText}` : this.infoText;
+    },
+
+    minItemsText() {
+      return this.fmt('list', 'minItems', [this.minItems], `(min: ${this.minItems})`);
+    },
+
+    itemLabelHasIndex() {
+      return this.itemLabelTemplate.includes('{index}');
     },
 
     itemLabelTemplate() {
@@ -472,15 +445,13 @@ return true;
     itemOptions() {
       return {
         isFlatten: this.options.isFlatten,
-        ...this.options
+        ...this.options,
+        replaceOnSync: true
       };
     },
 
     buttonComponent() {
-      return loadStructureAdapter(
-        this.resolvedAdapter,
-        fileName => import(`./adapters/${fileName}.vue`)
-      );
+      return resolveAdapterComponent('structure/List', this.resolvedAdapter, NativeAdapter);
     }
   },
 
@@ -488,13 +459,16 @@ return true;
     modelValue: {
       handler(newValue) {
         const listKey = this.input && this.input.getKey ? this.input.getKey() : null;
-        const rawArray = (listKey && !Array.isArray(newValue) && newValue && typeof newValue === 'object')
-          ? (newValue[listKey] || [])
-          : newValue;
-        const newArray = Array.isArray(rawArray) ? rawArray : [];
+        const rawArray =
+          listKey && !Array.isArray(newValue) && newValue && typeof newValue === 'object'
+            ? newValue[listKey] || []
+            : newValue;
+        const newArray = Array.isArray(rawArray) ? stripRowKeys(rawArray) : [];
 
         if (JSON.stringify(newArray) !== JSON.stringify(this.listItems)) {
           this.listItems = [...newArray];
+          this.rowIds = createRowIds(newArray.length);
+          this.selectedIds = [];
         }
       },
       deep: true
@@ -503,13 +477,16 @@ return true;
     value: {
       handler(newValue) {
         const listKey = this.input && this.input.getKey ? this.input.getKey() : null;
-        const rawArray = (listKey && !Array.isArray(newValue) && newValue && typeof newValue === 'object')
-          ? (newValue[listKey] || [])
-          : newValue;
-        const newArray = Array.isArray(rawArray) ? rawArray : [];
+        const rawArray =
+          listKey && !Array.isArray(newValue) && newValue && typeof newValue === 'object'
+            ? newValue[listKey] || []
+            : newValue;
+        const newArray = Array.isArray(rawArray) ? stripRowKeys(rawArray) : [];
 
         if (JSON.stringify(newArray) !== JSON.stringify(this.listItems)) {
           this.listItems = [...newArray];
+          this.rowIds = createRowIds(newArray.length);
+          this.selectedIds = [];
         }
       },
       deep: true
@@ -530,20 +507,12 @@ return true;
   },
 
   methods: {
-    emitStructureUpdate(updatedData) {
-      this.$emit('update:modelValue', updatedData);
-      this.$emit('update:value', updatedData);
-      this.$emit('update:data', updatedData);
-      this.$emit('input', updatedData);
-    },
-
-    // Phase 10G: per-row visibility evaluation against item data
     isItemVisible(item) {
       const expr = this.itemConditionExpr;
 
       if (!isExpression(expr)) {
-return true;
-}
+        return true;
+      }
 
       // Expose item data + 'item' alias + parent form data
       const ctx = { ...(item || {}), item: item || {}, parent: this.allFormData || {} };
@@ -551,153 +520,60 @@ return true;
       return evaluateExpression(expr, ctx);
     },
 
-    // Phase 10G: bulk-select interactions
     toggleBulkSelect(index) {
-      const idx = this.selectedIndices.indexOf(index);
+      const id = this.rowIds[index];
+      const at = this.selectedIds.indexOf(id);
 
-      if (idx >= 0) {
-this.selectedIndices.splice(idx, 1);
-} else {
-this.selectedIndices.push(index);
-}
+      if (at >= 0) {
+        this.selectedIds.splice(at, 1);
+      } else {
+        this.selectedIds.push(id);
+      }
     },
     clearSelection() {
-      this.selectedIndices = [];
+      this.selectedIds = [];
     },
     bulkDelete() {
       if (this.isDisabled) {
-return;
-}
+        return;
+      }
 
       // Sort descending so removing by index doesn't shift later targets
       const sorted = [...this.selectedIndices].sort((a, b) => b - a);
 
       for (const idx of sorted) {
         if (this.listItems.length <= this.minItems) {
-break;
-}
+          break;
+        }
 
         this.listItems.splice(idx, 1);
+        this.rowIds.splice(idx, 1);
       }
 
-      this.selectedIndices = [];
+      this.selectedIds = [];
       this.emitUpdate();
     },
     bulkDuplicate() {
       if (this.isDisabled) {
-return;
-}
+        return;
+      }
 
       // Insert duplicates after each selected (process descending to keep positions stable)
       const sorted = [...this.selectedIndices].sort((a, b) => b - a);
 
       for (const idx of sorted) {
         if (this.maxItems !== null && this.listItems.length >= this.maxItems) {
-break;
-}
-
-        const copy = {
-          ...JSON.parse(JSON.stringify(this.listItems[idx] || {})),
-          _key: `item_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-        };
-
-        this.listItems.splice(idx + 1, 0, copy);
-      }
-
-      this.selectedIndices = [];
-      this.emitUpdate();
-    },
-
-    getInitialValue(fallback = {}) {
-      if (this.modelValue != null) {
-return this.modelValue;
-}
-
-      if (this.value != null) {
-return this.value;
-}
-
-      return fallback;
-    },
-
-    getInputsFromInput() {
-      if (this.input && this.input.getInputs && typeof this.input.getInputs === 'function') {
-        return this.input.getInputs();
-      }
-
-      return this.input.inputs || [];
-    },
-
-    getSchemaFromInput() {
-      if (this.input && this.input.toObject && typeof this.input.toObject === 'function') {
-        return this.input.toObject();
-      }
-
-      return this.input.schema || this.input;
-    },
-
-    flattenData(data, prefix, sourceData = null) {
-      if (!data || typeof data !== 'object') {
-return {};
-}
-
-      const checkData = sourceData || this.currentData || this.modelValue;
-      const flattenedData = {};
-      const useClearKey = this.options.useClearKey === true;
-
-      Object.keys(data).forEach(key => {
-        const finalKey = useClearKey ? key : `${prefix}.${key}`;
-
-        if (useClearKey && checkData && Object.prototype.hasOwnProperty.call(checkData, finalKey)) {
-          this.logger.warn(`Duplicate key "${finalKey}" — new value will overwrite previous.`);
+          break;
         }
 
-        flattenedData[finalKey] = data[key];
-      });
+        const copy = withoutRowKey(JSON.parse(JSON.stringify(this.listItems[idx] || {})));
 
-      return flattenedData;
-    },
-
-    unflattenData(prefix, sourceData = null) {
-      const data = sourceData || this.currentData || this.modelValue;
-
-      if (!data || typeof data !== 'object') {
-return {};
-}
-
-      const useClearKey = this.options.useClearKey === true;
-      const unflattenedData = {};
-
-      if (useClearKey) {
-        Object.keys(data).forEach(key => {
-          if (!key.includes('.')) {
-unflattenedData[key] = data[key];
-}
-        });
-      } else {
-        const prefixDot = `${prefix}.`;
-
-        Object.keys(data).forEach(key => {
-          if (key.startsWith(prefixDot)) {
-            unflattenedData[key.substring(prefixDot.length)] = data[key];
-          }
-        });
+        this.listItems.splice(idx + 1, 0, copy);
+        this.rowIds.splice(idx + 1, 0, ...createRowIds(1));
       }
 
-      return unflattenedData;
-    },
-
-    updateRequestParams(newParams) {
-      // eslint-disable-next-line vue/no-mutating-props
-      this.requestParams = { ...this.requestParams, ...newParams };
-      this.$emit('update:requestParams', this.requestParams);
-    },
-
-    t(section, key, fallback) {
-      const locale = this.options?.locale || 'en';
-      const texts = getEFITexts(locale);
-
-      return texts[section]?.[key] ?? fallback ?? key;
+      this.selectedIds = [];
+      this.emitUpdate();
     },
 
     log(level, message, ...args) {
@@ -711,15 +587,37 @@ unflattenedData[key] = data[key];
         return template.replace('{index}', index + 1);
       }
 
-      return `${this.t('list', 'items', 'Item')} ${index + 1}`;
+      // a custom template without {index}: the same label on every row, the header adds the number
+      return template;
     },
 
-    getItemKey(item, index) {
-      if (typeof item === 'object' && item._key) {
-        return item._key;
-      }
+    // One message of the form's i18n with its `{0}`, `{1}` placeholders filled.
+    // `count` picks the plural form (`<key>.one|few|many|other`) of the form's language.
+    fmt(section, key, params, fallback, count) {
+      const text = count === undefined ? this.t(section, key, fallback) : this.tPlural(section, key, count, fallback);
 
-      return `item_${index}_${Date.now()}`;
+      return text.replace(/\{(\d+)\}/g, (match, n) => params[Number(n)] ?? '');
+    },
+
+    // The row's identity: stable across typing, move, add and remove (see rowIds).
+    getItemKey(item, index) {
+      return this.rowIds[index];
+    },
+
+    // The shared item callbacks, built over the live arrays at call time.
+    rowActions() {
+      return createListActions({
+        listItems: this.listItems,
+        rowIds: this.rowIds,
+        getItemInputs: () => this.getItemInputs(),
+        getInputKey: () => (this.input.getKey ? this.input.getKey() : null),
+        isAtMinItems: this.isAtMinItems,
+        isAtMaxItems: this.isAtMaxItems,
+        isDisabled: this.isDisabled,
+        emitUpdate: () => this.emitUpdate(),
+        emitItemAdded: payload => this.$emit('item-added', payload),
+        emitItemRemoved: payload => this.$emit('item-removed', payload)
+      });
     },
 
     getItemTitle(item) {
@@ -735,8 +633,8 @@ unflattenedData[key] = data[key];
       const template = schema.inputs || (schema.options && schema.options.template);
 
       if (!template) {
-return [];
-}
+        return [];
+      }
 
       // PHP ColumnsInput::toArray() returns a single object; wrap it in an array
       return Array.isArray(template) ? template : [template];
@@ -747,99 +645,35 @@ return [];
     },
 
     createNewItem() {
-      const newItem = {
-        _key: `item_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-      };
-
-      const inputs = this.getItemInputs();
-
-      inputs.forEach(inputSchema => {
-        if (inputSchema.key && inputSchema.value !== undefined) {
-          newItem[inputSchema.key] = inputSchema.value;
-        }
-      });
-
-      return newItem;
+      return this.rowActions().createNewItem();
     },
 
     addItem() {
-      if (this.isAtMaxItems || this.isDisabled) {
-return;
-}
-
-      const newItem = this.createNewItem();
-
-      this.listItems.push(newItem);
-
-      this.emitUpdate();
-      this.$emit('item-added', {
-        item: newItem,
-        index: this.listItems.length - 1
-      });
+      this.rowActions().addItem();
     },
 
     removeItem(index) {
-      if (this.isAtMinItems || this.isDisabled) {
-return;
-}
-
-      const removedItem = this.listItems[index];
-
-      this.listItems.splice(index, 1);
-
-      this.emitUpdate();
-      this.$emit('item-removed', {
-        item: removedItem,
-        index
-      });
+      this.rowActions().removeItem(index);
     },
 
     duplicateItem(index) {
-      if (this.isAtMaxItems || this.isDisabled) {
-return;
-}
-
-      const originalItem = this.listItems[index];
-      const duplicatedItem = {
-        ...JSON.parse(JSON.stringify(originalItem)),
-        _key: `item_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-      };
-
-      this.listItems.splice(index + 1, 0, duplicatedItem);
-
-      this.emitUpdate();
-      this.$emit('item-added', {
-        item: duplicatedItem,
-        index: index + 1,
-        duplicated: true
-      });
+      this.rowActions().duplicateItem(index);
     },
 
     moveItem(fromIndex, toIndex) {
-      if (this.isDisabled) {
-return;
-}
-
-      const item = this.listItems.splice(fromIndex, 1)[0];
-
-      this.listItems.splice(toIndex, 0, item);
-
-      this.emitUpdate();
-      this.$emit('item-moved', {
-        item,
-        fromIndex,
-        toIndex
-      });
+      this.rowActions().moveItem(fromIndex, toIndex, payload => this.$emit('item-moved', payload));
     },
 
     clearAll() {
       if (this.isDisabled) {
-return;
-}
+        return;
+      }
 
       const removedItems = [...this.listItems];
 
       this.listItems = [];
+      this.rowIds = [];
+      this.selectedIds = [];
 
       this.emitUpdate();
       removedItems.forEach((item, index) => {
@@ -870,14 +704,14 @@ return;
 
     getErrorMessage() {
       if (this.minItems > 0 && this.itemCount < this.minItems) {
-        return `Please add at least ${this.minItems} item${this.minItems > 1 ? 's' : ''}`;
+        return this.t('list', 'minItemsError').replace('{n}', this.minItems);
       }
 
       if (this.maxItems && this.itemCount > this.maxItems) {
         return `Please remove ${this.itemCount - this.maxItems} item${this.itemCount - this.maxItems > 1 ? 's' : ''}`;
       }
 
-      return this.input.getErrorMessage ? this.input.getErrorMessage() : 'Invalid list';
+      return this.input.getErrorMessage ? this.input.getErrorMessage() : this.t('list', 'invalid');
     }
   }
 };
@@ -886,9 +720,9 @@ return;
 <style scoped>
 .list-wrapper {
   width: 100%;
-  border: 1px solid var(--list-border-color, #ddd);
+  border: 1px solid var(--list-border-color, var(--efi-color-border, var(--efi-host-color-border, #ddd)));
   border-radius: var(--list-border-radius, 4px);
-  background-color: var(--list-wrapper-bg, #fff);
+  background-color: var(--list-wrapper-bg, var(--efi-color-surface, var(--efi-host-color-surface, #fff)));
   /* No overflow:hidden — would clip child popovers/selects/tooltips */
 }
 
@@ -897,14 +731,14 @@ return;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  background: var(--list-bulk-bg, #fff8e1);
-  border-bottom: 1px solid var(--list-border-color, #ddd);
+  background: var(--list-bulk-bg, var(--efi-color-warning-soft, var(--efi-host-color-warning-soft, #fff8e1)));
+  border-bottom: 1px solid var(--list-border-color, var(--efi-color-border, var(--efi-host-color-border, #ddd)));
 }
 
 .list-bulk-info {
-  font-size: 0.875rem;
+  font-size: var(--efi-font-size-sm, 0.875rem);
   font-weight: 500;
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .list-controls {
@@ -941,32 +775,40 @@ return;
   padding: 0.5rem;
 }
 
+.list-controls :deep(button),
+.add-item-bottom :deep(button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
 .add-item-bottom {
   text-align: center;
   padding: 0.75rem 1rem;
-  border-top: 1px solid var(--list-border-color, #ddd);
-  background-color: var(--list-footer-bg, #fafbfc);
+  border-top: 1px solid var(--list-border-color, var(--efi-color-border, var(--efi-host-color-border, #ddd)));
+  background-color: var(--list-footer-bg, var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #fafbfc)));
 }
 
 .list-info {
   text-align: center;
   padding: 0.5rem;
-  background-color: var(--list-info-bg, #f8f9fa);
-  border-top: 1px solid var(--list-border-color, #ddd);
+  background-color: var(--list-info-bg, var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #f8f9fa)));
+  border-top: 1px solid var(--list-border-color, var(--efi-color-border, var(--efi-host-color-border, #ddd)));
 }
 
-.invalid-feedback {
+.efi-feedback {
   display: block;
-  color: var(--danger-color, #dc3545);
-  font-size: 0.875em;
+  color: var(--danger-color, var(--efi-color-danger, var(--efi-host-color-danger, #dc3545)));
+  font-size: var(--efi-font-size-sm, 0.875em);
   margin-top: 0.5rem;
 }
 
-.text-muted {
-  color: var(--text-muted, #666);
+.efi-muted {
+  color: var(--text-muted, var(--efi-color-text-muted, var(--efi-host-color-text-muted, #666)));
 }
 
-.me-1 {
-  margin-right: 0.25rem;
+.efi-me-1 {
+  margin-inline-end: 0.25rem;
 }
 </style>

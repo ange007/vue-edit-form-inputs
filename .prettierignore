@@ -1,0 +1,20 @@
+# Build output and dependencies
+node_modules/
+dist/
+dist-demo/
+coverage/
+_legacy/
+
+# Generated or vendored files
+package-lock.json
+schema.json
+src/version.ts
+PROJECT-MAP.md
+**/__snapshots__/
+
+# Local tooling state
+.freellm/
+.idea/
+
+# Prose is edited by hand; Prettier would reflow tables and lists
+*.md

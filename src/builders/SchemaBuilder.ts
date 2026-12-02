@@ -4,16 +4,16 @@ import { InputBuilder } from './InputBuilder';
 import { EditFormInputsBuilder } from './EditFormInputsBuilder';
 
 export interface SchemaBuilderOptions {
-  language?: string
-  isMultiLang?: boolean
-  isFlatten?: boolean
-  validateOnBuild?: boolean
+  language?: string;
+  isMultiLang?: boolean;
+  isFlatten?: boolean;
+  validateOnBuild?: boolean;
 }
 
 export class SchemaBuilder implements ISchemaBuilder {
-  private inputs: TBaseFormInputSchema[]
-  private options: SchemaBuilderOptions
-  private editFormInputsBuilder: EditFormInputsBuilder
+  private inputs: TBaseFormInputSchema[];
+  private options: SchemaBuilderOptions;
+  private editFormInputsBuilder: EditFormInputsBuilder;
 
   constructor(options: SchemaBuilderOptions = {}) {
     this.inputs = [];
@@ -27,7 +27,6 @@ export class SchemaBuilder implements ISchemaBuilder {
     this.editFormInputsBuilder = new EditFormInputsBuilder(this.options);
   }
 
-  // Basic schema manipulation methods
   addInput(input: TBaseFormInputSchema | InputBuilder): this {
     if (input instanceof InputBuilder) {
       this.inputs.push(input.toSchema());
@@ -98,29 +97,47 @@ export class SchemaBuilder implements ISchemaBuilder {
     return this;
   }
 
-  // Convenience methods for adding common inputs
   addText(key: string, label?: string, value?: string): this {
-    return this.addInput(InputBuilder.text(key).setLabel(label || '').setValue(value || ''));
+    return this.addInput(
+      InputBuilder.text(key)
+        .setLabel(label || '')
+        .setValue(value || '')
+    );
   }
 
   addEmail(key: string, label?: string, value?: string): this {
-    return this.addInput(InputBuilder.email(key).setLabel(label || '').setValue(value || '').email());
+    return this.addInput(
+      InputBuilder.email(key)
+        .setLabel(label || '')
+        .setValue(value || '')
+        .email()
+    );
   }
 
   addPassword(key: string, label?: string): this {
-    return this.addInput(InputBuilder.password(key).setLabel(label || '').required());
+    return this.addInput(
+      InputBuilder.password(key)
+        .setLabel(label || '')
+        .required()
+    );
   }
 
   addNumber(key: string, label?: string, value?: number): this {
-    return this.addInput(InputBuilder.number(key).setLabel(label || '').setValue(value || 0));
+    return this.addInput(
+      InputBuilder.number(key)
+        .setLabel(label || '')
+        .setValue(value || 0)
+    );
   }
 
   addTextarea(key: string, label?: string, value?: string, rows?: number): this {
-    const builder = InputBuilder.textarea(key).setLabel(label || '').setValue(value || '');
+    const builder = InputBuilder.textarea(key)
+      .setLabel(label || '')
+      .setValue(value || '');
 
     if (rows) {
-builder.setRows(rows);
-}
+      builder.setRows(rows);
+    }
 
     return this.addInput(builder);
   }
@@ -129,56 +146,72 @@ builder.setRows(rows);
     const builder = InputBuilder.select(key).setLabel(label || '');
 
     if (items) {
-builder.setItems(items);
-}
+      builder.setItems(items);
+    }
 
     if (value !== undefined) {
-builder.setValue(value);
-}
+      builder.setValue(value);
+    }
 
     return this.addInput(builder);
   }
 
   addCheckbox(key: string, label?: string, value?: boolean): this {
-    return this.addInput(InputBuilder.checkbox(key).setLabel(label || '').setValue(value || false));
+    return this.addInput(
+      InputBuilder.checkbox(key)
+        .setLabel(label || '')
+        .setValue(value || false)
+    );
   }
 
   addRange(key: string, label?: string, min?: number, max?: number, value?: number): this {
     const builder = InputBuilder.range(key).setLabel(label || '');
 
     if (min !== undefined) {
-builder.setMin(min);
-}
+      builder.setMin(min);
+    }
 
     if (max !== undefined) {
-builder.setMax(max);
-}
+      builder.setMax(max);
+    }
 
     if (value !== undefined) {
-builder.setValue(value);
-}
+      builder.setValue(value);
+    }
 
     return this.addInput(builder);
   }
 
   addDateTime(key: string, label?: string, value?: string): this {
-    return this.addInput(InputBuilder.datetime(key).setLabel(label || '').setValue(value || ''));
+    return this.addInput(
+      InputBuilder.datetime(key)
+        .setLabel(label || '')
+        .setValue(value || '')
+    );
   }
 
   addDate(key: string, label?: string, value?: string): this {
-    return this.addInput(InputBuilder.date(key).setLabel(label || '').setValue(value || ''));
+    return this.addInput(
+      InputBuilder.date(key)
+        .setLabel(label || '')
+        .setValue(value || '')
+    );
   }
 
   addTime(key: string, label?: string, value?: string): this {
-    return this.addInput(InputBuilder.time(key).setLabel(label || '').setValue(value || ''));
+    return this.addInput(
+      InputBuilder.time(key)
+        .setLabel(label || '')
+        .setValue(value || '')
+    );
   }
 
   addButton(key: string, label?: string, action?: () => void): this {
     const builder = InputBuilder.button(key).setLabel(label || '');
 
     if (action) {
-builder.setAction(action);
-}
+      builder.setAction(action);
+    }
 
     return this.addInput(builder);
   }
@@ -195,7 +228,6 @@ builder.setAction(action);
     return this.addInput(InputBuilder.compactList(key, label, itemSchema));
   }
 
-  // Structure methods
   addSection(label: string, callback: (builder: SchemaBuilder) => void): this {
     const sectionBuilder = new SchemaBuilder(this.options);
 
@@ -241,32 +273,26 @@ builder.setAction(action);
     return this.addInput(tabsBuilder.toSchema());
   }
 
-  // Conditional methods
   addConditionalInput(
     condition: string | (() => void),
     input: TBaseFormInputSchema | InputBuilder,
     elseInput?: TBaseFormInputSchema | InputBuilder
-    ): this {
-      const schema = input instanceof InputBuilder ? input.toSchema() : input;
+  ): this {
+    const schema = input instanceof InputBuilder ? input.toSchema() : input;
 
-      schema.condition = typeof condition === 'object'
-        ? (condition as any)
-        : { show: condition };
-      this.addInput(schema);
+    schema.condition = typeof condition === 'object' ? (condition as any) : { show: condition };
+    this.addInput(schema);
 
-      if (elseInput) {
-        const elseSchema = elseInput instanceof InputBuilder ? elseInput.toSchema() : elseInput;
+    if (elseInput) {
+      const elseSchema = elseInput instanceof InputBuilder ? elseInput.toSchema() : elseInput;
 
-        elseSchema.condition = typeof condition === 'object'
-          ? (condition as any)
-          : { hide: condition };
-        this.addInput(elseSchema);
-      }
+      elseSchema.condition = typeof condition === 'object' ? (condition as any) : { hide: condition };
+      this.addInput(elseSchema);
+    }
 
     return this;
   }
 
-  // Validation methods
   addRequired(key: string, label: string, type = 'text'): this {
     return this.addInput(new InputBuilder(type).setKey(key).setLabel(label).required());
   }
@@ -275,7 +301,6 @@ builder.setAction(action);
     return this.addInput(new InputBuilder(type).setKey(key).setLabel(label));
   }
 
-  // Multi-language methods
   addMultiLangText(key: string, labels: Record<string, string>, values?: Record<string, string>): this {
     const builder = InputBuilder.text(key).setMultiLang(true);
 
@@ -302,7 +327,6 @@ builder.setAction(action);
     return this.addInput(builder);
   }
 
-  // Utility methods
   findInput(key: string): TBaseFormInputSchema | undefined {
     return this.inputs.find(input => input.key === key);
   }
@@ -323,7 +347,6 @@ builder.setAction(action);
     return [...this.inputs];
   }
 
-  // Options methods
   setOptions(options: SchemaBuilderOptions): this {
     this.options = { ...this.options, ...options };
     this.editFormInputsBuilder.setOptions(this.options);
@@ -345,7 +368,11 @@ builder.setAction(action);
     return this;
   }
 
-  // Build methods
+  // The option the built inputs are produced with, readable without building them.
+  getFlatten(): boolean {
+    return this.options.isFlatten;
+  }
+
   toSchema(): TBaseFormInputSchema[] {
     return [...this.inputs];
   }
@@ -359,7 +386,6 @@ builder.setAction(action);
   }
 
   validate(): boolean {
-    // Basic validation
     for (let i = 0; i < this.inputs.length; i++) {
       const input = this.inputs[i];
 
@@ -371,7 +397,6 @@ builder.setAction(action);
         throw new Error(`Input key at index ${i} must be a string`);
       }
 
-      // Check for duplicate keys
       if (input.key) {
         const duplicates = this.inputs.filter(inp => inp.key === input.key);
 
@@ -398,7 +423,6 @@ builder.setAction(action);
     return this;
   }
 
-  // Static factory methods
   static create(options: SchemaBuilderOptions = {}): SchemaBuilder {
     return new SchemaBuilder(options);
   }
@@ -416,10 +440,9 @@ builder.setAction(action);
   }
 }
 
-// Helper class for building columns
 export class ColumnsBuilder {
-  private columns: TBaseFormInputSchema[]
-  private options: SchemaBuilderOptions
+  private columns: TBaseFormInputSchema[];
+  private options: SchemaBuilderOptions;
 
   constructor(options: SchemaBuilderOptions = {}) {
     this.columns = [];
@@ -466,11 +489,10 @@ export class ColumnsBuilder {
   }
 }
 
-// Helper class for building tabs
 export class TabsBuilder {
-  private tabs: TBaseFormInputSchema[]
-  private options: SchemaBuilderOptions
-  private tabOptions: Record<string, any>
+  private tabs: TBaseFormInputSchema[];
+  private options: SchemaBuilderOptions;
+  private tabOptions: Record<string, any>;
 
   constructor(options: SchemaBuilderOptions = {}) {
     this.tabs = [];

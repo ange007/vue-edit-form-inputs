@@ -1,7 +1,7 @@
-<!-- Bootstrap Vue 3 adapter for File Input -->
 <template>
-  <BFormFile
+  <b-form-file
     :id="id"
+    ref="control"
     :model-value="modelValue"
     :placeholder="placeholder"
     :disabled="disabled"
@@ -15,44 +15,52 @@
   />
 </template>
 
-<script setup lang="ts">
-// TS module-resolution gap between bootstrap-vue-next's package metadata and this project's
-// tsconfig (the export genuinely exists and works at runtime/bundling — verified in
-// node_modules/bootstrap-vue-next/dist/components/index.d.ts). Only tsc's type-check is affected.
-// @ts-expect-error — see comment above; BFormFile is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent, ref, type PropType } from 'vue';
+import { useDescribedByOn } from '../../../../composables/adapterHelpers';
+// bootstrap-vue-next's package metadata does not resolve under this tsconfig (the export exists at runtime).
+// @ts-expect-error — TS resolution gap only; BFormFile exists at runtime.
 import { BFormFile } from 'bootstrap-vue-next';
 
-interface Props {
-  id?: string
-  modelValue?: File | File[] | null
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  required?: boolean
-  name?: string
-  accept?: string
-  multiple?: boolean
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'BootstrapVue3FileInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: null,
-  label: ''
+  components: { BFormFile },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: [Object, Array] as PropType<File | File[] | null>, default: null },
+    label: { type: String, default: '' },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    accept: { type: String, default: undefined },
+    multiple: { type: Boolean, default: false },
+    errorMessage: { type: String, default: undefined },
+    ariaDescribedby: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  setup(props) {
+    // BFormFile keeps its focusable part (the Browse button) inside; the hidden file input it spreads attrs on is not focusable.
+    const control = ref();
+
+    useDescribedByOn(control, 'button', () => props.ariaDescribedby);
+
+    return { control };
+  },
+
+  methods: {
+    handleInput(value: File | File[] | null): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: File | File[] | null): void {
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: File | File[] | null]
-  'input': [value: File | File[] | null]
-  'change': [value: File | File[] | null]
-}>();
-
-const handleInput = (value: File | File[] | null): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: File | File[] | null): void => {
-  emit('change', value);
-};
 </script>

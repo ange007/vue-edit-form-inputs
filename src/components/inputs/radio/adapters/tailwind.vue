@@ -1,13 +1,17 @@
-<!-- Tailwind adapter for Radio Input. Plain HTML + Tailwind utility classes — no framework
-     package dependency (works with any Tailwind setup, nothing to install). -->
 <template>
   <div>
-    <label v-if="label" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
-    <div :class="stacked ? 'flex flex-col gap-2' : 'flex flex-row flex-wrap gap-4'">
+    <label v-if="label" class="block text-sm font-medium text-[color:var(--efi-color-text,#333)] mb-1">{{
+      label
+    }}</label>
+    <div
+      role="radiogroup"
+      :aria-describedby="ariaDescribedby"
+      :class="stacked ? 'flex flex-col gap-2' : 'flex flex-row flex-wrap gap-4'"
+    >
       <label
         v-for="(option, index) in options"
         :key="index"
-        class="inline-flex items-center gap-2 text-sm text-gray-700"
+        class="inline-flex items-center gap-2 text-[length:var(--efi-font-size,1rem)] leading-normal text-[color:var(--efi-color-text,#333)]"
       >
         <input
           :id="id ? `${id}_${index}` : undefined"
@@ -17,19 +21,25 @@
           :checked="modelValue === option.value"
           :disabled="disabled || option.disabled"
           :required="required"
-          class="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
+          :aria-invalid="errorMessage ? 'true' : undefined"
+          class="m-0 h-4 w-4 shrink-0 text-blue-600 focus:ring-blue-500"
+          :class="
+            errorMessage
+              ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+              : 'border-[color:var(--efi-color-border,#ced4da)]'
+          "
           @change="handleChange(option.value)"
         />
-        {{ option.text }}
+        {{ optionText(option) }}
       </label>
     </div>
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
 import { baseAdapterProps, baseAdapterEmits, createValueHandlers } from '../../../../composables/adapterHelpers';
+import { optionText } from '../../../../utils/options';
 
 export default defineComponent({
   name: 'TailwindRadioInput',
@@ -49,7 +59,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const { handleChange } = createValueHandlers(emit);
 
-    return { handleChange };
+    return { handleChange, optionText };
   }
 });
 </script>

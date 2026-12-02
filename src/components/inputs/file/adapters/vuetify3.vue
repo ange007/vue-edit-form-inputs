@@ -1,6 +1,5 @@
-<!-- Vuetify 3 adapter for File Input -->
 <template>
-  <VFileInput
+  <v-file-input
     :id="id"
     :model-value="modelValue"
     :label="label"
@@ -16,57 +15,50 @@
     :counter="counter"
     :prepend-icon="prependIcon"
     :clearable="clearable"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    hide-details="auto"
     @update:model-value="handleInput"
   />
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VFileInput (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VFileInput is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VFileInput exists at runtime.
 import { VFileInput } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: File | File[] | null
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  accept?: string
-  multiple?: boolean
-  chips?: boolean
-  showSize?: boolean
-  counter?: boolean
-  prependIcon?: string
-  clearable?: boolean
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3FileInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: null,
-  chips: false,
-  showSize: false,
-  counter: false,
-  prependIcon: 'mdi-paperclip',
-  clearable: true
+  components: { VFileInput },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: [Object, Array] as PropType<File | File[] | null>, default: null },
+    label: { type: String, default: undefined },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    accept: { type: String, default: undefined },
+    multiple: { type: Boolean, default: false },
+    chips: { type: Boolean, default: false },
+    showSize: { type: Boolean, default: false },
+    counter: { type: Boolean, default: false },
+    prependIcon: { type: String, default: 'mdi-paperclip' },
+    clearable: { type: Boolean, default: true },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    handleInput(value: File | File[] | null): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: File | File[] | null]
-  'input': [value: File | File[] | null]
-  'change': [value: File | File[] | null]
-}>();
-
-const handleInput = (value: File | File[] | null): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

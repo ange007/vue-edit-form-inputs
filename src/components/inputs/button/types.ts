@@ -4,6 +4,8 @@ export interface ButtonInputProps {
   variant?: string;
   buttonStyle?: 'default' | 'pill' | 'squared';
   size?: 'sm' | 'md' | 'lg';
+  /** The caption of the button; the field's label when empty. */
+  text?: string;
   link?: string;
   linkTarget?: string;
   icon?: string;

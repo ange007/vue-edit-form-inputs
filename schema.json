@@ -1,0 +1,2715 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "vue-edit-form-inputs form schema",
+  "description": "The `schema` prop of EditFormInputs: an array of fields. Generated from src/schema/contract.ts - do not edit.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/field"
+  },
+  "$defs": {
+    "knownTypes": {
+      "description": "Types the form knows without a plugin. A plugin may add more: `type` is any string.",
+      "enum": [
+        "accordion",
+        "accordion-section",
+        "button",
+        "button-toggle-group",
+        "checkbox",
+        "checkbox-group",
+        "code",
+        "color",
+        "color-palette",
+        "column",
+        "columns",
+        "combobox",
+        "compact-list",
+        "custom",
+        "date",
+        "date-range",
+        "date-time",
+        "datetime",
+        "datetime-local",
+        "editor",
+        "email",
+        "file",
+        "gradient",
+        "hidden",
+        "image",
+        "image-uploader",
+        "list",
+        "map",
+        "month",
+        "multilang-section",
+        "number",
+        "password",
+        "radio",
+        "range",
+        "rich-text",
+        "rich_text",
+        "richtext",
+        "search",
+        "section",
+        "select",
+        "select-search",
+        "spin-number",
+        "string",
+        "switch",
+        "switch-section",
+        "tab",
+        "tabs",
+        "tag",
+        "tags",
+        "tags[]",
+        "tel",
+        "text",
+        "textarea",
+        "time",
+        "url",
+        "week"
+      ]
+    },
+    "condition": {
+      "description": "A condition on the form data: a boolean, an expression string (`role === 'admin' && age > 18`) or a rule map ({ field: rule }). In JavaScript a function (data) => boolean is accepted too.",
+      "type": [
+        "boolean",
+        "string",
+        "object"
+      ]
+    },
+    "rules": {
+      "description": "Validation rules: a Laravel-style string (`required|min:3`), a rule object { name, params?, message? } or an array of them. In JavaScript a function is accepted too.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/ruleObject"
+        },
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ruleObject"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "ruleObject": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "anyOf": [
+            {
+              "type": "array"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "choice": {
+      "description": "One choice of a select-like field.",
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {},
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "text": {
+              "type": "string"
+            },
+            "html": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/choice"
+      }
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "placeholder": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "helpText": {
+          "type": "string"
+        },
+        "value": {},
+        "default": {},
+        "required": {
+          "$ref": "#/$defs/condition"
+        },
+        "disabled": {
+          "$ref": "#/$defs/condition"
+        },
+        "readonly": {
+          "$ref": "#/$defs/condition"
+        },
+        "visible": {
+          "$ref": "#/$defs/condition"
+        },
+        "condition": {
+          "type": "object"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "multiLang": {
+          "type": "boolean"
+        },
+        "currentLanguage": {
+          "type": "string"
+        },
+        "availableLanguages": {
+          "type": "array"
+        },
+        "languageSelectorPosition": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "attributes": {
+          "type": "object"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "structure": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/field"
+                }
+              },
+              {
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "structure": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/field"
+                }
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/field"
+                }
+              }
+            }
+          }
+        },
+        "size": {},
+        "items": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/choices"
+            },
+            {
+              "type": "object"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/field"
+              }
+            }
+          ]
+        },
+        "options": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/choices"
+            }
+          ]
+        },
+        "rules": {
+          "$ref": "#/$defs/rules"
+        },
+        "validation": {
+          "$ref": "#/$defs/rules"
+        },
+        "class": {},
+        "style": {},
+        "meta": {
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "required": [
+            "identifier"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "minLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "maxLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "pattern": {
+                "type": "string"
+              },
+              "autocomplete": {
+                "type": "string"
+              },
+              "mask": {
+                "type": "string"
+              },
+              "trim": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "minLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "maxLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "autocomplete": {
+                    "type": "string"
+                  },
+                  "mask": {
+                    "type": "string"
+                  },
+                  "trim": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "email"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "minLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "maxLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "pattern": {
+                "type": "string"
+              },
+              "autocomplete": {
+                "type": "string"
+              },
+              "mask": {
+                "type": "string"
+              },
+              "trim": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "minLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "maxLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "autocomplete": {
+                    "type": "string"
+                  },
+                  "mask": {
+                    "type": "string"
+                  },
+                  "trim": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "password"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "minLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "maxLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "pattern": {
+                "type": "string"
+              },
+              "autocomplete": {
+                "type": "string"
+              },
+              "mask": {
+                "type": "string"
+              },
+              "trim": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "minLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "maxLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "autocomplete": {
+                    "type": "string"
+                  },
+                  "mask": {
+                    "type": "string"
+                  },
+                  "trim": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "url"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "minLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "maxLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "pattern": {
+                "type": "string"
+              },
+              "autocomplete": {
+                "type": "string"
+              },
+              "mask": {
+                "type": "string"
+              },
+              "trim": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "minLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "maxLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "autocomplete": {
+                    "type": "string"
+                  },
+                  "mask": {
+                    "type": "string"
+                  },
+                  "trim": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "tel"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "minLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "maxLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "pattern": {
+                "type": "string"
+              },
+              "autocomplete": {
+                "type": "string"
+              },
+              "mask": {
+                "type": "string"
+              },
+              "trim": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "minLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "maxLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "autocomplete": {
+                    "type": "string"
+                  },
+                  "mask": {
+                    "type": "string"
+                  },
+                  "trim": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "search"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "minLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "maxLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "pattern": {
+                "type": "string"
+              },
+              "autocomplete": {
+                "type": "string"
+              },
+              "mask": {
+                "type": "string"
+              },
+              "trim": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "minLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "maxLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "autocomplete": {
+                    "type": "string"
+                  },
+                  "mask": {
+                    "type": "string"
+                  },
+                  "trim": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "textarea"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "rows": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "maxRows": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "noResize": {
+                "type": "boolean"
+              },
+              "autoGrow": {
+                "type": "boolean"
+              },
+              "maxLength": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "showCounter": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "maxRows": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "noResize": {
+                    "type": "boolean"
+                  },
+                  "autoGrow": {
+                    "type": "boolean"
+                  },
+                  "maxLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "showCounter": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "number"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "max": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "precision": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "locale": {
+                "type": "string"
+              },
+              "currencyPrefix": {
+                "type": "string"
+              },
+              "currencySuffix": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "max": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "step": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "precision": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "locale": {
+                    "type": "string"
+                  },
+                  "currencyPrefix": {
+                    "type": "string"
+                  },
+                  "currencySuffix": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "spin-number"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "max": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "precision": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "max": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "step": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "precision": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "range"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "max": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "max": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "step": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "select"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "searchable": {
+                "type": "boolean"
+              },
+              "noOptionsText": {
+                "type": "string"
+              },
+              "searchUrl": {
+                "type": "string"
+              },
+              "searchParams": {
+                "type": "object"
+              },
+              "dataUrls": {
+                "type": "object"
+              },
+              "optionsSource": {
+                "type": "object"
+              },
+              "debounceDelay": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "locale": {
+                "type": "string"
+              },
+              "multi": {
+                "type": "boolean"
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object"
+                  }
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "searchable": {
+                        "type": "boolean"
+                      },
+                      "noOptionsText": {
+                        "type": "string"
+                      },
+                      "searchUrl": {
+                        "type": "string"
+                      },
+                      "searchParams": {
+                        "type": "object"
+                      },
+                      "dataUrls": {
+                        "type": "object"
+                      },
+                      "optionsSource": {
+                        "type": "object"
+                      },
+                      "debounceDelay": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                          }
+                        ]
+                      },
+                      "locale": {
+                        "type": "string"
+                      },
+                      "multi": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "combobox"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "searchable": {
+                "type": "boolean"
+              },
+              "noOptionsText": {
+                "type": "string"
+              },
+              "searchUrl": {
+                "type": "string"
+              },
+              "searchParams": {
+                "type": "object"
+              },
+              "dataUrls": {
+                "type": "object"
+              },
+              "optionsSource": {
+                "type": "object"
+              },
+              "debounceDelay": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "locale": {
+                "type": "string"
+              },
+              "multi": {
+                "type": "boolean"
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object"
+                  }
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "searchable": {
+                        "type": "boolean"
+                      },
+                      "noOptionsText": {
+                        "type": "string"
+                      },
+                      "searchUrl": {
+                        "type": "string"
+                      },
+                      "searchParams": {
+                        "type": "object"
+                      },
+                      "dataUrls": {
+                        "type": "object"
+                      },
+                      "optionsSource": {
+                        "type": "object"
+                      },
+                      "debounceDelay": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                          }
+                        ]
+                      },
+                      "locale": {
+                        "type": "string"
+                      },
+                      "multi": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "select-search"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "searchable": {
+                "type": "boolean"
+              },
+              "noOptionsText": {
+                "type": "string"
+              },
+              "searchUrl": {
+                "type": "string"
+              },
+              "searchParams": {
+                "type": "object"
+              },
+              "dataUrls": {
+                "type": "object"
+              },
+              "optionsSource": {
+                "type": "object"
+              },
+              "debounceDelay": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "locale": {
+                "type": "string"
+              },
+              "multi": {
+                "type": "boolean"
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object"
+                  }
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "searchable": {
+                        "type": "boolean"
+                      },
+                      "noOptionsText": {
+                        "type": "string"
+                      },
+                      "searchUrl": {
+                        "type": "string"
+                      },
+                      "searchParams": {
+                        "type": "object"
+                      },
+                      "dataUrls": {
+                        "type": "object"
+                      },
+                      "optionsSource": {
+                        "type": "object"
+                      },
+                      "debounceDelay": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                          }
+                        ]
+                      },
+                      "locale": {
+                        "type": "string"
+                      },
+                      "multi": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "checkbox"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "inline": {
+                "type": "boolean"
+              },
+              "isSwitch": {
+                "type": "boolean"
+              },
+              "buttonStyle": {
+                "type": "boolean"
+              },
+              "buttonVariant": {
+                "type": "string"
+              },
+              "indeterminate": {
+                "type": "boolean"
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object"
+                  }
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "inline": {
+                        "type": "boolean"
+                      },
+                      "isSwitch": {
+                        "type": "boolean"
+                      },
+                      "buttonStyle": {
+                        "type": "boolean"
+                      },
+                      "buttonVariant": {
+                        "type": "string"
+                      },
+                      "indeterminate": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "checkbox-group"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "inline": {
+                "type": "boolean"
+              },
+              "checkAll": {
+                "type": "boolean"
+              },
+              "locale": {
+                "type": "string"
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object"
+                  }
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "inline": {
+                        "type": "boolean"
+                      },
+                      "checkAll": {
+                        "type": "boolean"
+                      },
+                      "locale": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "radio"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object"
+                  }
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {}
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "button-toggle-group"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "vertical": {
+                "type": "boolean"
+              },
+              "variant": {
+                "type": "string"
+              },
+              "shape": {
+                "type": "string"
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object"
+                  }
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "vertical": {
+                        "type": "boolean"
+                      },
+                      "variant": {
+                        "type": "string"
+                      },
+                      "shape": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "tags"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object"
+                  }
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/choices"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {}
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "switch"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "range": {
+                "type": "boolean"
+              },
+              "min": {
+                "type": "string"
+              },
+              "max": {
+                "type": "string"
+              },
+              "locale": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "range": {
+                    "type": "boolean"
+                  },
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "month"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "range": {
+                "type": "boolean"
+              },
+              "min": {
+                "type": "string"
+              },
+              "max": {
+                "type": "string"
+              },
+              "locale": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "range": {
+                    "type": "boolean"
+                  },
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "week"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "range": {
+                "type": "boolean"
+              },
+              "min": {
+                "type": "string"
+              },
+              "max": {
+                "type": "string"
+              },
+              "locale": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "range": {
+                    "type": "boolean"
+                  },
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "date-range"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "range": {
+                "type": "boolean"
+              },
+              "min": {
+                "type": "string"
+              },
+              "max": {
+                "type": "string"
+              },
+              "locale": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "range": {
+                    "type": "boolean"
+                  },
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "date-time"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min": {
+                "type": "string"
+              },
+              "max": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "datetime"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min": {
+                "type": "string"
+              },
+              "max": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "datetime-local"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min": {
+                "type": "string"
+              },
+              "max": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min": {
+                "type": "string"
+              },
+              "max": {
+                "type": "string"
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "locale": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "file"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "accept": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string"
+              },
+              "uploadUrl": {
+                "type": "string"
+              },
+              "uploadData": {
+                "type": "object"
+              },
+              "uploadHeaders": {
+                "type": "object"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "accept": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string"
+                  },
+                  "uploadUrl": {
+                    "type": "string"
+                  },
+                  "uploadData": {
+                    "type": "object"
+                  },
+                  "uploadHeaders": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "image"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "mode": {
+                "type": "string"
+              },
+              "accept": {
+                "type": "string"
+              },
+              "uploadUrl": {
+                "type": "string"
+              },
+              "uploadData": {
+                "type": "object"
+              },
+              "uploadHeaders": {
+                "type": "object"
+              },
+              "maxSize": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "locale": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string"
+                  },
+                  "accept": {
+                    "type": "string"
+                  },
+                  "uploadUrl": {
+                    "type": "string"
+                  },
+                  "uploadData": {
+                    "type": "object"
+                  },
+                  "uploadHeaders": {
+                    "type": "object"
+                  },
+                  "maxSize": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "image-uploader"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "mode": {
+                "type": "string"
+              },
+              "accept": {
+                "type": "string"
+              },
+              "uploadUrl": {
+                "type": "string"
+              },
+              "uploadData": {
+                "type": "object"
+              },
+              "uploadHeaders": {
+                "type": "object"
+              },
+              "maxSize": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                  }
+                ]
+              },
+              "locale": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string"
+                  },
+                  "accept": {
+                    "type": "string"
+                  },
+                  "uploadUrl": {
+                    "type": "string"
+                  },
+                  "uploadData": {
+                    "type": "object"
+                  },
+                  "uploadHeaders": {
+                    "type": "object"
+                  },
+                  "maxSize": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*-?\\d+(\\.\\d+)?\\s*$"
+                      }
+                    ]
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "color"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "color-palette"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "palette": {
+                "type": "array"
+              },
+              "useThemeColors": {
+                "type": "boolean"
+              },
+              "themeLabel": {
+                "type": "string"
+              },
+              "customLabel": {
+                "type": "string"
+              },
+              "themeTokens": {
+                "type": "array"
+              },
+              "showCustom": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "palette": {
+                    "type": "array"
+                  },
+                  "useThemeColors": {
+                    "type": "boolean"
+                  },
+                  "themeLabel": {
+                    "type": "string"
+                  },
+                  "customLabel": {
+                    "type": "string"
+                  },
+                  "themeTokens": {
+                    "type": "array"
+                  },
+                  "showCustom": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "gradient"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "hidden"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "button"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "editor"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "rich-text"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "code"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "map"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "custom"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "component": {},
+              "events": {
+                "type": "object"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "component": {},
+                  "events": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "required": [
+              "component"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

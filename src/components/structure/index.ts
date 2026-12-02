@@ -5,6 +5,7 @@ export { default as Tabs } from './Tabs/index.vue';
 export { default as List } from './List/index.vue';
 export { default as MultiLangSection } from './MultiLangSection/index.vue';
 export { default as CompactList } from './CompactList/index.vue';
+export { default as Accordion } from './Accordion/index.vue';
 
 // Additional structure components
 export { default as SwitchSection } from './SwitchSection.vue';
@@ -17,23 +18,24 @@ export const STRUCTURE_COMPONENTS = {
   list: 'List',
   'multilang-section': 'MultiLangSection',
   'switch-section': 'SwitchSection',
-  'compact-list': 'CompactList'
+  'compact-list': 'CompactList',
+  accordion: 'Accordion',
+  'accordion-section': 'Accordion'
 };
 
 // Type definitions for structure components
 export interface StructureComponentProps {
-  modelValue?: any
-  value?: any
-  input: any
-  index?: number
-  deepLevel?: number
-  options?: Record<string, any>
-  requestParams?: Record<string, any>
-  validationObserver?: any
+  modelValue?: any;
+  value?: any;
+  input: any;
+  index?: number;
+  deepLevel?: number;
+  options?: Record<string, any>;
+  requestParams?: Record<string, any>;
 }
 
 export interface StructureComponentEmits {
-  'update:modelValue': (value: any) => void
-  'update:value': (value: any) => void
-  'update:data': (value: any) => void
+  'update:modelValue': (value: any) => void;
+  'update:value': (value: any) => void;
+  'update:data': (value: any) => void;
 }

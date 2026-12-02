@@ -13,11 +13,7 @@
         <div>
           <label class="me-2 mb-0">UI Framework:</label>
           <select v-model="selectedAdapter" class="form-control w-auto d-inline-block">
-            <option
-              v-for="option in adapterOptions"
-              :key="option.value"
-              :value="option.value"
-            >
+            <option v-for="option in adapterOptions" :key="option.value" :value="option.value">
               {{ option.text }}
             </option>
           </select>
@@ -25,23 +21,15 @@
       </div>
 
       <div class="card-body">
-        <!-- Tabs -->
         <ul class="nav nav-tabs mb-3">
           <li v-for="tab in tabs" :key="tab.id" class="nav-item">
-            <a
-              class="nav-link"
-              :class="{ active: activeTab === tab.id }"
-              href="#"
-              @click.prevent="activeTab = tab.id"
-            >
+            <a class="nav-link" :class="{ active: activeTab === tab.id }" href="#" @click.prevent="activeTab = tab.id">
               {{ tab.label }}
             </a>
           </li>
         </ul>
 
-        <!-- Tab Content -->
         <div class="tab-content">
-          <!-- Basic Inputs -->
           <div v-if="activeTab === 'basic'" class="tab-pane active">
             <div class="row">
               <div class="col-md-6">
@@ -65,17 +53,11 @@
             </div>
           </div>
 
-          <!-- Advanced Inputs -->
           <div v-if="activeTab === 'advanced'" class="tab-pane active">
-            <!-- i18n demo: locale selector + consumer override -->
             <div class="mb-3 p-2 border rounded bg-light">
               <strong class="me-2">UI locale:</strong>
-              <label class="me-2">
-                <input v-model="uiLocale" type="radio" value="en" /> en
-              </label>
-              <label class="me-2">
-                <input v-model="uiLocale" type="radio" value="uk" /> uk (with overrides)
-              </label>
+              <label class="me-2"> <input v-model="uiLocale" type="radio" value="en" /> en </label>
+              <label class="me-2"> <input v-model="uiLocale" type="radio" value="uk" /> uk (with overrides) </label>
               <small class="d-block text-muted mt-1">Try gradient, image, color-palette — labels change.</small>
             </div>
 
@@ -103,22 +85,21 @@
             </div>
           </div>
 
-          <!-- Structure Components -->
           <div v-if="activeTab === 'structure'" class="tab-pane active">
             <div class="mb-3">
               <label class="form-label">Data Structure Mode:</label>
-              <div
-                class="btn-group"
-                :class="currentAdapter === 'native' ? 'btn-group-native' : ''"
-                role="group"
-              >
+              <div class="btn-group" :class="currentAdapter === 'native' ? 'btn-group-native' : ''" role="group">
                 <button
                   type="button"
                   class="btn btn-sm"
                   :class="[
                     currentAdapter === 'native'
-                      ? (isFlatten ? 'btn-native btn-native-primary' : 'btn-native btn-native-outline-secondary')
-                      : (isFlatten ? 'btn-primary' : 'btn-outline-secondary')
+                      ? isFlatten
+                        ? 'btn-native btn-native-primary'
+                        : 'btn-native btn-native-outline-secondary'
+                      : isFlatten
+                        ? 'btn-primary'
+                        : 'btn-outline-secondary'
                   ]"
                   @click="isFlatten = true"
                 >
@@ -129,8 +110,12 @@
                   class="btn btn-sm"
                   :class="[
                     currentAdapter === 'native'
-                      ? (!isFlatten ? 'btn-native btn-native-primary' : 'btn-native btn-native-outline-secondary')
-                      : (!isFlatten ? 'btn-primary' : 'btn-outline-secondary')
+                      ? !isFlatten
+                        ? 'btn-native btn-native-primary'
+                        : 'btn-native btn-native-outline-secondary'
+                      : !isFlatten
+                        ? 'btn-primary'
+                        : 'btn-outline-secondary'
                   ]"
                   @click="isFlatten = false"
                 >
@@ -138,27 +123,27 @@
                 </button>
               </div>
               <small class="form-text text-muted d-block mt-1">
-                {{ isFlatten ? 'Flatten mode: All fields at root level (e.g., "tabs.main.text")' : 'Structured mode: Nested object structure' }}
+                {{
+                  isFlatten
+                    ? 'Flatten mode: All fields at root level (e.g., "tabs.main.text")'
+                    : 'Structured mode: Nested object structure'
+                }}
               </small>
             </div>
 
             <!-- useClearKey option (only for Flatten mode) -->
             <div v-if="isFlatten" class="mb-3">
               <div class="form-check">
-                <input
-                  id="useClearKey"
-                  v-model="useClearKey"
-                  type="checkbox"
-                  class="form-check-input"
-                />
+                <input id="useClearKey" v-model="useClearKey" type="checkbox" class="form-check-input" />
                 <label for="useClearKey" class="form-check-label">
                   <strong>Use Clear Keys</strong> (no tab prefix)
                 </label>
               </div>
               <small class="form-text text-muted">
-                {{ useClearKey
-                  ? '⚠️ Keys without prefix (e.g., "text" instead of "main.text"). Duplicates will be warned in console.'
-                  : 'Keys with tab prefix (e.g., "main.text", "list.items")'
+                {{
+                  useClearKey
+                    ? '⚠️ Keys without prefix (e.g., "text" instead of "main.text"). Duplicates will be warned in console.'
+                    : 'Keys with tab prefix (e.g., "main.text", "list.items")'
                 }}
               </small>
             </div>
@@ -186,11 +171,11 @@
             </div>
           </div>
 
-          <!-- Conditional Visibility -->
           <div v-if="activeTab === 'conditional'" class="tab-pane active">
             <p class="text-muted small">
-              Demo of <code>visible</code> rule with operators (equals, not_equals, greater_than, contains, not_empty, etc.).
-              Each input below appears only when its rule matches. Try changing values above each conditional input.
+              Demo of <code>visible</code> rule with operators (equals, not_equals, greater_than, contains, not_empty,
+              etc.). Each input below appears only when its rule matches. Try changing values above each conditional
+              input.
             </p>
             <div class="row">
               <div class="col-md-6">
@@ -214,7 +199,6 @@
             </div>
           </div>
 
-          <!-- Validation -->
           <div v-if="activeTab === 'validation'" class="tab-pane active">
             <div class="row">
               <div class="col-md-6">
@@ -237,10 +221,11 @@
             </div>
           </div>
 
-          <!-- Multi-Language -->
           <div v-if="activeTab === 'multilang'" class="tab-pane active">
             <h5 class="mb-3">Per-input + multilang-section</h5>
-            <p class="text-muted small">Each input owns selector (append/prepend/top/bottom) + structural <code>multilang-section</code> block.</p>
+            <p class="text-muted small">
+              Each input owns selector (append/prepend/top/bottom) + structural <code>multilang-section</code> block.
+            </p>
             <div class="row">
               <div class="col-md-6">
                 <form @submit.prevent="onSubmit('multilang')">
@@ -265,7 +250,9 @@
             <hr class="my-4" />
 
             <h5 class="mb-3">Form-wide <code>isMultiLang</code> (global selector dedup)</h5>
-            <p class="text-muted small">Single top-level selector switches all nested multiLang inputs reactively. Per-input selectors hidden.</p>
+            <p class="text-muted small">
+              Single top-level selector switches all nested multiLang inputs reactively. Per-input selectors hidden.
+            </p>
             <div class="row">
               <div class="col-md-6">
                 <form @submit.prevent="onSubmit('multilangGlobal')">
@@ -309,30 +296,24 @@ import {
   variantsSchema
 } from './testForm/schemas';
 
-// Define available adapters (names from adapters/index.ts registry)
 const adapters = {
   native: 'native',
-  bootstrap: 'bootstrapVue2',
+  bootstrap: 'bootstrapVue3',
   'bootstrap-vue3-shim': 'bootstrap-vue3-shim',
-  bootstrapVue2: 'bootstrapVue2',
-  vuetify: 'vuetify2',
-  vuetify2: 'vuetify2',
-  tailwind2: 'tailwind2',
+  bootstrapVue3: 'bootstrapVue3',
+  vuetify: 'vuetify3',
+  vuetify3: 'vuetify3',
+  tailwind: 'tailwind3',
   tailwind3: 'tailwind3'
 };
 
-// Async import for plugin initialization
 const tryInitializePlugins = async () => {
   try {
     // eslint-disable-next-line no-console
     console.log('[TestForm] Attempting to initialize plugins...');
     const pluginsModule = await import(
       /* webpackChunkName: "form-input-plugins" */
-      // Shared @foundation widgets location (both apps alias @base/components
-      // → app-widgets). Was '@/components/vue-form-inputs-plugins', an
-      // app-LOCAL path that only existed in kontrl and broke once the plugins
-      // moved into @foundation. This dev harness is only ever built inside an
-      // app that defines the @base alias.
+      // A host app aliases @base/components to its shared widgets; this harness is only built inside such an app.
       '@base/components/vue-form-inputs-plugins'
     );
 
@@ -368,7 +349,6 @@ const TestForm = {
       isFlatten: true,
       useClearKey: false,
       formDataReady: false,
-      // i18n demo state — controls EFI locale prop in Advanced tab
       uiLocale: 'en',
       uiMessages: {
         uk: {
@@ -393,7 +373,6 @@ const TestForm = {
           'selectSearch.clear': 'Очистити'
         }
       },
-      // Per-input language state for multiLang inputs
       multiLangLanguages: {
         product_name: 'en',
         product_title: 'en',
@@ -410,9 +389,9 @@ const TestForm = {
       ],
       adapterOptions: [
         { value: 'native', text: '🔧 Plain HTML (Native)' },
-        { value: 'bootstrap', text: '🎨 Bootstrap Vue 2' },
-        { value: 'vuetify', text: '🎨 Vuetify 2 (if installed)' },
-        { value: 'tailwind2', text: '🎨 Tailwind 2 (if installed)' }
+        { value: 'bootstrap', text: '🎨 Bootstrap Vue Next' },
+        { value: 'vuetify', text: '🎨 Vuetify 3 (if installed)' },
+        { value: 'tailwind', text: '🎨 Tailwind' }
       ],
       formData: {
         basic: {
@@ -437,7 +416,6 @@ const TestForm = {
           file: null,
           checkboxgroup: [],
           spinumber: 0,
-          // New types from feature parity
           alignment: 'center',
           features: ['feature1', 'feature3'],
           eventStart: '2026-04-25T14:30',
@@ -491,7 +469,6 @@ const TestForm = {
           // Toggle to Structured collapses into `profile: { bio, website }`.
           'profile.bio': '',
           'profile.website': '',
-          // Phase 9 demo — keyed Tabs `userPrefs` (flatten=false). Initial flat dotted.
           // Toggle Structured collapses to `userPrefs: { general: {...}, notifications: {...} }`.
           'userPrefs.general.displayName': '',
           'userPrefs.general.language': 'en',
@@ -512,7 +489,6 @@ const TestForm = {
           username: '',
           email: '',
           age: '',
-          // Phase 10B demo
           companyName: 'personal',
           taxId: '',
           startDate: '',
@@ -530,17 +506,14 @@ const TestForm = {
           isAdmin: false,
           active: true,
           adminPanel: '',
-          // Phase 10A demo
           exprDemo: '',
           exprDemo2: ''
         },
         multilang: {
-          // MultiLang Section data
           section_title: { en: 'Section Title', uk: 'Назва секції' },
           section_description: { en: 'Section Description', uk: 'Опис секції' },
           section_keywords: { en: 'keywords, seo', uk: 'ключові слова' },
 
-          // Individual MultiLang inputs data - different positions
           product_name: { en: 'Product', uk: 'Товар' },
           product_title: { en: 'Product Title', uk: 'Назва товару' },
           product_description: { en: 'Product description', uk: 'Опис товару' },
@@ -592,12 +565,9 @@ const TestForm = {
   async mounted() {
     console.warn('[TestForm] ✅ MOUNTED with formData.basic keys:', Object.keys(this.formData.basic));
 
-    // Mark data as ready for child components
     this.formDataReady = true;
 
-    // Initialize plugins when component is mounted
     await tryInitializePlugins();
-    // Force update all child components after plugins are loaded
     this.$forceUpdate();
   },
 
@@ -622,7 +592,6 @@ const TestForm = {
     isFlatten(newVal, oldVal) {
       console.log('[TestForm] 📊 isFlatten changed:', oldVal, '→', newVal);
 
-      // Convert structure data when mode changes
       if (this.formData.structure && Object.keys(this.formData.structure).length > 0) {
         this.formData.structure = convertBetweenModes(
           this.formData.structure,
@@ -641,7 +610,6 @@ const TestForm = {
     useClearKey(newVal, oldVal) {
       console.log('[TestForm] 🔑 useClearKey changed:', oldVal, '→', newVal);
 
-      // Convert data only in flatten mode
       if (this.isFlatten && this.formData.structure && Object.keys(this.formData.structure).length > 0) {
         this.formData.structure = convertBetweenModes(
           this.formData.structure,
@@ -663,13 +631,19 @@ const TestForm = {
       return [
         { key: 'fw_title', type: 'text', label: 'Title', placeholder: 'Title...', multiLang: true },
         { key: 'fw_subtitle', type: 'text', label: 'Subtitle', placeholder: 'Subtitle...', multiLang: true },
-        { key: 'fw_body', type: 'textarea', label: 'Body', placeholder: 'Body...', multiLang: true, options: { rows: 4 } }
+        {
+          key: 'fw_body',
+          type: 'textarea',
+          label: 'Body',
+          placeholder: 'Body...',
+          multiLang: true,
+          options: { rows: 4 }
+        }
       ];
     },
 
     getMultilangSchema() {
       return [
-        // MultiLang Section - group of inputs with single language selector
         {
           type: 'multilang-section',
           label: 'Content Translation (Section)',
@@ -677,12 +651,17 @@ const TestForm = {
           defaultLanguage: 'en',
           inputs: [
             { key: 'section_title', type: 'text', label: 'Title', placeholder: 'Enter title...' },
-            { key: 'section_description', type: 'textarea', label: 'Description', placeholder: 'Enter description...', options: { rows: 4 } },
+            {
+              key: 'section_description',
+              type: 'textarea',
+              label: 'Description',
+              placeholder: 'Enter description...',
+              options: { rows: 4 }
+            },
             { key: 'section_keywords', type: 'text', label: 'Keywords', placeholder: 'Enter keywords...' }
           ]
         },
 
-        // Individual MultiLang Inputs - each with own language selector
         {
           key: 'product_name',
           type: 'text',
@@ -728,8 +707,7 @@ const TestForm = {
     },
 
     updateFormData(formType, newData) {
-      // Merge new data into existing — do not replace the whole object.
-      // This ensures data from other columns is not lost.
+      // Merge, do not replace: data from other columns must survive.
       this.formData[formType] = { ...this.formData[formType], ...newData };
       this.$emit(`${formType}:updated`, this.formData[formType]);
     },
@@ -751,7 +729,113 @@ const TestForm = {
 export default TestForm;
 </script>
 
-<style src="../styles/native-all.scss" lang="scss"></style>
+<!-- The dev harness' own native-adapter button group (unscoped, as it always was) -->
+<style lang="scss">
+.btn-group-native {
+  display: inline-flex;
+  vertical-align: middle;
+
+  .btn-native {
+    position: relative;
+    flex: 0 1 auto;
+    margin: 0;
+
+    &:not(:first-child) {
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+      margin-inline-start: -1px;
+    }
+
+    &:not(:last-child) {
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    &:hover,
+    &:focus {
+      z-index: 1;
+    }
+
+    &.active {
+      z-index: 2;
+    }
+  }
+}
+
+.btn-native {
+  display: inline-block;
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+  user-select: none;
+  border: 1px solid transparent;
+  padding: 0.375rem 0.75rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  border-radius: var(--efi-radius, 0.25rem);
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
+  cursor: pointer;
+
+  &:focus {
+    outline: 0;
+    box-shadow: 0 0 0 0.2rem var(--efi-color-focus-ring, var(--efi-host-color-focus-ring, rgba(0, 123, 255, 0.25)));
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.btn-native-primary {
+  color: var(--efi-color-on-primary, var(--efi-host-color-on-primary, #fff));
+  background-color: var(--efi-color-primary, var(--efi-host-color-primary, #007bff));
+  border-color: var(--efi-color-primary, var(--efi-host-color-primary, #007bff));
+
+  &:hover:not(:disabled) {
+    background-color: var(--efi-color-primary-hover, var(--efi-host-color-primary-hover, #0069d9));
+    border-color: var(--efi-color-primary-hover, var(--efi-host-color-primary-hover, #0062cc));
+  }
+
+  &.active {
+    background-color: var(--efi-color-primary-hover, var(--efi-host-color-primary-hover, #0062cc));
+    border-color: var(--efi-color-primary-hover, var(--efi-host-color-primary-hover, #005cbf));
+  }
+}
+
+.btn-native-outline-secondary {
+  color: var(--efi-color-text-muted, var(--efi-host-color-text-muted, #6c757d));
+  background-color: transparent;
+  border-color: var(--efi-color-border-strong, #6c757d);
+
+  &:hover:not(:disabled) {
+    color: var(--efi-color-on-primary, var(--efi-host-color-on-primary, #fff));
+    background-color: var(--efi-color-secondary, var(--efi-host-color-secondary, #6c757d));
+    border-color: var(--efi-color-border-strong, #6c757d);
+  }
+
+  &.active {
+    color: var(--efi-color-on-primary, var(--efi-host-color-on-primary, #fff));
+    background-color: var(--efi-color-secondary, var(--efi-host-color-secondary, #6c757d));
+    border-color: var(--efi-color-border-strong, #6c757d);
+  }
+}
+
+.btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: var(--efi-font-size-sm, 0.875rem);
+  border-radius: var(--efi-radius, 0.2rem);
+}
+
+.btn-lg {
+  padding: 0.5rem 1rem;
+  font-size: 1.25rem;
+  border-radius: var(--efi-radius, 0.3rem);
+}
+</style>
 
 <style scoped>
 .container-fluid {
@@ -763,13 +847,13 @@ export default TestForm;
 }
 
 .card {
-  border: 1px solid #dee2e6;
-  border-radius: 0.375rem;
+  border: 1px solid var(--efi-color-border, var(--efi-host-color-border, #dee2e6));
+  border-radius: var(--efi-radius, 0.375rem);
   margin-bottom: 1rem;
 }
 
 .card-header {
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--efi-color-border, var(--efi-host-color-border, #dee2e6));
   padding: 0.75rem 1rem;
 }
 
@@ -778,14 +862,14 @@ export default TestForm;
 }
 
 pre {
-  font-size: 0.875rem;
+  font-size: var(--efi-font-size-sm, 0.875rem);
   max-height: 200px;
   overflow-y: auto;
-  border-radius: 0.25rem;
+  border-radius: var(--efi-radius, 0.25rem);
 }
 
 .bg-light {
-  background-color: #f8f9fa !important;
+  background-color: var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #f8f9fa)) !important;
 }
 
 .row {

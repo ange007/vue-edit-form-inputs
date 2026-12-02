@@ -2,11 +2,7 @@
   <div class="accordion-wrapper" :class="{ 'accordion-wrapper--flush': flush }">
     <h6 v-if="label" class="accordion-label">{{ label }}</h6>
     <div class="accordion">
-      <div
-        v-for="(item, index) in items"
-        :key="getItemKey(item, index)"
-        class="accordion-item"
-      >
+      <div v-for="(item, index) in items" :key="getItemKey(item, index)" class="accordion-item">
         <button
           :id="`accordion-header-${tabId}-${index}`"
           type="button"
@@ -20,13 +16,10 @@
         >
           <span class="accordion-title">{{ getItemLabel(item, index) }}</span>
           <span class="accordion-icon" :class="{ 'accordion-icon--rotated': isOpen(index) }" aria-hidden="true">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-            >
-              <path d="M7.247 11.14l-4.796-5.481C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z" />
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+              <path
+                d="M7.247 11.14l-4.796-5.481C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"
+              />
             </svg>
           </span>
         </button>
@@ -56,9 +49,10 @@
 </template>
 
 <script>
-import { defineAsyncComponent } from 'vue';
-import _ from 'lodash';
+import { NestedEditFormInputs } from '../../../utils/nestedForm';
+import { isEqual } from '../../../utils/object';
 import { createLoggerFromOptions } from '../../../utils/Logger';
+import { instanceId } from '../../../utils/uniqueId';
 
 export default {
   name: 'Accordion',
@@ -68,7 +62,7 @@ export default {
     // `defineAsyncComponent` is not optional in Vue 3 — a component registered as a
     // bare function is a FUNCTIONAL component there, and the promise it returns is
     // rendered as the text "[object Promise]".
-    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
+    EditFormInputs: NestedEditFormInputs
   },
 
   props: {
@@ -80,7 +74,6 @@ export default {
     index: { type: Number, default: 0 },
     options: { type: Object, default: () => ({}) },
     requestParams: { type: Object, default: () => ({}) },
-    validationObserver: { type: Object, default: null },
     uiAdapter: { type: [String, Object], default: null }
   },
 
@@ -90,25 +83,25 @@ export default {
     const initialData = this.getInitialValue({});
     const schema = this.input?.toObject?.() ?? this.input;
     const items = (schema && (schema.inputs || schema.items)) || [];
-    const multiple = !!(this.input?.getOption?.('multiple', false));
-    const openFirst = !!(this.input?.getOption?.('openFirst', false));
+    const multiple = !!this.input?.getOption?.('multiple', false);
+    const openFirst = !!this.input?.getOption?.('openFirst', false);
     const defaults = [];
 
     items.forEach((item, idx) => {
- if (item && item.defaultOpen) {
-defaults.push(idx);
-}
-});
+      if (item && item.defaultOpen) {
+        defaults.push(idx);
+      }
+    });
     if (defaults.length === 0 && items.length > 0 && openFirst) {
-defaults.push(0);
-}
+      defaults.push(0);
+    }
 
     return {
       logger: createLoggerFromOptions({ logging: this.options.logging }),
       currentData: { ...initialData },
       openIndices: multiple ? defaults : defaults.slice(0, 1),
-      // Phase 10E: unique id for ARIA attribute coupling
-      tabId: `acc_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`
+      // Unique id for ARIA attribute coupling
+      tabId: instanceId('acc')
     };
   },
 
@@ -117,8 +110,8 @@ defaults.push(0);
       return this.input?.getLabel?.() ?? this.input?.label ?? '';
     },
     label() {
- return this.inputLabel;
-},
+      return this.inputLabel;
+    },
     items() {
       const schema = this.input?.toObject?.() ?? this.input;
 
@@ -141,7 +134,7 @@ defaults.push(0);
   watch: {
     modelValue: {
       handler(v) {
-        if (v && typeof v === 'object' && !_.isEqual(v, this.currentData)) {
+        if (v && typeof v === 'object' && !isEqual(v, this.currentData)) {
           this.currentData = { ...v };
         }
       },
@@ -152,12 +145,12 @@ defaults.push(0);
   methods: {
     getInitialValue(fallback = {}) {
       if (this.modelValue != null && typeof this.modelValue === 'object') {
-return this.modelValue;
-}
+        return this.modelValue;
+      }
 
       if (this.value != null && typeof this.value === 'object') {
-return this.value;
-}
+        return this.value;
+      }
 
       return fallback;
     },
@@ -184,26 +177,23 @@ return this.value;
 
     toggleItem(index) {
       if (this.isDisabled) {
-return;
-}
+        return;
+      }
 
       const idx = this.openIndices.indexOf(index);
 
       if (this.multiple) {
         if (idx >= 0) {
-this.openIndices.splice(idx, 1);
-} else {
-this.openIndices.push(index);
-}
+          this.openIndices.splice(idx, 1);
+        } else {
+          this.openIndices.push(index);
+        }
       } else {
         this.openIndices = idx >= 0 ? [] : [index];
       }
     },
 
-    /**
-     * Phase 10E: keyboard navigation for accordion headers.
-     * Up/Down arrows cycle, Home/End jump, Escape collapses current.
-     */
+    /** Header keyboard navigation: Up/Down cycle, Home/End jump, Escape collapses the current one. */
     onHeaderKeydown(event, index) {
       const total = this.items.length;
       let target = -1;
@@ -237,8 +227,8 @@ this.openIndices.push(index);
         const el = document.getElementById(`accordion-header-${this.tabId}-${target}`);
 
         if (el) {
-el.focus();
-}
+          el.focus();
+        }
       });
     },
 
@@ -257,7 +247,9 @@ el.focus();
 </script>
 
 <style scoped>
-.accordion-wrapper { width: 100%; }
+.accordion-wrapper {
+  width: 100%;
+}
 
 .accordion-label {
   font-weight: 500;
@@ -266,31 +258,31 @@ el.focus();
 }
 
 .accordion {
-  border: 1px solid var(--accordion-border, #dee2e6);
-  border-radius: 4px;
+  border: 1px solid var(--accordion-border, var(--efi-color-border, var(--efi-host-color-border, #dee2e6)));
+  border-radius: var(--efi-radius, 4px);
   /* No overflow:hidden — would clip child popovers/selects.
      Rounded corners handled per first/last accordion-item header below. */
 }
 
 .accordion-item:first-child > .accordion-header {
-  border-top-left-radius: 4px;
-  border-top-right-radius: 4px;
+  border-start-start-radius: 4px;
+  border-start-end-radius: 4px;
 }
 
 .accordion-item:last-child > .accordion-header,
 .accordion-item:last-child > .accordion-body {
-  border-bottom-left-radius: 4px;
-  border-bottom-right-radius: 4px;
+  border-end-start-radius: 4px;
+  border-end-end-radius: 4px;
 }
 
 .accordion-wrapper--flush .accordion {
-  border-left: 0;
-  border-right: 0;
+  border-inline-start: 0;
+  border-inline-end: 0;
   border-radius: 0;
 }
 
 .accordion-item + .accordion-item {
-  border-top: 1px solid var(--accordion-border, #dee2e6);
+  border-top: 1px solid var(--accordion-border, var(--efi-color-border, var(--efi-host-color-border, #dee2e6)));
 }
 
 .accordion-header {
@@ -299,11 +291,11 @@ el.focus();
   justify-content: space-between;
   width: 100%;
   padding: 0.75rem 1rem;
-  background: var(--accordion-header-bg, #f8f9fa);
+  background: var(--accordion-header-bg, var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #f8f9fa)));
   color: inherit;
   font-family: inherit;
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   border: 0;
   border-radius: 0;
   cursor: pointer;
@@ -311,7 +303,10 @@ el.focus();
 }
 
 .accordion-header:hover:not(:disabled) {
-  background: var(--accordion-header-hover-bg, #e9ecef);
+  background: var(
+    --accordion-header-hover-bg,
+    var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #e9ecef))
+  );
 }
 
 .accordion-header:disabled {
@@ -320,23 +315,30 @@ el.focus();
 }
 
 .accordion-header--open {
-  background: var(--accordion-header-open-bg, #fff);
-  border-bottom: 1px solid var(--accordion-border, #dee2e6);
+  background: var(--accordion-header-open-bg, var(--efi-color-surface, var(--efi-host-color-surface, #fff)));
+  border-bottom: 1px solid var(--accordion-border, var(--efi-color-border, var(--efi-host-color-border, #dee2e6)));
 }
 
-.accordion-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.accordion-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .accordion-icon {
   flex-shrink: 0;
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
   display: inline-flex;
   transition: transform 0.2s ease;
 }
 
-.accordion-icon--rotated { transform: rotate(180deg); }
+.accordion-icon--rotated {
+  transform: rotate(180deg);
+}
 
 .accordion-body {
   padding: 1rem;
-  background: var(--accordion-body-bg, #fff);
+  background: var(--accordion-body-bg, var(--efi-color-surface, var(--efi-host-color-surface, #fff)));
 }
 </style>

@@ -1,8 +1,5 @@
-<!-- Vuetify 3 adapter for Radio Input. Renders the full radio group (matches the shape of
-     the sibling vuetify.vue v2 adapter and what index.vue actually passes: modelValue +
-     options), not a single radio. -->
 <template>
-  <VRadioGroup
+  <v-radio-group
     :id="id"
     :model-value="modelValue"
     :label="label"
@@ -10,60 +7,61 @@
     :readonly="readonly"
     :required="required"
     :name="name"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    color="primary"
+    hide-details="auto"
     @update:model-value="handleInput"
   >
-    <VRadio
+    <v-radio
       v-for="(option, index) in options"
       :key="index"
-      :label="option.text"
+      :label="optionText(option)"
       :value="option.value"
       :disabled="option.disabled"
     />
-  </VRadioGroup>
+  </v-radio-group>
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VRadioGroup, VRadio (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VRadioGroup, VRadio are real, valid exports at runtime.
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+import { optionText } from '../../../../utils/options';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VRadioGroup, VRadio exist at runtime.
 import { VRadioGroup, VRadio } from 'vuetify/components';
 
 export interface RadioOption {
-  value: unknown
-  text: string
-  disabled?: boolean
+  value: unknown;
+  text: string;
+  disabled?: boolean;
 }
 
-interface Props {
-  id?: string
-  modelValue?: unknown
-  options?: RadioOption[]
-  label?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3RadioInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: null,
-  options: () => []
+  components: { VRadioGroup, VRadio },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: null, default: null },
+    options: { type: Array as PropType<RadioOption[]>, default: () => [] },
+    label: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    optionText,
+
+    handleInput(value: unknown): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: unknown]
-  'input': [value: unknown]
-  'change': [value: unknown]
-}>();
-
-const handleInput = (value: unknown): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

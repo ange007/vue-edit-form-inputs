@@ -1,0 +1,24 @@
+{
+  // The published declarations (npm run build:types -> dist/types/), written against Vue 3's types.
+  // The demo form is not part of the package.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/types",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "tests",
+    "examples",
+    "docs",
+    "**/*.spec.ts",
+    "**/*.test.ts",
+    "**/*.spec.js",
+    "**/*.test.js",
+    "src/components/TestForm.vue",
+    "src/components/testForm"
+  ]
+}

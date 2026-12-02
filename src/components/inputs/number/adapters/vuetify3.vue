@@ -1,6 +1,5 @@
-<!-- Vuetify 3 adapter for Number Input -->
 <template>
-  <VTextField
+  <v-text-field
     :id="id"
     :model-value="modelValue"
     type="number"
@@ -10,45 +9,53 @@
     :readonly="readonly"
     :required="required"
     :name="name"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    hide-details="auto"
+    :min="min"
+    :max="max"
+    :step="step"
     @update:model-value="handleInput"
   />
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VTextField (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VTextField is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VTextField exists at runtime.
 import { VTextField } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: number
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3NumberInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: 0
+  components: { VTextField },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: Number, default: 0 },
+    label: { type: String, default: undefined },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    errorMessage: { type: String, default: undefined },
+    min: { type: Number, default: undefined },
+    max: { type: Number, default: undefined },
+    step: { type: Number, default: undefined },
+    precision: { type: Number, default: undefined },
+    locale: { type: String, default: 'en-US' },
+    currencyPrefix: { type: String, default: '' },
+    currencySuffix: { type: String, default: '' }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    handleInput(value: number): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: number]
-  'input': [value: number]
-  'change': [value: number]
-}>();
-
-const handleInput = (value: number): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

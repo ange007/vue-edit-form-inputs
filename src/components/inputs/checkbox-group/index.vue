@@ -1,101 +1,100 @@
 <template>
-  <!-- Adapter rendering (no checkAll support in adapter mode) -->
   <component
     :is="adapterComponent"
     v-if="adapterComponent"
     :id="inputId"
+    :aria-describedby="ariaDescribedby"
     :model-value="currentValue"
     :options="items"
     :disabled="disabled"
     :required="required"
     :name="name"
     :error-message="errorMessage"
+    :error-id="errorId"
+    :readonly="adapter === 'vuetify3' ? readonly : undefined"
+    :aria-readonly="readonly ? 'true' : undefined"
+    @click.capture="onReadonlyClick"
     @update:modelValue="updateValue"
   />
 
-  <!-- Native fallback (with checkAll support) -->
-  <div v-else class="checkbox-group-wrapper">
-    <!-- Select All Checkbox -->
-    <div v-if="checkAll" class="form-check mb-2">
+  <div
+    v-else
+    class="checkbox-group-wrapper"
+    :aria-readonly="readonly ? 'true' : undefined"
+    @click.capture="onReadonlyClick"
+  >
+    <div v-if="checkAll" :class="sc('efi-check efi-mb-2')">
       <input
         type="checkbox"
-        class="form-check-input"
+        :class="sc('efi-check__input')"
         :checked="selectAll"
+        :disabled="disabled"
         :indeterminate="indeterminate"
         @change="toggleSelectAll"
       />
-      <label class="form-check-label fw-bold">
+      <label :class="sc('efi-check__label efi-bold')">
         {{ selectAllLabel }}
       </label>
     </div>
 
-    <!-- Checkboxes Group -->
     <div
+      :id="inputId"
+      :aria-describedby="ariaDescribedby"
+      role="group"
       class="checkbox-group"
       :class="{ 'checkbox-group-inline': inline }"
     >
-      <div
-        v-for="(option, index) in items"
-        :key="index"
-        class="form-check"
-        :class="{ 'form-check-inline': inline }"
-      >
+      <div v-for="(option, index) in items" :key="index" :class="sc('efi-check', { 'efi-check--inline': inline })">
         <input
-          :id="`checkbox-${index}`"
+          :id="`${inputId}-opt-${index}`"
           type="checkbox"
-          class="form-check-input"
+          :class="sc('efi-check__input')"
           :value="option.value"
+          :disabled="disabled"
+          :required="required"
           :checked="isOptionSelected(option.value)"
           @change="onUpdateCheckboxValue"
         />
         <!-- PHP CheckBoxGroupInput can send {html: '…badge…', value} for colored badges -->
         <label
           v-if="option.html"
-          :for="`checkbox-${index}`"
-          class="form-check-label"
+          :for="`${inputId}-opt-${index}`"
+          :class="sc('efi-check__label')"
           v-html="option.html"
         ></label>
-        <label v-else :for="`checkbox-${index}`" class="form-check-label">{{ option.text || option.label }}</label>
+        <label v-else :for="`${inputId}-opt-${index}`" :class="sc('efi-check__label')">{{ optionText(option) }}</label>
       </div>
     </div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
-const BootstrapCheckboxGroupAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifyCheckboxGroupAdapter = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindCheckboxGroupAdapter = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import { useShellClasses } from '../../../composables/useShellClasses';
+import { defineComponent, type PropType } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-import { getEFITexts } from '../../../utils/localeTexts';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3CheckboxGroupAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3CheckboxGroupAdapter = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
+import { optionText } from '../../../utils/options';
+import { useUiI18n } from '../../../composables/useUiI18n';
 
 // PHP CheckBoxGroupInput may send { html, value } (colored badges) or { text/label, value }.
 type CheckboxOption = { value: string; text?: string; label?: string; html?: string };
 
 export default defineComponent({
   name: 'CheckboxGroupInput',
+  setup() {
+    const { sc } = useShellClasses();
 
-  components: {
-    BootstrapCheckboxGroupAdapter,
-    Bootstrap3CheckboxGroupAdapter,
-    VuetifyCheckboxGroupAdapter,
-    Vuetify3CheckboxGroupAdapter,
-    TailwindCheckboxGroupAdapter
+    return { sc, optionText, i18n: useUiI18n() };
   },
 
   props: {
+    // id of the field's rendered error text; an adapter that wires aria-describedby takes it
+    errorId: { type: String, default: '' },
     ...baseInputProps,
     items: { type: Array as PropType<CheckboxOption[]>, default: () => [] },
     inline: { type: Boolean, default: false },
     checkAll: { type: Boolean, default: false },
-    locale: { type: String, default: 'en' }
+    locale: { type: String, default: undefined }
   },
 
   emits: ['update:modelValue', 'change', 'input', 'blur', 'focus', 'error'],
@@ -105,28 +104,17 @@ export default defineComponent({
       inputId: this.id || generateInputId(),
       selectAll: false,
       indeterminate: false,
-      currentValue: [],
-      availableAdapters: {
-        bootstrap: BootstrapCheckboxGroupAdapter,
-        bootstrap3: Bootstrap3CheckboxGroupAdapter,
-        vuetify: VuetifyCheckboxGroupAdapter,
-        vuetify3: Vuetify3CheckboxGroupAdapter,
-        tailwind: TailwindCheckboxGroupAdapter
-      }
+      currentValue: []
     };
   },
 
   computed: {
     adapterComponent() {
-      const adapters = this.availableAdapters;
-
-      return adapters[this.adapter as keyof typeof adapters] || null;
+      return resolveAdapterComponent('checkbox-group', this.adapter, null);
     },
 
     selectAllLabel() {
-      const texts = getEFITexts(this.locale).checkboxGroup;
-
-      return this.selectAll ? texts.unselectAll : texts.selectAll;
+      return this.i18n.t(this.selectAll ? 'checkboxGroup.unselectAll' : 'checkboxGroup.selectAll', [], this.locale);
     }
   },
 
@@ -134,8 +122,7 @@ export default defineComponent({
     modelValue: {
       immediate: true,
       handler(newVal) {
-        // Handle case when modelValue is a string (empty or default)
-        const value = typeof newVal === 'string' ? [] : (newVal || []);
+        const value = typeof newVal === 'string' ? [] : newVal || [];
 
         this.currentValue = value;
         this.updateSelectAllState(value);
@@ -144,6 +131,15 @@ export default defineComponent({
   },
 
   methods: {
+    // A readonly field keeps its value and stays focusable and announced (`aria-readonly`): the click that
+    // would toggle a native control is cancelled in the capture phase, and the handlers below ignore edits
+    // from controls that cannot be cancelled (a select, a third-party component).
+    onReadonlyClick(event: Event) {
+      if (this.readonly) {
+        event.preventDefault();
+      }
+    },
+
     isOptionSelected(optionValue) {
       if (Array.isArray(this.currentValue)) {
         return this.currentValue.includes(optionValue);
@@ -153,6 +149,10 @@ export default defineComponent({
     },
 
     onUpdateCheckboxValue(event) {
+      if (this.readonly) {
+        return;
+      }
+
       const target = event.target;
 
       if (target.checked) {
@@ -172,12 +172,20 @@ export default defineComponent({
     },
 
     updateValue(newVal) {
+      if (this.readonly) {
+        return;
+      }
+
       this.currentValue = newVal;
       this.updateSelectAllState(newVal);
       this.$emit('update:modelValue', newVal);
     },
 
     toggleSelectAll(event) {
+      if (this.readonly) {
+        return;
+      }
+
       const target = event.target;
 
       if (target.checked) {

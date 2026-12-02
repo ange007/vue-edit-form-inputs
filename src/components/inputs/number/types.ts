@@ -7,4 +7,6 @@ export interface NumberInputProps extends BaseInputProps {
   precision?: number;
   format?: boolean | string;
   allowNegative?: boolean;
+  currencyPrefix?: string;
+  currencySuffix?: string;
 }

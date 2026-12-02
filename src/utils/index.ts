@@ -1,92 +1,42 @@
-// Export all utilities
-export * from './vue-compat';
 export * from './helpers';
 import { version as PACKAGE_VERSION } from '../version';
 
-// Import core utilities for convenience
-import { initVueCompat } from './vue-compat';
-import {
-  objectUtils,
-  arrayUtils,
-  stringUtils,
-  numberUtils,
-  dateUtils,
-  validationUtils,
-  domUtils,
-  eventUtils,
-  colorUtils,
-  fileUtils
-} from './helpers';
+import { version as VUE_VERSION } from 'vue';
 
-// Combined utilities object
-export const utils = {
-  object: objectUtils,
-  array: arrayUtils,
-  string: stringUtils,
-  number: numberUtils,
-  date: dateUtils,
-  validation: validationUtils,
-  dom: domUtils,
-  event: eventUtils,
-  color: colorUtils,
-  file: fileUtils
-};
-
-// Initialize all utilities
-export function initUtils() {
-  const vueCompat = initVueCompat();
-
-  return {
-    vueCompat,
-    utils
-  };
-}
-
-// Package-level utilities
 export const packageUtils = {
-  // Generate unique ID
   generateId: (prefix = 'efi'): string => {
     return `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   },
 
-  // Log with package prefix
   log: (message: string, ...args: any[]): void => {
     console.log(`[VueEditFormInputs] ${message}`, ...args);
   },
 
-  // Warn with package prefix
   warn: (message: string, ...args: any[]): void => {
     console.warn(`[VueEditFormInputs] ${message}`, ...args);
   },
 
-  // Error with package prefix
   error: (message: string, ...args: any[]): void => {
     console.error(`[VueEditFormInputs] ${message}`, ...args);
   },
 
-  // Get package version
   getVersion: (): string => PACKAGE_VERSION,
 
-  // Check browser compatibility
   checkBrowserSupport: (): { supported: boolean; issues: string[] } => {
     const issues: string[] = [];
 
-    // Check ES6 Promise support
     if (!window.Promise) {
       issues.push('Promise not supported');
     }
 
-    // Check Proxy support (required for Vue 3)
     if (!window.Proxy) {
       issues.push('Proxy not supported (required for Vue 3)');
     }
 
-    // Check Map/Set support
     if (!window.Map || !window.Set) {
       issues.push('Map/Set not supported');
     }
 
-    // Check Symbol support
     if (!window.Symbol) {
       issues.push('Symbol not supported');
     }
@@ -97,9 +47,8 @@ export const packageUtils = {
     };
   },
 
-  // Check required dependencies
   checkDependencies: (): { missing: string[]; available: string[] } => {
-    const dependencies = ['lodash', 'vue-demi'];
+    const dependencies = ['vue'];
     const missing: string[] = [];
     const available: string[] = [];
 
@@ -115,18 +64,14 @@ export const packageUtils = {
     return { missing, available };
   },
 
-  // Collect debug information
   getDebugInfo: () => {
-    const vueCompat = initVueCompat();
     const browserSupport = packageUtils.checkBrowserSupport();
     const dependencies = packageUtils.checkDependencies();
 
     return {
       version: packageUtils.getVersion(),
       vue: {
-        version: vueCompat.version,
-        isVue2: vueCompat.isVue2,
-        isVue3: vueCompat.isVue3
+        version: VUE_VERSION
       },
       browser: browserSupport,
       dependencies,
@@ -135,13 +80,11 @@ export const packageUtils = {
   }
 };
 
-// Package constants
 export const PACKAGE_CONSTANTS = {
   NAME: 'vue-edit-form-inputs',
   VERSION: PACKAGE_VERSION,
   AUTHOR: 'Your Name',
 
-  // Default settings
   DEFAULTS: {
     DEBOUNCE_DELAY: 500,
     VALIDATION_DELAY: 300,
@@ -150,7 +93,6 @@ export const PACKAGE_CONSTANTS = {
     CACHE_TIMEOUT: 5000
   },
 
-  // Event names
   EVENTS: {
     INPUT_CHANGE: 'input:change',
     FORM_UPDATE: 'form:update',
@@ -159,7 +101,6 @@ export const PACKAGE_CONSTANTS = {
     COMPONENT_UNMOUNT: 'component:unmount'
   },
 
-  // CSS classes
   CSS_CLASSES: {
     CONTAINER: 'vue-edit-form-inputs',
     INPUT: 'vue-edit-form-input',
@@ -168,7 +109,6 @@ export const PACKAGE_CONSTANTS = {
     LOADING: 'vue-edit-form-loading'
   },
 
-  // Data attributes
   DATA_ATTRIBUTES: {
     TYPE: 'data-efi-type',
     KEY: 'data-efi-key',
@@ -177,7 +117,6 @@ export const PACKAGE_CONSTANTS = {
   }
 };
 
-// Error type enum
 export enum ErrorTypes {
   VALIDATION_ERROR = 'VALIDATION_ERROR',
   SCHEMA_ERROR = 'SCHEMA_ERROR',
@@ -186,11 +125,10 @@ export enum ErrorTypes {
   DEPENDENCY_ERROR = 'DEPENDENCY_ERROR'
 }
 
-// Package error class
 export class PackageError extends Error {
-  public type: ErrorTypes
-  public details?: any
-  public timestamp: Date
+  public type: ErrorTypes;
+  public details?: any;
+  public timestamp: Date;
 
   constructor(type: ErrorTypes, message: string, details?: any) {
     super(message);
@@ -216,29 +154,24 @@ export class PackageError extends Error {
   }
 }
 
-// Factory for creating package errors
 export function createPackageError(type: ErrorTypes, message: string, details?: any): PackageError {
   return new PackageError(type, message, details);
 }
 
-// Error handler
 export const errorHandler = {
-  // Handle an error
   handle: (error: Error | PackageError, context?: string): void => {
     const isPackageError = error instanceof PackageError;
-    const errorInfo = isPackageError ? error.toJSON() : {
-      name: error.name,
-      message: error.message,
-      stack: error.stack
-    };
+    const errorInfo = isPackageError
+      ? error.toJSON()
+      : {
+          name: error.name,
+          message: error.message,
+          stack: error.stack
+        };
 
     packageUtils.error(`Error${context ? ` in ${context}` : ''}:`, errorInfo);
-
-    // Can be extended to send errors to a server
-    // sendErrorToServer(errorInfo)
   },
 
-  // Create and handle an error
   create: (type: ErrorTypes, message: string, details?: any, context?: string): PackageError => {
     const error = createPackageError(type, message, details);
 
@@ -248,11 +181,9 @@ export const errorHandler = {
   }
 };
 
-// Package event bus
 export class PackageEventBus {
-  private events: Map<string, Array<(...args: any[]) => void>> = new Map()
+  private events: Map<string, Array<(...args: any[]) => void>> = new Map();
 
-  // Subscribe to an event; returns unsubscribe function
   on(event: string, callback: (...args: any[]) => void): () => void {
     if (!this.events.has(event)) {
       this.events.set(event, []);
@@ -273,7 +204,6 @@ export class PackageEventBus {
     };
   }
 
-  // Subscribe once; auto-unsubscribes after first call
   once(event: string, callback: (...args: any[]) => void): void {
     const unsubscribe = this.on(event, (...args: any[]) => {
       callback(...args);
@@ -281,7 +211,6 @@ export class PackageEventBus {
     });
   }
 
-  // Emit an event
   emit(event: string, ...args: any[]): void {
     const callbacks = this.events.get(event);
 
@@ -296,21 +225,17 @@ export class PackageEventBus {
     }
   }
 
-  // Remove all listeners for an event
   off(event: string): void {
     this.events.delete(event);
   }
 
-  // Clear all events
   clear(): void {
     this.events.clear();
   }
 
-  // Get list of registered event names
   getEvents(): string[] {
     return Array.from(this.events.keys());
   }
 }
 
-// Global event bus instance
 export const globalEventBus = new PackageEventBus();

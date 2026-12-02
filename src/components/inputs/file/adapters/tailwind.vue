@@ -1,10 +1,9 @@
-<!-- Tailwind adapter for File Input. Plain HTML + Tailwind utility classes — no framework
-     package dependency (works with any Tailwind setup, nothing to install).
-     Native <input type="file"> is uncontrolled (browsers refuse to set .value), so this
-     adapter never binds :value — it only reads event.target.files on change. -->
+<!-- A native <input type="file"> is uncontrolled (browsers refuse to set .value): never bind :value, read event.target.files on change. -->
 <template>
   <div>
-    <label v-if="label" :for="id" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+    <label v-if="label" :for="id" class="block text-sm font-medium text-[color:var(--efi-color-text,#333)] mb-1">{{
+      label
+    }}</label>
     <input
       :id="id"
       type="file"
@@ -13,17 +12,22 @@
       :disabled="disabled"
       :required="required"
       :name="name"
-      class="block w-full text-sm text-gray-900 border rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-3 file:border-0 file:bg-gray-100 file:text-sm file:font-medium"
-      :class="errorMessage ? 'border-red-500' : 'border-gray-300'"
+      class="block w-full text-sm text-[color:var(--efi-color-text,#333)] border rounded-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-3 file:border-0 file:bg-[color:var(--efi-color-surface-muted,#f5f5f5)] file:text-[color:var(--efi-color-text,#333)] file:text-sm file:font-medium"
+      :aria-invalid="errorMessage ? 'true' : undefined"
+      :aria-describedby="ariaDescribedby"
+      :class="
+        errorMessage
+          ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+          : 'border-[color:var(--efi-color-border,#ced4da)]'
+      "
       @change="onChange"
     />
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { baseAdapterProps, baseAdapterEmits, createValueHandlers } from '../../../../composables/adapterHelpers';
+import { baseAdapterProps, baseAdapterEmits } from '../../../../composables/adapterHelpers';
 
 export default defineComponent({
   name: 'TailwindFileInput',
@@ -36,19 +40,15 @@ export default defineComponent({
 
   emits: baseAdapterEmits,
 
-  setup(props, { emit }) {
-    const { handleInput, handleChange } = createValueHandlers(emit);
+  methods: {
+    onChange(event: Event): void {
+      const files = (event.target as HTMLInputElement).files;
+      const value: File | FileList | null = this.multiple ? files : (files?.[0] ?? null);
 
-    const onChange = (event: Event): void => {
-      const target = event.target as HTMLInputElement;
-      const files = target.files;
-      const value: File | FileList | null = props.multiple ? files : (files?.[0] ?? null);
-
-      handleInput(value);
-      handleChange(value);
-    };
-
-    return { onChange };
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
   }
 });
 </script>

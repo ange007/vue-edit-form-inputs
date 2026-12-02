@@ -1,22 +1,16 @@
 <template>
-  <select
-    v-model="localValue"
-    :class="['language-selector', selectorClass]"
-  >
-    <option
-      v-for="option in languageOptions"
-      :key="option.value"
-      :value="option.value"
-    >
+  <select v-model="localValue" :class="['efi-language-selector', selectorClass]" :aria-label="label">
+    <option v-for="option in languageOptions" :key="option.value" :value="option.value">
       {{ option.text }}
     </option>
   </select>
 </template>
 
 <script>
-import { computed } from 'vue';
+import { defineComponent } from 'vue';
+import { useUiI18n } from '../../composables/useUiI18n';
 
-export default {
+export default defineComponent({
   name: 'LanguageSelector',
 
   props: {
@@ -41,41 +35,47 @@ export default {
       type: String,
       default: 'append',
       validator: value => ['prepend', 'append', 'top', 'bottom', 'none'].includes(value)
+    },
+    // empty: the translated `languageSelector.label` of the form language
+    ariaLabel: {
+      type: String,
+      default: ''
     }
   },
 
-  emits: ['update:modelValue', 'input'],
+  emits: ['update:modelValue'],
 
-  setup(props, { emit }) {
-    const localValue = computed({
-      get: () => props.modelValue,
-      set: value => {
-        emit('update:modelValue', value);
-        emit('input', value); // Vue 2 v-model compat
+  setup() {
+    return { i18n: useUiI18n() };
+  },
+
+  computed: {
+    label() {
+      return this.ariaLabel || this.i18n.t('languageSelector.label');
+    },
+
+    localValue: {
+      get() {
+        return this.modelValue;
+      },
+      set(value) {
+        this.$emit('update:modelValue', value);
       }
-    });
+    },
 
-    const languageOptions = computed(() => {
-      return props.options.map(opt => {
+    languageOptions() {
+      return this.options.map(opt => {
         if (typeof opt === 'string') {
           return { value: opt, text: opt.toUpperCase() };
         }
 
         return opt;
       });
-    });
+    },
 
-    const selectorClass = computed(() => {
-      return `language-selector-${props.size} language-selector-${props.position}`;
-    });
-
-    return {
-      localValue,
-      languageOptions,
-      selectorClass
-    };
+    selectorClass() {
+      return `efi-language-selector-${this.size} efi-language-selector-${this.position}`;
+    }
   }
-};
+});
 </script>
-
-<style src="../../styles/language-selector.scss" lang="scss" scoped></style>

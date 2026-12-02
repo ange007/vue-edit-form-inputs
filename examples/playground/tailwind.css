@@ -1,0 +1,12 @@
+/*
+ * The Tailwind CSS of the demo. The tailwind adapter only emits utility classes, so the host has to
+ * generate them: `source(none)` turns the automatic scan off and the @source lines name the adapter
+ * sources (the field components, the structures and the adapter object). Dark mode follows the
+ * demo's own `data-theme="dark"` attribute.
+ */
+@import "tailwindcss" source(none);
+
+@source "../../src/components";
+@source "../../src/adapters";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));

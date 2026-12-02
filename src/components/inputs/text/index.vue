@@ -1,13 +1,14 @@
 <!-- eslint-disable vue/valid-v-slot -->
 <template>
-  <div>
-    <!-- Use adapter (handles multiLang internally if enabled) -->
+  <div :class="{ 'efi-password-group': isPassword && !revealInAdapter }">
+    <!-- The adapter handles multiLang internally if enabled. A password field is the adapter plus a reveal
+         button, spaced from it and aligned to its top. -->
     <component
       :is="adapterComponent"
-      v-if="adapterComponent"
       :id="inputId"
-      :model-value="modelValue"
-      :type="type"
+      :aria-describedby="ariaDescribedby"
+      :model-value="adapterModelValue"
+      :type="inputType"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
@@ -15,9 +16,13 @@
       :min-length="minLength"
       :max-length="maxLength"
       :pattern="pattern"
-      :autocomplete="autocomplete"
+      :inputmode="inputmode"
+      :autocomplete="effectiveAutocomplete"
       :trim="trim"
+      :mask="mask"
       :error-message="errorMessage"
+      :error-id="errorId"
+      v-bind="revealProps"
       :multi-lang="multiLang"
       :current-language="currentLanguage"
       :available-languages="availableLanguages"
@@ -25,60 +30,49 @@
       @update:modelValue="handleInput"
       @change="handleChange"
       @update:currentLanguage="$emit('update:currentLanguage', $event)"
+      @toggle-reveal="togglePasswordVisibility"
     />
-
-    <!-- Fallback: native HTML without multiLang -->
-    <input
-      v-else
-      :id="inputId"
-      :type="type"
-      :value="modelValue"
-      :placeholder="placeholder"
+    <!-- An adapter without its own in-field reveal gets this button next to it. Disabled with the field; a
+         readonly password can still be revealed (reading it changes nothing). -->
+    <button
+      v-if="isPassword && !revealInAdapter"
+      type="button"
+      class="efi-password-reveal"
+      :class="sc('efi-btn efi-btn--sm efi-btn--outline-secondary')"
+      :aria-label="revealButtonLabel"
+      :aria-controls="inputId"
+      :title="revealButtonLabel"
       :disabled="disabled"
-      :readonly="readonly"
-      :required="required"
-      :minlength="minLength"
-      :maxlength="maxLength"
-      :pattern="pattern"
-      :autocomplete="autocomplete"
-      @input="handleInputEvent"
-      @change="handleChangeEvent"
-    />
+      @click="togglePasswordVisibility"
+    >
+      <reveal-icon :revealed="showPassword" />
+    </button>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
+import { defineComponent, type PropType } from 'vue';
+import { useShellClasses } from '../../../composables/useShellClasses';
+import { useUiI18n } from '../../../composables/useUiI18n';
 import NativeAdapter from './adapters/native.vue';
-// bootstrap-vue (Vue 2) and Vuetify 2 adapters reference components that DON'T exist in
-// bootstrap-vue-next (e.g. `<b-form-datepicker>`, `<b-card>`) — Vue 2's BootstrapVue ships them,
-// bootstrap-vue-next dropped some (datepicker, card-sub-title, sidebar, …). Loading these
-// adapters eagerly breaks the Vue 3 production build: the template references an unregistered
-// component and Vite's SFC parser dies even if the component is never rendered. Lazy import
-// keeps them out of the bundle entirely for Vue 3 hosts — the same logic that already gates the
-// bootstrap-vue-next / Vuetify 3 adapters below.
-const BootstrapAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifyAdapter = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindAdapter = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import RevealIcon from './RevealIcon.vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3Adapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3Adapter = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
+import { DEFAULT_LANGUAGES } from '../../../utils/defaultLanguages';
+import { readLanguageValue, writeLanguageValue } from '../../../utils/form/inputValue';
 
 export default defineComponent({
   name: 'TextInput',
 
   components: {
-    NativeAdapter,
-    BootstrapAdapter,
-    Bootstrap3Adapter,
-    VuetifyAdapter,
-    Vuetify3Adapter,
-    TailwindAdapter
+    RevealIcon,
+    NativeAdapter
+  },
+
+  setup() {
+    const { sc } = useShellClasses();
+
+    return { sc, i18n: useUiI18n() };
   },
 
   props: {
@@ -86,7 +80,8 @@ export default defineComponent({
     type: {
       type: String,
       default: 'text',
-      validator: (value: string) => ['text', 'email', 'password', 'tel', 'url', 'search', 'number'].includes(value)
+      validator: (value: string) =>
+        ['text', 'email', 'password', 'tel', 'url', 'search', 'number', 'hidden'].includes(value)
     },
     minLength: {
       type: Number,
@@ -104,9 +99,19 @@ export default defineComponent({
       type: String,
       default: undefined
     },
+    mask: {
+      type: String,
+      default: undefined
+    },
     trim: {
       type: Boolean,
       default: false
+    },
+    // Id of the rendered error text, passed by EditFormInputs; empty falls back to `${id}_error`
+    // in the native adapter.
+    errorId: {
+      type: String,
+      default: ''
     },
     multiLang: {
       type: Boolean,
@@ -118,7 +123,7 @@ export default defineComponent({
     },
     availableLanguages: {
       type: Array,
-      default: () => ['en', 'uk']
+      default: () => [...DEFAULT_LANGUAGES]
     },
     languageSelectorPosition: {
       type: String as PropType<'prepend' | 'append' | 'top' | 'bottom'>,
@@ -131,46 +136,145 @@ export default defineComponent({
 
   data() {
     return {
-      inputId: this.id || generateInputId(),
-      availableAdapters: {
-        native: NativeAdapter,
-        bootstrap: BootstrapAdapter,
-        bootstrap3: Bootstrap3Adapter,
-        vuetify: VuetifyAdapter,
-        vuetify3: Vuetify3Adapter,
-        tailwind: TailwindAdapter
-      }
+      showPassword: false,
+      inputId: this.id || generateInputId()
     };
   },
 
   computed: {
     adapterComponent(): unknown {
-      const adapters = this.availableAdapters;
+      return resolveAdapterComponent('text', this.adapter, NativeAdapter);
+    },
 
-      return adapters[this.adapter as keyof typeof adapters] || null;
+    // The native adapter keeps its own per-language state and language selector, so it gets the whole
+    // multilang value. Every other adapter (bootstrap3, vuetify3, tailwind) is a plain single-value control:
+    // it gets the string of the current language and what it emits is written back into that key only.
+    adapterHandlesLanguages(): boolean {
+      return this.adapterComponent === NativeAdapter;
+    },
+
+    adapterModelValue(): unknown {
+      if (this.multiLang && !this.adapterHandlesLanguages) {
+        return readLanguageValue(this.modelValue, this.currentLanguage || 'en');
+      }
+
+      return this.modelValue;
+    },
+
+    inputmode(): string | undefined {
+      return this.type === 'tel' ? 'tel' : undefined;
+    },
+
+    // Explicit autocomplete prop wins; type="password" falls back to "new-password"
+    // (so browser password managers don't fill in a stored password).
+    effectiveAutocomplete(): string | undefined {
+      if (this.type === 'password') {
+        return this.autocomplete || 'new-password';
+      }
+
+      return this.autocomplete;
+    },
+
+    inputType(): string {
+      if (this.type === 'password') {
+        return this.showPassword ? 'text' : 'password';
+      }
+
+      return this.type;
+    },
+
+    isPassword(): boolean {
+      return this.type === 'password';
+    },
+
+    // Every adapter of the package draws the reveal button inside the field (an input group, the append slot, ...).
+    // The native one cannot while it draws the language selector of a multilang field.
+    revealInAdapter(): boolean {
+      return this.isPassword && !(this.multiLang && this.adapterHandlesLanguages);
+    },
+
+    revealProps(): Record<string, unknown> {
+      return this.revealInAdapter
+        ? { revealable: true, revealed: this.showPassword, revealLabel: this.revealButtonLabel }
+        : {};
+    },
+
+    revealButtonLabel(): string {
+      return this.i18n.t(this.showPassword ? 'text.hidePassword' : 'text.showPassword');
     }
   },
 
   methods: {
+    togglePasswordVisibility(): void {
+      this.showPassword = !this.showPassword;
+    },
+
+    normalizeValue(value: string | Record<string, string>): string | Record<string, string> {
+      if (this.trim && typeof value === 'string') {
+        value = value.trim();
+      }
+
+      if (this.mask && typeof value === 'string' && value !== '') {
+        value = this.formatMask(value);
+      }
+
+      return value;
+    },
+
+    // A string from a single-value adapter on a multilang field goes into the current language's key only.
+    toLanguageValue(value: string | Record<string, string>): string | Record<string, string> {
+      if (this.multiLang && !this.adapterHandlesLanguages && (typeof value === 'string' || typeof value === 'number')) {
+        return writeLanguageValue(this.modelValue, this.currentLanguage || 'en', value) as Record<string, string>;
+      }
+
+      return value;
+    },
+
     handleInput(value: string | Record<string, string>): void {
-      this.$emit('update:modelValue', value);
+      this.$emit('update:modelValue', this.toLanguageValue(this.normalizeValue(value)));
     },
 
     handleChange(value: string | Record<string, string>): void {
-      this.$emit('change', value);
+      this.$emit('change', this.toLanguageValue(this.normalizeValue(value)));
     },
 
-    handleInputEvent(event: Event): void {
-      const target = event.target as HTMLInputElement;
+    formatMask(value: string): string {
+      const raw = value.replace(/\D/g, '');
+      let result = '';
+      let ri = 0;
 
-      this.handleInput(target.value);
-    },
+      for (let i = 0; i < this.mask.length && ri < raw.length; i++) {
+        const c = this.mask[i];
 
-    handleChangeEvent(event: Event): void {
-      const target = event.target as HTMLInputElement;
+        if (c === '9') {
+          result += raw[ri++];
+        } else {
+          result += c;
+        }
+      }
 
-      this.handleChange(target.value);
+      return result;
     }
   }
 });
 </script>
+
+<style scoped>
+.efi-password-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.efi-password-group > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.efi-password-reveal {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+</style>

@@ -1,0 +1,106 @@
+@use "mixins" as *;
+
+@include twin(efi-btn, btn) {
+  display: inline-block;
+  padding: var(--efi-spacing-1, 0.375rem) var(--efi-spacing-3, 0.75rem);
+  font-family: var(--efi-font-family, inherit);
+  font-size: var(--efi-font-size, 1rem);
+  line-height: var(--efi-line-height, 1.5);
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  color: token(color-text, #212529);
+  background-color: transparent;
+  border: var(--efi-border-width, 1px) var(--efi-border-style, solid) transparent;
+  border-radius: var(--efi-radius, 0.375rem);
+
+  &:disabled {
+    opacity: 0.65;
+    pointer-events: none;
+  }
+}
+@include twin(efi-btn--sm, btn-sm) {
+  padding: 0.25rem 0.5rem;
+  font-size: var(--efi-font-size-sm, 0.875rem);
+}
+@include twin(efi-btn--primary, btn-primary) {
+  color: token(color-on-primary, #fff);
+  background-color: token(color-primary, #0d6efd);
+  border-color: token(color-primary, #0d6efd);
+
+  &:hover {
+    background-color: token(color-primary-hover, #0b5ed7);
+    border-color: token(color-primary-hover, #0a58ca);
+  }
+}
+@include twin(efi-btn--danger, btn-danger) {
+  color: token(color-on-primary, #fff);
+  background-color: token(color-danger, #dc3545);
+  border-color: token(color-danger, #dc3545);
+
+  &:hover {
+    background-color: token(color-danger-hover, #bb2d3b);
+    border-color: token(color-danger-hover, #b02a37);
+  }
+}
+@include twin(efi-btn--link, btn-link) {
+  color: token(color-primary, #0d6efd);
+  text-decoration: underline;
+}
+
+// outline variants: name -> the colour (with its light fallback)
+$outline-buttons: (
+  primary: token(color-primary, #0d6efd),
+  secondary: token(color-secondary, #6c757d),
+  danger: token(color-danger, #dc3545),
+  info: token(color-info, #17a2b8)
+);
+
+@each $name, $colour in $outline-buttons {
+  @include twin(efi-btn--outline-#{$name}, btn-outline-#{$name}) {
+    color: $colour;
+    border-color: $colour;
+  }
+}
+@each $name, $colour in $outline-buttons {
+  @include twin(efi-btn--outline-#{$name}, btn-outline-#{$name}, ":hover") {
+    color: token(color-on-primary, #fff);
+    background-color: $colour;
+  }
+}
+
+:where(.efi-btn-group) {
+  display: inline-flex;
+  vertical-align: middle;
+}
+:where(.efi-btn-group--sm) > .efi-btn:not(.btn) {
+  padding: 0.25rem 0.5rem;
+  font-size: var(--efi-font-size-sm, 0.875rem);
+}
+:where(.efi-btn-group--vertical) {
+  flex-direction: column;
+  align-items: flex-start;
+}
+:where(.efi-btn-group) > .efi-btn:not(.btn) {
+  &:not(:first-child) {
+    margin-inline-start: -1px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  &:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+/* a pressed / current choice of a button group (Bootstrap's `active` on the Bootstrap adapter); after the hover rules, same specificity */
+@include twin(efi-btn, btn) {
+  &.efi-active {
+    color: token(color-on-primary, #fff);
+    background-color: token(color-primary, #0d6efd);
+    border-color: token(color-primary, #0d6efd);
+  }
+}

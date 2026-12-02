@@ -1,9 +1,9 @@
 <template>
-  <!-- Bootstrap/custom adapter: handles date, date-range (two pickers), etc. -->
   <component
     :is="adapterComponent"
     v-if="adapterComponent && type !== 'date-time'"
     :id="inputId"
+    :aria-describedby="ariaDescribedby"
     :model-value="modelValue"
     :type="type"
     :range="effectiveRange"
@@ -17,7 +17,6 @@
     :placeholder="placeholder"
     :error-message="errorMessage"
     @update:modelValue="handleInput"
-    @input="handleInput"
     @change="handleChange"
   />
   <!-- Native fallback:
@@ -27,6 +26,8 @@
   <input
     v-else
     :id="inputId"
+    :class="sc('efi-control')"
+    :aria-describedby="ariaDescribedby"
     :type="nativeType"
     :value="nativeValue"
     :min="min"
@@ -40,29 +41,24 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent } from 'vue';
-const BootstrapDateInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifyDateInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindDateInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import { defineComponent } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
+import { resolveAdapterComponent } from '../../../adapters/components';
+import { useShellClasses } from '../../../composables/useShellClasses';
 
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3Adapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3Adapter = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+/**
+ * The server (MySQL DATETIME) sends `YYYY-MM-DD HH:mm[:ss]`, but the native
+ * `datetime-local` input only accepts `YYYY-MM-DDTHH:mm` — anything else renders as an
+ * empty field. Normalize both space forms; a value that already has the `T` passes through.
+ * DATETIME(fsp) fractional seconds are trimmed: native datetime-local (without the
+ * `step` attribute) keeps `HH:mm`, and `:ss.fff` would be rejected as an invalid value.
+ */
+function normalizeServerDateTime(value: string): string {
+  return value.replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/, '$1T$2');
+}
 
 export default defineComponent({
   name: 'DateInput',
-
-  components: {
-    BootstrapDateInput,
-    Bootstrap3Adapter,
-    VuetifyDateInput,
-    Vuetify3Adapter,
-    TailwindDateInput
-  },
 
   props: {
     ...baseInputProps,
@@ -97,61 +93,61 @@ export default defineComponent({
     }
   },
 
+  // `input` is a legacy no-op: it is declared for public-contract compatibility
+  // but this wrapper no longer emits it (see handleInput).
   emits: ['update:modelValue', 'change', 'input', 'blur', 'focus', 'error'],
+
+  setup() {
+    const { sc } = useShellClasses();
+
+    return { sc };
+  },
 
   data() {
     return {
-      inputId: this.id || generateInputId(),
-      availableAdapters: {
-        bootstrap: BootstrapDateInput,
-        bootstrap3: Bootstrap3Adapter,
-        vuetify: VuetifyDateInput,
-        vuetify3: Vuetify3Adapter,
-        tailwind: TailwindDateInput,
-        native: null
-      }
+      inputId: this.id || generateInputId()
     };
   },
 
   computed: {
     adapterComponent() {
-      const adapters = this.availableAdapters;
-
-      return adapters[this.adapter as keyof typeof adapters] || null;
+      return resolveAdapterComponent('date', this.adapter, null);
     },
 
-    // date-range type implicitly means range mode even without explicit range: true prop
     effectiveRange(): boolean {
       return this.range || this.type === 'date-range';
     },
 
-    // For native <input> fallback: map our types to valid HTML input types
     nativeType(): string {
       if (this.type === 'date-time') {
-return 'datetime-local';
-}
+        return 'datetime-local';
+      }
 
       if (this.type === 'date-range') {
-return 'date';
-} // best effort — single picker
+        return 'date';
+      }
 
       return this.type;
     },
 
-    // For date-range range value {start, end} extract start for native fallback
     nativeValue(): string {
       if (this.type === 'date-range' && typeof this.modelValue === 'object' && this.modelValue) {
         return (this.modelValue as any).start || '';
       }
 
-      return typeof this.modelValue === 'string' ? this.modelValue : '';
+      if (typeof this.modelValue !== 'string') {
+        return '';
+      }
+
+      return this.type === 'date-time' ? normalizeServerDateTime(this.modelValue) : this.modelValue;
     }
   },
 
   methods: {
     handleInput(value: any) {
+      // Single event per change (dual-binding note: EditFormInputs binds both
+      // `@input` and `@update:modelValue` to the same onInput handler).
       this.$emit('update:modelValue', value);
-      this.$emit('input', value);
     },
 
     handleChange(value: any) {

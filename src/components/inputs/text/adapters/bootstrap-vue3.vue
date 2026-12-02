@@ -1,8 +1,40 @@
-<!-- bootstrap-vue-next (Bootstrap Vue 3) adapter for Text Input. Vue3 v-model convention:
-     :model-value + @update:model-value (matches bootstrap-vue-next's actual API). -->
 <template>
-  <BFormInput
+  <!-- A password field: the reveal button sits in the input group's append, fused with the input. -->
+  <b-input-group v-if="revealable">
+    <b-form-input
+      :id="id"
+      :aria-describedby="ariaDescribedby"
+      :type="type"
+      :model-value="modelValue"
+      :placeholder="placeholder"
+      :disabled="disabled"
+      :readonly="readonly"
+      :required="required"
+      :name="name"
+      :state="errorMessage ? false : null"
+      @update:model-value="handleInput"
+      @change="handleChange"
+      @blur="handleBlur"
+      @focus="handleFocus"
+    />
+    <template #append>
+      <b-button
+        variant="outline-secondary"
+        class="efi-password-reveal"
+        :disabled="disabled"
+        :aria-label="revealLabel"
+        :aria-controls="id"
+        :title="revealLabel"
+        @click="$emit('toggle-reveal')"
+      >
+        <reveal-icon :revealed="revealed" />
+      </b-button>
+    </template>
+  </b-input-group>
+  <b-form-input
+    v-else
     :id="id"
+    :aria-describedby="ariaDescribedby"
     :type="type"
     :model-value="modelValue"
     :placeholder="placeholder"
@@ -18,61 +50,55 @@
   />
 </template>
 
-<script setup lang="ts">
-// TS module-resolution gap between bootstrap-vue-next's package metadata and this project's
-// tsconfig (the export genuinely exists and works at runtime/bundling — verified in
-// node_modules/bootstrap-vue-next/dist/components/index.d.ts). Only tsc's type-check is affected.
-// @ts-expect-error — see comment above; BFormInput is a real, valid export at runtime.
-import { BFormInput } from 'bootstrap-vue-next';
+<script lang="ts">
+import { defineComponent } from 'vue';
+import RevealIcon from '../RevealIcon.vue';
+// bootstrap-vue-next's package metadata does not resolve under this tsconfig (the export exists at runtime).
+// @ts-expect-error — TS resolution gap only; BFormInput, BInputGroup and BButton exist at runtime.
+import { BFormInput, BInputGroup, BButton } from 'bootstrap-vue-next';
 
-interface Props {
-  id?: string
-  modelValue?: string | number
-  type?: string
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'BootstrapVue3TextInput',
 
-const props = withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: '',
-  type: 'text',
-  label: '',
-  placeholder: '',
-  disabled: false,
-  readonly: false,
-  required: false,
-  name: '',
-  errorMessage: ''
+  components: { BFormInput, BInputGroup, BButton, RevealIcon },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: [String, Number], default: '' },
+    type: { type: String, default: 'text' },
+    label: { type: String, default: '' },
+    placeholder: { type: String, default: '' },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: '' },
+    errorMessage: { type: String, default: '' },
+    ariaDescribedby: { type: String, default: undefined },
+    // A password field: the form asks the adapter for the reveal button inside the field.
+    revealable: { type: Boolean, default: false },
+    revealed: { type: Boolean, default: false },
+    revealLabel: { type: String, default: '' }
+  },
+
+  emits: ['update:modelValue', 'input', 'change', 'blur', 'focus', 'toggle-reveal'],
+
+  methods: {
+    handleInput(value: string | number): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: string | number): void {
+      this.$emit('change', value);
+    },
+
+    handleBlur(event: Event): void {
+      this.$emit('blur', event);
+    },
+
+    handleFocus(event: Event): void {
+      this.$emit('focus', event);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string | number]
-  'input': [value: string | number]
-  'change': [value: string | number]
-  'blur': [event: Event]
-  'focus': [event: Event]
-}>();
-
-const handleInput = (value: string | number): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: string | number): void => {
-  emit('change', value);
-};
-
-const handleBlur = (event: Event): void => {
-  emit('blur', event);
-};
-
-const handleFocus = (event: Event): void => {
-  emit('focus', event);
-};
 </script>

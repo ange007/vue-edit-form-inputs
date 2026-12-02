@@ -1,5 +1,5 @@
 <template>
-  <div class="efi-gradient">
+  <div class="efi-gradient" role="group" :aria-describedby="ariaDescribedby">
     <div class="efi-gradient__preview" :style="{ background: previewCss }"></div>
 
     <div class="efi-gradient__row">
@@ -28,17 +28,13 @@
     </div>
 
     <div class="efi-gradient__stops">
-      <div
-        v-for="(stop, i) in value.stops"
-        :key="i"
-        class="efi-gradient__stop"
-      >
+      <div v-for="(stop, i) in value.stops" :key="i" class="efi-gradient__stop">
         <color-input
           class="efi-gradient__stop-color"
           :model-value="stop.color"
           :disabled="disabled"
           :adapter="adapter"
-          @update:modelValue="(v) => onStopColor(v, i)"
+          @update:modelValue="v => onStopColor(v, i)"
         />
         <div class="efi-gradient__stop-pos">
           <range-input
@@ -48,7 +44,7 @@
             :step="1"
             :disabled="disabled"
             :adapter="adapter"
-            @update:modelValue="(v) => onStopPos(v, i)"
+            @update:modelValue="v => onStopPos(v, i)"
           />
         </div>
         <span class="efi-gradient__stop-pct">{{ stop.position }}%</span>
@@ -64,12 +60,7 @@
       </div>
     </div>
 
-    <button
-      type="button"
-      class="efi-gradient__add"
-      :disabled="disabled || value.stops.length >= 8"
-      @click="addStop"
-    >
+    <button type="button" class="efi-gradient__add" :disabled="disabled || value.stops.length >= 8" @click="addStop">
       {{ i18n.t('gradient.addStop') }}
     </button>
   </div>
@@ -164,8 +155,8 @@ export default defineComponent({
     },
     removeStop(i: number) {
       if (this.value.stops.length <= 2) {
-return;
-}
+        return;
+      }
 
       this.value.stops.splice(i, 1);
       this.emitValue();
@@ -182,8 +173,8 @@ return;
 
   &__preview {
     height: 56px;
-    border-radius: 6px;
-    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.15));
+    border-radius: var(--efi-radius, 6px);
+    border: 1px solid var(--efi-color-border, var(--efi-host-color-border, var(--efi-border, rgba(0, 0, 0, 0.15))));
   }
   &__row {
     display: flex;
@@ -196,7 +187,7 @@ return;
     gap: 0.25rem;
     flex: 1;
     font-size: 0.8rem;
-    color: var(--efi-muted, rgba(0, 0, 0, 0.6));
+    color: var(--efi-color-text-muted, var(--efi-host-color-text-muted, var(--efi-muted, rgba(0, 0, 0, 0.6))));
   }
   &__stops {
     display: flex;
@@ -209,22 +200,14 @@ return;
     gap: 0.5rem;
     min-height: 36px;
   }
-  // `.efi-gradient__stop-color` is placed on the <color-input>, and ColorInput
-  // renders its <input type="color"> / bootstrap-vue control as its ROOT
-  // element (no wrapper div) — so this class MERGES ONTO that same
-  // `.form-control` input, it is not an ancestor of it. The previous rules
-  // used descendant selectors (`.efi-gradient__stop-color .form-control`),
-  // which therefore matched NOTHING; only the non-!important `width: 36px` on
-  // the wrapper survived, tying with bootstrap's `.form-control{width:100%}`
-  // and losing on cascade order — the swatch blew up to full row width and
-  // overlapped the Type select / position slider. Target the element itself
-  // (compiles to `.efi-gradient__stop-color.form-control` / `…[type=color]`),
-  // which actually matches and wins on specificity.
+  // `.efi-gradient__stop-color` lands on the ColorInput's root control itself (no wrapper), so the class merges onto
+  // the `.form-control` input: a descendant selector would match nothing, and the width would lose to
+  // bootstrap's `.form-control{width:100%}`. Target the element itself.
   &__stop-color {
     flex-shrink: 0;
 
     &.form-control,
-    &[type="color"] {
+    &[type='color'] {
       width: 36px !important;
       height: 36px !important;
       min-width: 0 !important;
@@ -233,7 +216,7 @@ return;
 
     // Defensive: also cover the wrapped case (should ColorInput ever gain a
     // wrapper), so the descendant control is still pinned.
-    input[type="color"],
+    input[type='color'],
     .form-control {
       width: 36px !important;
       height: 36px !important;
@@ -246,37 +229,65 @@ return;
     min-width: 0;
     display: flex;
     align-items: center;
+
+    // the range's own wrapper fills the row (the tailwind adapter's is a plain block in a flex row)
+    > * {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    // the stop shows its own "NN%": hide the range's min / max / value read-outs (tailwind adapter)
+    small,
+    strong {
+      display: none;
+    }
   }
   &__stop-pct {
     width: 36px;
-    text-align: right;
-    font-family: ui-monospace, monospace;
+    text-align: end;
+    font-family: var(--efi-font-family-mono, ui-monospace, monospace);
     font-size: 0.8rem;
-    color: var(--efi-muted, rgba(0, 0, 0, 0.55));
+    color: var(--efi-color-text-muted, var(--efi-host-color-text-muted, var(--efi-muted, rgba(0, 0, 0, 0.55))));
   }
   &__stop-remove {
     width: 24px;
     height: 24px;
-    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.15));
-    border-radius: 4px;
+    border: 1px solid var(--efi-color-border, var(--efi-host-color-border, var(--efi-border, rgba(0, 0, 0, 0.15))));
+    border-radius: var(--efi-radius, 4px);
     background: transparent;
-    color: var(--efi-fg, inherit);
+    color: var(--efi-color-text, var(--efi-host-color-text, var(--efi-fg, inherit)));
     cursor: pointer;
     line-height: 1;
-    &:hover:not(:disabled) { background: var(--efi-surface, rgba(0, 0, 0, 0.05)); }
-    &:disabled { opacity: 0.4; cursor: not-allowed; }
+    &:hover:not(:disabled) {
+      background: var(
+        --efi-color-surface-muted,
+        var(--efi-host-color-surface-muted, var(--efi-surface, rgba(0, 0, 0, 0.05)))
+      );
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
   }
   &__add {
     align-self: flex-start;
     padding: 0.3rem 0.6rem;
     font-size: 0.85rem;
-    border: 1px dashed var(--efi-border, rgba(0, 0, 0, 0.25));
-    border-radius: 4px;
+    border: 1px dashed var(--efi-color-border, var(--efi-host-color-border, var(--efi-border, rgba(0, 0, 0, 0.25))));
+    border-radius: var(--efi-radius, 4px);
     background: transparent;
-    color: var(--efi-fg, inherit);
+    color: var(--efi-color-text, var(--efi-host-color-text, var(--efi-fg, inherit)));
     cursor: pointer;
-    &:hover:not(:disabled) { background: var(--efi-surface, rgba(0, 0, 0, 0.04)); }
-    &:disabled { opacity: 0.4; cursor: not-allowed; }
+    &:hover:not(:disabled) {
+      background: var(
+        --efi-color-surface-muted,
+        var(--efi-host-color-surface-muted, var(--efi-surface, rgba(0, 0, 0, 0.04)))
+      );
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
   }
 }
 </style>

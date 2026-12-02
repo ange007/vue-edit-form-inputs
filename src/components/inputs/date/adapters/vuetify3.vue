@@ -1,92 +1,77 @@
-<!-- Vuetify 3 adapter for Date Input -->
+<!-- A text field with the browser date control: it shows the value and the mask (a Vuetify date picker menu has neither, and rendered an empty box). -->
 <template>
-  <VMenu
-    v-model="menu"
-    :close-on-content-click="false"
-    transition="scale-transition"
-    offset-y
-    min-width="auto"
-  >
-    <template #activator="{ props: activatorProps }">
-      <VTextField
-        :id="id"
-        :model-value="formattedDate"
-        :label="label"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        :readonly="readonly"
-        :required="required"
-        :name="name"
-        :error-messages="errorMessage ? [errorMessage] : []"
-        prepend-icon="mdi-calendar"
-        v-bind="activatorProps"
-      />
-    </template>
-    <VDatePicker
-      :model-value="modelValue"
-      :min="min"
-      :max="max"
-      :disabled="disabled"
-      @update:model-value="handleDateChange"
-    />
-  </VMenu>
+  <v-text-field
+    :id="id"
+    :aria-describedby="ariaDescribedby"
+    :model-value="fieldValue"
+    :type="fieldType"
+    :label="label"
+    :disabled="disabled"
+    :readonly="readonly"
+    :required="required"
+    :name="name"
+    :min="min"
+    :max="max"
+    :error="!!errorMessage"
+    hide-details="auto"
+    @update:model-value="handleChange"
+  />
 </template>
 
-<script setup lang="ts">
-import { ref, computed } from 'vue';
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VMenu/VTextField/VDatePicker (verified:
-// node_modules/vuetify/lib/components/index.d.ts). Runtime/bundling (Vite) resolves this
-// correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VMenu, VTextField, VDatePicker are real, valid exports at runtime.
-import { VMenu, VTextField, VDatePicker } from 'vuetify/components';
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VTextField exists at runtime.
+import { VTextField } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: string
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  min?: string
-  max?: string
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3DateInput',
 
-const props = withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: ''
-});
+  components: { VTextField },
 
-const emit = defineEmits<{
-  'update:modelValue': [value: string]
-  'input': [value: string]
-  'change': [value: string]
-}>();
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: [String, Object] as PropType<string | { start?: string }>, default: '' },
+    type: { type: String, default: 'date' },
+    label: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    min: { type: String, default: undefined },
+    max: { type: String, default: undefined },
+    errorMessage: { type: String, default: undefined },
+    ariaDescribedby: { type: String, default: undefined }
+  },
 
-const menu = ref(false);
+  emits: ['update:modelValue', 'input', 'change'],
 
-const formattedDate = computed(() => {
-  if (!props.modelValue) {
-return '';
-}
+  computed: {
+    fieldType(): string {
+      return ['month', 'week'].includes(this.type) ? this.type : 'date';
+    },
 
-  try {
-    const date = new Date(props.modelValue);
+    // The native control only takes YYYY-MM-DD (YYYY-MM for a month): a datetime model ("2026-12-01 10:00:00",
+    // "2026-12-01T10:00:00Z") shows its date part. The model is untouched until the user edits; an edit emits the
+    // control's own value, like the native and bootstrap adapters.
+    fieldValue(): string {
+      const raw = this.modelValue;
+      // A date-range model is {start, end}: the single field edits the start, like the native fallback.
+      const value = raw && typeof raw === 'object' ? raw.start || '' : raw || '';
+      const match = String(value).match(this.fieldType === 'month' ? /^\d{4}-\d{2}/ : /^\d{4}-\d{2}-\d{2}/);
 
-    return date.toLocaleDateString();
-  } catch {
-    return props.modelValue;
+      return match ? match[0] : String(value);
+    }
+  },
+
+  methods: {
+    handleChange(value: string | null): void {
+      const next = value || '';
+
+      this.$emit('update:modelValue', next);
+      this.$emit('input', next);
+      this.$emit('change', next);
+    }
   }
 });
-
-const handleDateChange = (value: string): void => {
-  menu.value = false;
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

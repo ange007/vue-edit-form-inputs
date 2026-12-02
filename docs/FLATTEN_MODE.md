@@ -10,37 +10,12 @@ The **useClearKey** option controls whether to use prefixes for keys in flatten 
 
 ## 🎯 Working Modes
 
-### 1. Structured Mode (default)
+> **The default is Flatten mode (with prefixes).** `is-flatten` / `options.isFlatten` resolve to
+> `true` — the same value in `defaultInstallOptions` (`src/install.ts`), the `resolveIsFlatten()`
+> fallback in `useEditFormInputs`, and the `EditFormInputs` component. Structured mode is opt-in
+> via `:is-flatten="false"`.
 
-Data is stored as nested objects:
-
-```javascript
-{
-  "firstName": "John",
-  "lastName": "Doe",
-  "main": {
-    "text": "Sample text",
-    "description": "Description",
-    "number": 42
-  },
-  "list": {
-    "items": [...]
-  }
-}
-```
-
-**Usage:**
-```vue
-<edit-form-inputs
-  v-model="formData"
-  :schema="schema"
-  :is-flatten="false"
-/>
-```
-
----
-
-### 2. Flatten Mode with prefixes
+### 1. Flatten Mode with prefixes (default)
 
 Data is stored flat with prefixes (structure name + dot):
 
@@ -67,7 +42,7 @@ Data is stored flat with prefixes (structure name + dot):
 
 ---
 
-### 3. Flatten Mode without prefixes (useClearKey)
+### 2. Flatten Mode without prefixes (useClearKey)
 
 Data is stored flat WITHOUT prefixes:
 
@@ -91,6 +66,36 @@ Data is stored flat WITHOUT prefixes:
   :schema="schema"
   :is-flatten="true"
   :options="{ useClearKey: true }"
+/>
+```
+
+---
+
+### 3. Structured Mode (opt-in)
+
+Data is stored as nested objects. This is **not** the default — enable it with `:is-flatten="false"`.
+
+```javascript
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "main": {
+    "text": "Sample text",
+    "description": "Description",
+    "number": 42
+  },
+  "list": {
+    "items": [...]
+  }
+}
+```
+
+**Usage:**
+```vue
+<edit-form-inputs
+  v-model="formData"
+  :schema="schema"
+  :is-flatten="false"
 />
 ```
 
@@ -243,8 +248,8 @@ schema: [
 
 #### `is-flatten`
 - **Type:** `Boolean`
-- **Default:** `false`
-- **Description:** Enables flatten mode
+- **Default:** `true` (Flatten mode is the default; the same value as `defaultInstallOptions` and the `resolveIsFlatten()` fallback)
+- **Description:** Enables flatten mode. Pass `false` for Structured (nested) mode.
 
 #### `options.useClearKey`
 - **Type:** `Boolean`
@@ -432,8 +437,6 @@ When a duplicate is detected:
 ## 📚 Additional Resources
 
 - [EditFormInputs README](./README.md)
-- [Structure Components Guide](./STRUCTURES.md)
-- [Options Reference](./OPTIONS.md)
 
 ---
 
@@ -441,16 +444,16 @@ When a duplicate is detected:
 
 | Mode | isFlatten | useClearKey | Key format | Safety |
 |-------|-----------|-------------|---------------|--------|
-| **Structured** | `false` | - | `main: { text: "..." }` | ✅ Safe |
-| **Flatten** | `true` | `false` | `"main.text": "..."` | ✅ Safe |
+| **Flatten with prefixes (default)** | `true` | `false` | `"main.text": "..."` | ✅ Safe |
 | **Flatten Clear** | `true` | `true` | `"text": "..."` | ⚠️ Possible conflicts |
+| **Structured (opt-in)** | `false` | - | `main: { text: "..." }` | ✅ Safe |
 
 **Recommendations:**
-- By default use **Structured** or **Flatten with prefixes**
+- By default use **Flatten with prefixes** (the default mode)
 - Use **useClearKey** only when you are sure there are no conflicts
 - Always test with real data
 - Watch the console for warnings
 
 ---
 
-*Updated: 2026-02-09*
+*Updated: 2026-11-01*

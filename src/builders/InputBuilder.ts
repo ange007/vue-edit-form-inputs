@@ -1,27 +1,27 @@
-import _ from 'lodash';
+import { cloneDeep } from '../utils/object';
 import { TBaseFormInputSchema, InputKey, InputValue } from '../types/index';
 import { IInputBuilder, IBaseEditFormInput } from '../types/interfaces';
 import { InputFactory } from '../core/InputFactory';
 import { ValidationEngine } from '../core/ValidationEngine';
 
 export interface InputBuilderConfig {
-  type: string
-  key?: string
-  label?: string
-  value?: any
-  options?: Record<string, any>
-  rules?: string[]
-  conditions?: any
-  inputs?: TBaseFormInputSchema[]
-  mode?: 'url' | 'upload' | 'both'
-  multi?: boolean
-  itemSchema?: any[]
+  type: string;
+  key?: string;
+  label?: string;
+  value?: any;
+  options?: Record<string, any>;
+  rules?: string[];
+  conditions?: any;
+  inputs?: TBaseFormInputSchema[];
+  mode?: 'url' | 'upload' | 'both';
+  multi?: boolean;
+  itemSchema?: any[];
 }
 
 export class InputBuilder implements IInputBuilder {
-  private config: InputBuilderConfig
-  private inputFactory: InputFactory
-  private validationEngine: ValidationEngine
+  private config: InputBuilderConfig;
+  private inputFactory: InputFactory;
+  private validationEngine: ValidationEngine;
 
   constructor(type: string) {
     this.config = { type };
@@ -29,7 +29,6 @@ export class InputBuilder implements IInputBuilder {
     this.validationEngine = new ValidationEngine();
   }
 
-  // Basic property setters
   setKey(key: InputKey): this {
     this.config.key = key as string;
 
@@ -107,7 +106,6 @@ export class InputBuilder implements IInputBuilder {
     return this;
   }
 
-  // Text input specific methods
   setPlaceholder(placeholder: string): this {
     return this.setOption('placeholder', placeholder);
   }
@@ -128,7 +126,6 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('autocomplete', autocomplete);
   }
 
-  // Number input specific methods
   setMin(min: number): this {
     return this.setOption('min', min);
   }
@@ -149,7 +146,6 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('format', format);
   }
 
-  // Select input specific methods
   setItems(items: any[]): this {
     return this.setOption('items', items);
   }
@@ -166,7 +162,6 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('searchable', searchable);
   }
 
-  // Textarea specific methods
   setRows(rows: number): this {
     return this.setOption('rows', rows);
   }
@@ -179,12 +174,10 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('resize', resize);
   }
 
-  // Checkbox specific methods
   setSwitch(isSwitch: boolean): this {
     return this.setOption('switch', isSwitch);
   }
 
-  // Button specific methods
   setVariant(variant: string): this {
     return this.setOption('variant', variant);
   }
@@ -226,7 +219,6 @@ export class InputBuilder implements IInputBuilder {
     return this;
   }
 
-  // DateTime specific methods
   setDateFormat(format: string): this {
     return this.setOption('format', format);
   }
@@ -239,7 +231,6 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('showFormatHint', showFormatHint);
   }
 
-  // Range specific methods
   setShowMinMax(showMinMax: boolean): this {
     return this.setOption('showMinMax', showMinMax);
   }
@@ -252,7 +243,6 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('allowCustomInput', allowCustomInput);
   }
 
-  // Structure specific methods
   setCollapsed(collapsed: boolean): this {
     return this.setOption('collapsed', collapsed);
   }
@@ -265,7 +255,6 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('defaultCollapsed', defaultCollapsed);
   }
 
-  // Tabs specific methods
   setTabVariant(variant: 'tabs' | 'pills'): this {
     return this.setOption('variant', variant);
   }
@@ -290,7 +279,6 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('fill', fill);
   }
 
-  // Multi-language methods
   setMultiLang(multiLang: boolean): this {
     return this.setOption('multiLang', multiLang);
   }
@@ -315,7 +303,6 @@ export class InputBuilder implements IInputBuilder {
     return this;
   }
 
-  // Validation methods
   required(): this {
     return this.addRule('required');
   }
@@ -352,7 +339,6 @@ export class InputBuilder implements IInputBuilder {
     return this.addRule(`regex:${pattern}`);
   }
 
-  // Conditional methods
   showIf(condition: string | (() => boolean)): this {
     return this.setConditions({ show: condition });
   }
@@ -369,7 +355,6 @@ export class InputBuilder implements IInputBuilder {
     return this.setConditions({ disable: condition });
   }
 
-  // Callback methods
   setCallback(callback: () => void): this {
     return this.setOption('callback', callback);
   }
@@ -378,12 +363,10 @@ export class InputBuilder implements IInputBuilder {
     return this.setOption('callback', { target, handler: callback });
   }
 
-  // Build methods
   toSchema(): TBaseFormInputSchema {
-    return _.cloneDeep(this.config);
+    return cloneDeep(this.config);
   }
 
-  // Alias for backward compatibility with old builder API
   toObject(): TBaseFormInputSchema {
     return this.toSchema();
   }
@@ -410,13 +393,12 @@ export class InputBuilder implements IInputBuilder {
     return this;
   }
 
-  // Static factory methods
   static text(key?: string): InputBuilder {
     const builder = new InputBuilder('text');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -425,8 +407,8 @@ builder.setKey(key);
     const builder = new InputBuilder('email');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -435,8 +417,8 @@ builder.setKey(key);
     const builder = new InputBuilder('password');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -445,8 +427,8 @@ builder.setKey(key);
     const builder = new InputBuilder('number');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -455,8 +437,8 @@ builder.setKey(key);
     const builder = new InputBuilder('textarea');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -465,8 +447,8 @@ builder.setKey(key);
     const builder = new InputBuilder('select');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -475,8 +457,8 @@ builder.setKey(key);
     const builder = new InputBuilder('checkbox');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -485,8 +467,8 @@ builder.setKey(key);
     const builder = new InputBuilder('range');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -495,8 +477,8 @@ builder.setKey(key);
     const builder = new InputBuilder('datetime');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -505,8 +487,8 @@ builder.setKey(key);
     const builder = new InputBuilder('date');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -515,8 +497,8 @@ builder.setKey(key);
     const builder = new InputBuilder('time');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -525,8 +507,8 @@ builder.setKey(key);
     const builder = new InputBuilder('button');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     return builder;
   }
@@ -535,8 +517,8 @@ builder.setKey(key);
     const builder = new InputBuilder('section');
 
     if (label) {
-builder.setLabel(label);
-}
+      builder.setLabel(label);
+    }
 
     return builder;
   }
@@ -553,12 +535,12 @@ builder.setLabel(label);
     const builder = new InputBuilder('image');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     if (label) {
-builder.setLabel(label);
-}
+      builder.setLabel(label);
+    }
 
     builder.config.mode = mode;
 
@@ -569,20 +551,20 @@ builder.setLabel(label);
     const builder = new InputBuilder('select-search');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     if (label) {
-builder.setLabel(label);
-}
+      builder.setLabel(label);
+    }
 
     if (options.length) {
-builder.setItems(options);
-}
+      builder.setItems(options);
+    }
 
     if (multi) {
-builder.config.multi = true;
-}
+      builder.config.multi = true;
+    }
 
     return builder;
   }
@@ -591,21 +573,20 @@ builder.config.multi = true;
     const builder = new InputBuilder('compact-list');
 
     if (key) {
-builder.setKey(key);
-}
+      builder.setKey(key);
+    }
 
     if (label) {
-builder.setLabel(label);
-}
+      builder.setLabel(label);
+    }
 
     if (itemSchema.length) {
-builder.config.itemSchema = itemSchema;
-}
+      builder.config.itemSchema = itemSchema;
+    }
 
     return builder;
   }
 
-  // Utility methods
   getConfig(): InputBuilderConfig {
     return { ...this.config };
   }

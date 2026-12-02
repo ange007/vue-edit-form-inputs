@@ -1,71 +1,31 @@
-import { ref, computed, watch, onMounted, onUnmounted, inject, type Ref } from 'vue';
-import { pluginRegistry, type PluginRegistry } from '../core/PluginRegistry';
-import { createFormStore } from '../core/FormStore';
-import { createInputFactory } from '../core/InputFactory';
-import { createValidationEngine } from '../core/ValidationEngine';
-import { createSchemaParser } from '../core/SchemaParser';
-import { TBaseFormInputSchema } from '../types/interfaces';
-import { ComponentOptions } from '../types';
+import { ref, computed, type Ref } from 'vue';
+import { TBaseFormInputSchema, UseEditFormInputsOptions, UseEditFormInputsReturn } from '../types/interfaces';
 import { errorHandler } from '../utils';
-import { getLogger, createLoggerFromOptions, LoggerOptions } from '../utils/Logger';
+import { validateSchema as _validateSchema, type SchemaValidationResult } from '../schema/validateSchema';
 
-import {
-  isStructureInput as _isStructureInput,
-  getRenderedComponent as _getRenderedComponent,
-  getAdapterName as _getAdapterName,
-  getInputKey as _getInputKey
-} from './internal/inputRendering';
-import { getInputProps as _getInputProps } from './internal/inputProps';
-import { getInputData as _getInputData } from './internal/inputValue';
-import { isVisible as _isVisible } from './internal/inputVisibility';
+import { createEngineCore, resolveIsFlatten } from './internal/engineCore';
+import { createServerErrors } from './internal/serverErrors';
+import { createFormContexts } from '../utils/form/contexts';
 import { createValueController } from './internal/valueController';
 import { createValidationController } from './internal/validationController';
+import { createValidationApi } from './internal/validationApi';
 import { createSchemaController } from './internal/schemaController';
 import { createInputAccessors } from './internal/inputAccessors';
 import { createErrorApi } from './internal/errorApi';
 import { createLanguageApi } from './internal/languageApi';
+import { createRenderApi } from '../utils/form/renderApi';
+import { createFormStateController } from './internal/formStateController';
+import { createLifecycle } from './internal/lifecycle';
+import { NestedEditFormInputs } from '../utils/nestedForm';
+import { createLazyLoads } from './internal/lazyLoads';
+import { getRenderedComponent, isStructureInput } from '../utils/form/inputRendering';
 
-// Composable options interface
-export interface UseEditFormInputsOptions extends ComponentOptions {
-  initialData?: Record<string, any>
-  initialSchema?: TBaseFormInputSchema[]
-  autoValidate?: boolean
-  autoSave?: boolean
-  autoSaveDelay?: number
-
-  schemaParser?: {
-    language?: string
-    isMultiLang?: boolean
-    strictMode?: boolean
-    allowUnknownTypes?: boolean
-  }
-
-  validation?: {
-    enabled?: boolean
-    validateOnChange?: boolean
-    validateOnBlur?: boolean
-    debounceDelay?: number
-  }
-
-  ui?: {
-    adapter?: string
-    theme?: string
-  }
-
-  logging?: LoggerOptions
-
-  onDataChange?: (data: Record<string, any>) => void
-  onValidationChange?: (isValid: boolean, errors: Record<string, string[]>) => void
-  onSchemaChange?: (schema: TBaseFormInputSchema[]) => void
-  onError?: (error: Error) => void
-}
+export type { UseEditFormInputsOptions, UseEditFormInputsReturn } from '../types/interfaces';
 
 const defaultOptions: UseEditFormInputsOptions = {
   initialData: {},
   initialSchema: [],
   autoValidate: true,
-  autoSave: false,
-  autoSaveDelay: 1000,
   deepLevel: 0,
   debounceDelay: 500,
 
@@ -80,64 +40,30 @@ const defaultOptions: UseEditFormInputsOptions = {
     enabled: true,
     validateOnChange: true,
     validateOnBlur: true,
-    debounceDelay: 300
+    debounceDelay: 300,
+    showErrors: 'touched'
   },
 
   ui: {
-    adapter: 'bootstrap-vue',
+    adapter: 'native',
     theme: 'default'
   }
 };
 
-// Global state to prevent multiple top-level instances
-let globalInstance: any = null;
-let instanceCount = 0;
-
-function resolveRegistry(mergedOptions: any): PluginRegistry {
-  // explicit option > Vue inject > global default.
-  return (mergedOptions.pluginRegistry as PluginRegistry | undefined)
-    || (inject<PluginRegistry | null>('pbPluginRegistry', null) as PluginRegistry | null)
-    || pluginRegistry;
-}
-
-function resolveIsFlatten(mergedOptions: any): boolean {
-  if (mergedOptions.isFlatten !== undefined) {
-    return Boolean(mergedOptions.isFlatten);
-  }
-
-  if (mergedOptions.options?.isFlatten !== undefined) {
-    return Boolean(mergedOptions.options.isFlatten);
-  }
-
-  return true;
-}
-
-// Main composable — thin assembler over internal controllers/helpers.
-export function useEditFormInputs(options: any = {}): any {
-  const mergedOptions: any = { ...defaultOptions, ...options };
-  const scopedRegistry = resolveRegistry(mergedOptions);
-  const logger = createLoggerFromOptions({ logging: mergedOptions.logging }) || getLogger();
-
-  instanceCount++;
-  logger.info('useEditFormInputs', `Creating useEditFormInputs instance #${instanceCount}`);
-
-  if (instanceCount > 3 && mergedOptions.deepLevel === 0) {
-    logger.warn('useEditFormInputs', 'Too many useEditFormInputs instances detected', { instanceCount });
-  }
-
-  const formStore = createFormStore(mergedOptions.initialData, mergedOptions.deepLevel);
-  const inputFactory = createInputFactory({ registry: scopedRegistry });
-  const validationEngine = createValidationEngine();
-
-  // Localize validation messages: host passes translate fn (EditFormInputs.vue
-  // forwards its formI18n.t). Without setI18n, error messages are always English.
-  if (typeof mergedOptions.i18nTranslate === 'function') {
-    validationEngine.setI18n(mergedOptions.i18nTranslate);
-  }
-
-  const schemaParser = createSchemaParser({
-    ...mergedOptions.schemaParser, inputFactory, validationEngine
-  });
+/**
+ * The form engine: wires the controllers in `./internal/*` (each owns one concern) into the instance API
+ * the EditFormInputs component and its hosts use. The order below is the dependency order; a few
+ * dependencies are late-bound (`() => formState...`) where two controllers need each other.
+ */
+export function useEditFormInputs(options: UseEditFormInputsOptions = {}): UseEditFormInputsReturn {
+  const mergedOptions: any = {
+    ...defaultOptions,
+    ...options,
+    // One level deeper: `validation: { showErrors: 'always' }` must not drop `enabled` & co.
+    validation: { ...defaultOptions.validation, ...(options.validation || {}) }
+  };
+  const { scopedRegistry, logger, formStore, inputFactory, validationEngine, schemaParser } =
+    createEngineCore(mergedOptions);
 
   const isLoading = ref(false);
   const isInitializing = ref(true);
@@ -147,192 +73,264 @@ export function useEditFormInputs(options: any = {}): any {
   const currentSchema = ref(mergedOptions.initialSchema || []) as unknown as Ref<TBaseFormInputSchema[]>;
   const currentLang = ref('en');
   const inputLanguages = ref<Record<string, string>>({});
+  // "Something was written since the baseline": set by every change, cleared by a reset. The public
+  // `hasChanges` is derived from the per-field dirty state (formState below).
   const hasChanges = ref(false);
-  const _isFlatten = ref<boolean>(resolveIsFlatten(mergedOptions));
+  const isFlatten = ref<boolean>(resolveIsFlatten(mergedOptions));
 
   const componentOptions = computed(() => ({
-    isFlatten: _isFlatten.value,
+    isFlatten: isFlatten.value,
     debounceWait: mergedOptions.options?.debounceWait ?? mergedOptions.debounceWait ?? 150
   }));
 
   const inputs = computed(() => formStore.getInputs());
+  // formStore.getData() returns the store's live reactive data object, so
+  // `data.value` / `currentData.value` keep the same reference across reads
+  // and per-key writes — the parent can watch one object, no copy per read.
   const data = computed(() => formStore.getData());
-  const errors = computed(() => formStore.getErrors());
-  const isValid = computed(() => !formStore.hasErrors());
-  const currentData = computed(() => data.value);
 
   const handleError = (error: Error, context: string) => {
     errorHandler.handle(error, context);
     mergedOptions.onError?.(error);
   };
 
+  const contexts = createFormContexts({
+    formStore,
+    mergedOptions,
+    currentLang,
+    inputLanguages,
+    getInputValue: (key, defaultValue) => accessors.getInputValue(key, defaultValue)
+  });
+  const serverErrors = createServerErrors({
+    formStore,
+    mergedOptions,
+    knownKeys: () => formState.knownKeys(),
+    childrenValid: () => formState.childrenValid()
+  });
   const validation = createValidationController({
-    formStore, validationEngine, logger, mergedOptions, isValidating, handleError
+    formStore,
+    validationEngine,
+    logger,
+    mergedOptions,
+    isValidating,
+    handleError,
+    // validateInputs() must answer with the same merged view `isValid` shows:
+    // a held server error makes it invalid until the field is edited or the
+    // server errors are cleared.
+    getExternalErrors: serverErrors.heldServerErrors,
+    // The same context the template's v-show reads: one definition of "hidden".
+    getVisibilityCtx: () => contexts.visibilityCtx()
+  });
+  const lazyLoads = createLazyLoads({
+    componentsOf: type => {
+      const component = getRenderedComponent({ type }, scopedRegistry);
+      const drawn = typeof component === 'string' ? mergedOptions.builtInComponents?.[component] : component;
+
+      // A structure draws its nested forms through this one.
+      return isStructureInput({ type }) ? [drawn, NestedEditFormInputs] : [drawn];
+    },
+    childCount: () => formState.childCount()
+  });
+
+  lazyLoads.start(currentSchema.value);
+  // validate/reset/submit/setErrors/focusFirstInvalid, per-field meta and the
+  // form-level lock, on top of the two error channels.
+  const formState = createFormStateController({
+    formStore,
+    mergedOptions,
+    errors: serverErrors.errors,
+    externalErrors: serverErrors.externalErrors,
+    inheritedErrors: serverErrors.inheritedErrors,
+    userEdited: hasChanges,
+    validateInputs: validation.validateInputs,
+    whenLoaded: lazyLoads.settled,
+    clearExternalErrors: serverErrors.clearExternalErrors,
+    cancelPendingValidation: () => validation.cancelPending(),
+    clearShownErrors: () => errorApi.clearShown()
   });
   const value = createValueController({
-    formStore, mergedOptions, hasChanges, isFlatten: _isFlatten,
-    currentLang, inputLanguages,
+    formStore,
+    mergedOptions,
+    hasChanges,
+    isFlatten,
+    currentLang,
+    inputLanguages,
+    getLangCtx: contexts.langCtx,
     validateInputs: validation.validateInputs,
-    autoSaveData: validation.autoSaveData,
-    handleError
+    scheduleFieldValidation: validation.scheduleFieldValidation,
+    // A field's server error clears the moment the user edits that field.
+    clearExternalErrorForInput: serverErrors.clearExternalErrorForInput,
+    handleError,
+    isLocked: formState.isLocked,
+    onUserChange: formState.onUserChange,
+    onExternalSync: formState.onExternalSync,
+    isApplyingDefaults: formState.isApplyingDefaults,
+    onDefaultsChange: keys => formState.rebaseKeys(keys)
   });
   const schema = createSchemaController({
-    formStore, schemaParser, logger, mergedOptions,
-    currentSchema, isLoading, isInitializing, handleError,
-    validateInputs: validation.validateInputs
+    formStore,
+    schemaParser,
+    logger,
+    mergedOptions,
+    currentSchema,
+    isLoading,
+    isInitializing,
+    handleError,
+    validateInputs: validation.validateInputs,
+    // Schema defaults written into the model are the baseline: not dirty, and reset() restores them.
+    onDefaultsApplied: formState.announceDefaults,
+    onSchema: lazyLoads.start
   });
   const accessors = createInputAccessors({
-    formStore, logger, handleError,
-    updateInputData: value.updateInputData, hasChanges
+    formStore,
+    logger,
+    handleError,
+    updateInputData: value.updateInputData,
+    hasChanges
   });
-  const errorApi = createErrorApi(errors);
-  const langApi = createLanguageApi(currentLang, inputLanguages);
-
-  /**
-   * Does this input carry languages? Either the form is in multilang mode and the field declares itself
-   * translatable, or the field declares it on its own (`options.multi_lang` from the backend arrives as
-   * `multiLang` after the snake-to-camel pass in `internal/inputProps`).
-   */
-  const isMultiLangInput = (input: any): boolean => {
-    const schema = input && input.schema ? input.schema : {};
-    const declared = schema.multiLang === true
-      || !!(schema.options && (schema.options.multi_lang === true || schema.options.multiLang === true));
-
-    return declared;
-  };
-
-  /** The language this field is being edited in: its own override if it has one, otherwise the form's. */
-  const languageOf = (input: any): string => {
-    const key = input && input.getKey ? input.getKey() : '';
-    const own = key ? inputLanguages.value[key] : '';
-
-    return String(own || currentLang.value || '');
-  };
-
-  // Context builders for pure helpers — computed each call so they see current refs.
-  const propsCtx = () => ({
-    isMultiLangMode: !!mergedOptions.schemaParser?.isMultiLang,
-    currentLang: currentLang.value,
-    inputLanguages: inputLanguages.value
+  // Validation always runs; the error API decides what is shown (touched / server / showErrors).
+  const errorApi = createErrorApi({
+    errors: serverErrors.errors,
+    touched: formState.touched,
+    serverErrors: serverErrors.heldServerErrors,
+    showErrors: () => mergedOptions.validation?.showErrors
   });
-  const valueCtx = () => ({
-    isMultiLangMode: !!mergedOptions.schemaParser?.isMultiLang,
-    currentLang: currentLang.value,
-    getInputValue: accessors.getInputValue
+  const languageApi = createLanguageApi({
+    currentLang,
+    inputLanguages,
+    langCtx: contexts.langCtx,
+    getInputValue: accessors.getInputValue,
+    canChooseFieldLanguage: contexts.isOrdinaryLangForm
   });
-  const visibilityCtx = () => ({
-    getData: () => formStore.getData(),
-    getInputValue: accessors.getInputValue
-  });
-
-  const getRenderedComponent = (input: any) => _getRenderedComponent(input, scopedRegistry);
-  const getAdapterName = () => _getAdapterName(mergedOptions.ui?.adapter);
-  const getInputProps = (input: any) => _getInputProps(input, propsCtx());
-  const getInputData = (input: any, index: number) => _getInputData(input, index, valueCtx());
-  const isVisible = (input: any) => _isVisible(input, visibilityCtx());
+  const renderApi = createRenderApi({ mergedOptions, scopedRegistry, formState, contexts });
+  const validationApi = createValidationApi({ mergedOptions, validation, formState, whenLoaded: lazyLoads.settled });
 
   const getDebugInfo = () => ({
-    instanceCount,
     options: mergedOptions,
     state: {
-      isLoading: isLoading.value, isInitializing: isInitializing.value,
-      isValidating: isValidating.value, hasChanges: hasChanges.value,
+      isLoading: isLoading.value,
+      isInitializing: isInitializing.value,
+      isValidating: isValidating.value,
+      hasChanges: formState.isDirty.value,
       inputsCount: inputs.value.length,
       dataKeys: Object.keys(data.value),
-      errorsCount: Object.keys(errors.value).length
+      errorsCount: Object.keys(serverErrors.errors.value).length
     },
     store: formStore.getState()
   });
 
-  const watchStops: Array<() => void> = [];
+  const { destroy } = createLifecycle({
+    currentSchema,
+    externalErrors: serverErrors.externalErrors,
+    inputLanguages,
+    isOrdinaryLangForm: contexts.isOrdinaryLangForm,
+    initializeSchema: schema.initialize,
+    updateSchema: schema.updateSchema,
+    forwardErrorsToChildren: formState.forwardErrorsToChildren,
+    teardown: [
+      () => validation.cancelPending(),
+      () => errorApi.stop(),
+      () => formStore.destroy(),
+      () => validationEngine.destroy()
+    ],
+    handleError
+  });
 
-  const destroy = () => {
-    try {
-      validation.cancelAutoSave();
-
-      while (watchStops.length) {
-        const stop = watchStops.pop();
-
-        try {
- stop && stop();
-} catch { /* ignore */ }
-      }
-
-      formStore.destroy();
-      validationEngine.destroy();
-      instanceCount--;
-      logger.info('useEditFormInputs', `useEditFormInputs instance destroyed. Remaining: ${instanceCount}`);
-    } catch (error) {
-      handleError(error as Error, 'destroy');
-    }
-  };
-
-  onMounted(() => {
- schema.initialize();
-});
-  onUnmounted(() => {
- destroy();
-});
-
-  watchStops.push(
-    watch(() => currentSchema.value, newSchema => {
-      if (newSchema && newSchema.length > 0) {
-        schema.updateSchema(newSchema as TBaseFormInputSchema[]);
-      }
-    }, { deep: true })
-  );
-
-  const api: any = {
-    isLoading, inputs, data, currentData, errors, componentOptions,
-    currentLang, inputLanguages,
-    isValid: computed(() => isValid.value),
-    hasChanges: computed(() => hasChanges.value),
+  return {
+    isLoading,
+    inputs,
+    data,
+    // Same reference as data.value / formStore.getData() across reads and per-key writes, so watchers and v-model see one reactive object.
+    currentData: data,
+    errors: serverErrors.errors,
+    componentOptions,
+    currentLang,
+    inputLanguages,
+    isValid: serverErrors.isValid,
+    // Derived from the per-field dirty state (deep compare with the baseline).
+    hasChanges: computed(() => formState.isDirty.value),
     isValidating: computed(() => isValidating.value),
 
+    // Form state: validate / submit / reset, per-field meta, the lock, nested forms and schema defaults.
+    validate: formState.validate,
+    submit: formState.submit,
+    reset: formState.reset,
+    focusFirstInvalid: formState.focusFirstInvalid,
+    fieldMeta: computed(() => formState.fieldMeta.value),
+    getFieldMeta: formState.getFieldMeta,
+    markTouched: formState.markTouched,
+    isDirty: computed(() => formState.isDirty.value),
+    isTouched: computed(() => formState.isTouched.value),
+    isSubmitting: computed(() => formState.isSubmitting.value),
+    formLock: computed(() => formState.lock.value),
+    registerChild: formState.registerChild,
+    runAsDefaults: formState.runAsDefaults,
+    setDefaultsParent: formState.setDefaultsParent,
+    asChild: formState.asChild,
+
+    // Data in.
     updateData: value.updateData,
     updateInputData: value.updateInputData,
     onInput: value.onInput,
     onInputBase: value.onInputBase,
     syncData: value.syncData,
 
-    validateInputs: validation.validateInputs,
-    validateInput: validation.validateInput,
-    resetValidation: validation.resetValidation,
+    ...validationApi,
+
+    // Server (422) errors.
+    setErrors: serverErrors.setErrors,
+    /** Server errors whose key no field renders; shown as form-level messages. */
+    unassignedErrors: serverErrors.unassignedErrors,
+    unassignedMessages: serverErrors.unassignedMessages,
+    clearErrors: serverErrors.clearErrors,
+    setExternalErrors: serverErrors.setExternalErrors,
+    clearExternalErrors: serverErrors.clearExternalErrors,
+    clearExternalErrorForInput: serverErrors.clearExternalErrorForInput,
+
+    // What is shown.
+    hasErrors: errorApi.hasErrors,
+    getErrorMessage: errorApi.getErrorMessage,
+    visibleErrors: errorApi.visibleErrors,
 
     updateSchema: schema.updateSchema,
+    /** `validateSchema` with this form's knowledge: its registered types (plugins) and its rules. */
+    checkSchema: (toCheck: unknown): SchemaValidationResult =>
+      _validateSchema(toCheck, { types: inputFactory.getInputTypes(), rules: validationEngine.getRules() }),
 
     ...accessors,
-    ...errorApi,
-    ...langApi,
+    // The legacy reset (no emit) leaves the form pristine too: touched cleared,
+    // baseline = the restored data (also when it fell back to input defaults).
+    resetForm: () => {
+      accessors.resetForm();
+      formState.afterLegacyReset();
+    },
 
-    isStructureInput: _isStructureInput,
-    getRenderedComponent, getAdapterName,
-    getInputKey: _getInputKey,
-    isMultiLangInput, languageOf,
-    getInputProps, getInputData, isVisible,
+    ...languageApi,
+    ...renderApi,
 
     setFlattenMode: (v: boolean) => {
- _isFlatten.value = Boolean(v);
-},
+      isFlatten.value = Boolean(v);
+    },
 
     getDebugInfo,
     logDebugInfo: () => logger.info('useEditFormInputs', 'Debug info:', getDebugInfo()),
     destroy
   };
-
-  if (mergedOptions.deepLevel === 0) {
-    globalInstance = api;
-  }
-
-  return api;
 }
 
-export function getGlobalEditFormInputs(): any {
-  return globalInstance;
+/**
+ * @deprecated Forms no longer share a global instance: two forms on a page must not read each
+ * other's state, so nothing is stored. Always returns `null`; keep the instance you created
+ * (or a template ref) instead. Kept exported so existing imports compile.
+ */
+export function getGlobalEditFormInputs(): UseEditFormInputsReturn | null {
+  return null;
 }
 
+/**
+ * @deprecated There is no global state to reset any more; this does nothing. Kept exported so
+ * existing imports (test setups) compile.
+ */
 export function resetGlobalEditFormInputs(): void {
-  globalInstance = null;
-  instanceCount = 0;
-  getLogger().info('useEditFormInputs', 'Global useEditFormInputs state reset');
+  // intentionally empty
 }

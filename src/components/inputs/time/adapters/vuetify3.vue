@@ -1,81 +1,76 @@
-<!-- Vuetify 3 adapter for Time Input -->
+<!-- A text field with the browser time control: it shows the value and the mask (a Vuetify time picker menu rendered an empty box). -->
 <template>
-  <VMenu
-    v-model="menu"
-    :close-on-content-click="false"
-    transition="scale-transition"
-    offset-y
-    min-width="auto"
-  >
-    <template #activator="{ props: activatorProps }">
-      <VTextField
-        :id="id"
-        :model-value="modelValue"
-        :label="label"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        :readonly="readonly"
-        :required="required"
-        :name="name"
-        :error-messages="errorMessage ? [errorMessage] : []"
-        prepend-icon="mdi-clock-outline"
-        v-bind="activatorProps"
-      />
-    </template>
-    <VTimePicker
-      v-if="menu"
-      :model-value="modelValue"
-      :format="format"
-      :use-seconds="useSeconds"
-      :disabled="disabled"
-      @update:model-value="handleTimeChange"
-    />
-  </VMenu>
+  <v-text-field
+    :id="id"
+    :aria-describedby="ariaDescribedby"
+    :model-value="fieldValue"
+    type="time"
+    :label="label"
+    :disabled="disabled"
+    :readonly="readonly"
+    :required="required"
+    :name="name"
+    :min="min"
+    :max="max"
+    :step="step"
+    :error="!!errorMessage"
+    hide-details="auto"
+    @update:model-value="handleChange"
+  />
 </template>
 
-<script setup lang="ts">
-import { ref } from 'vue';
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VMenu/VTextField/VTimePicker (verified:
-// node_modules/vuetify/lib/components/index.d.ts). Runtime/bundling (Vite) resolves this
-// correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VMenu/VTextField/VTimePicker are real, valid exports at runtime.
-import { VMenu, VTextField, VTimePicker } from 'vuetify/components';
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VTextField exists at runtime.
+import { VTextField } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: string
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  format?: '24hr' | 'ampm'
-  useSeconds?: boolean
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3TimeInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: '',
-  format: '24hr',
-  useSeconds: false
+  components: { VTextField },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: String, default: '' },
+    label: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    min: { type: String, default: undefined },
+    max: { type: String, default: undefined },
+    step: { type: [String, Number] as PropType<string | number>, default: undefined },
+    errorMessage: { type: String, default: undefined },
+    ariaDescribedby: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  computed: {
+    // The native control only takes HH:MM[:SS]: a datetime model ("2026-12-01 10:00:00", "2026-12-01T10:00:00Z")
+    // shows its time part (seconds only when `step` asks for them). The model is untouched until the user edits;
+    // an edit emits the control's own value, like the native and bootstrap adapters.
+    fieldValue(): string {
+      const value = String(this.modelValue ?? '');
+      const match = value.match(/(?:^|[T\s])(\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?/);
+
+      if (!match) {
+        return value;
+      }
+
+      return this.step !== undefined && Number(this.step) < 60 && match[2] ? match[1] + match[2].slice(0, 3) : match[1];
+    }
+  },
+
+  methods: {
+    handleChange(value: string | null): void {
+      const next = value || '';
+
+      this.$emit('update:modelValue', next);
+      this.$emit('input', next);
+      this.$emit('change', next);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string]
-  'input': [value: string]
-  'change': [value: string]
-}>();
-
-const menu = ref(false);
-
-const handleTimeChange = (value: string): void => {
-  menu.value = false;
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

@@ -1,42 +1,49 @@
-import { reactive, ref, computed, watch } from 'vue';
+import { reactive } from 'vue';
 import { IFormStore, IBaseEditFormInput } from '../types/interfaces';
 import { ValidationResult } from '../types';
-import _ from 'lodash';
+import { cloneDeep, get, isEqual, merge, mergeWith, pick } from '../utils/object';
 
-// Subscriber type
-type Subscriber = (state: FormStoreState) => void
+type Subscriber = (state: FormStoreState) => void;
 
-// Store state interface
 export interface FormStoreState {
-  data: Record<string, any>
-  inputs: IBaseEditFormInput[]
-  isLoading: boolean
-  errors: Record<string, string[]>
-  isInitializing: boolean
-  isUpdatingData: boolean
-  isEmitting: boolean
-  isReadingInputs: boolean
-  deepLevel: number
+  data: Record<string, any>;
+  inputs: IBaseEditFormInput[];
+  isLoading: boolean;
+  errors: Record<string, string[]>;
+  isInitializing: boolean;
+  isUpdatingData: boolean;
+  isEmitting: boolean;
+  isReadingInputs: boolean;
+  deepLevel: number;
 }
 
-// Centralized form state manager
+/**
+ * What a field shows when the model holds nothing for it: the schema `value`, else the schema
+ * `default` (`value` wins: it is what the control displayed before defaults reached the model).
+ */
+export function schemaDefaultOf(input: { getValue?: () => any; getDefault?: () => any } | null | undefined): any {
+  if (!input) {
+    return undefined;
+  }
+
+  const value = typeof input.getValue === 'function' ? input.getValue() : undefined;
+
+  return value !== undefined ? value : typeof input.getDefault === 'function' ? input.getDefault() : undefined;
+}
+
 export class FormStore implements IFormStore {
-  public state: FormStoreState
+  public state: FormStoreState;
 
-  // Initial data (used for reset)
-  private initialData: Record<string, any>
+  private initialData: Record<string, any>;
 
-  private subscribers: Set<Subscriber> = new Set()
-
-  // Debounced functions
-  private debouncedValidate: _.DebouncedFunc<() => void>
-  private debouncedUpdate: _.DebouncedFunc<() => void>
+  private subscribers: Set<Subscriber> = new Set();
 
   constructor(initialData: Record<string, any> = {}, deepLevel = 0) {
-    this.initialData = { ...initialData };
+    // Deep-copy on the way in (why: see _replaceData's doc comment).
+    this.initialData = cloneDeep(initialData);
 
     const stateData = {
-      data: { ...initialData },
+      data: cloneDeep(initialData),
       inputs: [],
       isLoading: false,
       errors: {},
@@ -57,22 +64,8 @@ export class FormStore implements IFormStore {
       console.warn('[FormStore] reactive() failed, using plain object:', error);
       this.state = stateData as FormStoreState;
     }
-
-    this.debouncedValidate = _.debounce(this._validateForm.bind(this), 300);
-    this.debouncedUpdate = _.debounce(this._notifySubscribers.bind(this), 100);
-
-    // Watch state changes and notify subscribers
-    watch(
-      () => this.state,
-      () => {
-        this.debouncedUpdate();
-      },
-      { deep: true }
-    );
-
   }
 
-  // State mutations
   setData(data: Record<string, any>): void {
     if (this.state.isUpdatingData) {
       return;
@@ -81,10 +74,12 @@ export class FormStore implements IFormStore {
     this.state.isUpdatingData = true;
 
     try {
-      if (!_.isEqual(this.state.data, data)) {
+      if (!isEqual(this.state.data, data)) {
         // Deep merge: preserve nested structures (e.g. multilang {en,uk,ru})
         // when only a partial update is provided.
-        this.state.data = _.merge({}, this.state.data, data);
+        this.state.data = merge({}, this.state.data, data);
+
+        this._notifySubscribers();
       }
     } finally {
       this.state.isUpdatingData = false;
@@ -92,10 +87,18 @@ export class FormStore implements IFormStore {
   }
 
   /**
-   * Merge data without emitting onDataChange.
-   * Used for syncing external updates (from parent component) without triggering callbacks.
+   * Replace the whole data object: the given payload is exactly what the store holds
+   * afterwards, so a key that is not in it disappears. Used where the caller hands over
+   * a complete result (a reset payload, a copy with one key deleted) and a leftover key
+   * would be a bug - unlike setData, which merges partial updates on purpose.
+   *
+   * The payload is deep-copied, the way `_.merge({}, ...)` in setData copies every nested
+   * value: both callers build it with a shallow spread, so without the copy the store would
+   * alias the caller's model object and each input's `getDefault()` object. A write into the
+   * store would then mutate the parent's record and corrupt the defaults, and the next reset
+   * would hand the corrupted value back as "the default".
    */
-  mergeData(data: Record<string, any>): void {
+  private _replaceData(data: Record<string, any>): void {
     if (this.state.isUpdatingData) {
       return;
     }
@@ -103,15 +106,65 @@ export class FormStore implements IFormStore {
     this.state.isUpdatingData = true;
 
     try {
-      // Deep merge, but OVERWRITE arrays wholesale instead of _.merge's index-wise
-      // merge (which never shrinks: merging ['a'] over ['a','b','c'] keeps all three).
-      // Without this, a parent removing a tag / list row would have it reappear on
-      // the next external sync. Non-array branches still deep-merge (preserves nested
-      // multilang objects {en,uk,ru} on partial updates).
-      if (!_.isEqual(this.state.data, data)) {
-        this.state.data = _.mergeWith({}, this.state.data, data, (_objValue, srcValue) =>
+      if (!isEqual(this.state.data, data)) {
+        this.state.data = cloneDeep(data);
+
+        this._notifySubscribers();
+      }
+    } finally {
+      this.state.isUpdatingData = false;
+    }
+  }
+
+  /**
+   * Take the parent's model into the store without emitting onDataChange.
+   * Used for syncing external updates (from parent component) without triggering callbacks.
+   *
+   * The incoming model is the source of truth for WHICH keys exist: a key the store holds
+   * but the model lacks is dropped (or reset to the input's default when it has one). A
+   * parent that switches from edit-record A to "add new" (model {} / {note: ''}) must not
+   * keep A's values - the form would show them and re-emit them into the new record.
+   * Only nested objects of a key that IS in the model are deep-merged with the previous
+   * value (a partial update such as {title: {en: 'Hi'}} keeps title.uk / title.ru), and
+   * only while the model is the same record (same `id`, or neither has one): a different
+   * `id` means another record, whose nested objects must not inherit A's languages.
+   *
+   * `replace: true` skips the deep merge: the model is taken whole (a list row form, whose
+   * nested objects must never carry over from the row it showed before).
+   */
+  mergeData(data: Record<string, any>, options: { replace?: boolean } = {}): void {
+    if (this.state.isUpdatingData) {
+      return;
+    }
+
+    this.state.isUpdatingData = true;
+
+    try {
+      if (!isEqual(this.state.data, data)) {
+        const prev = this.state.data;
+        const sameRecord = !options.replace && isEqual(prev.id, data.id);
+        const kept = sameRecord ? pick(prev, Object.keys(data)) : {};
+        // Overwrite arrays wholesale instead of _.merge's index-wise merge (which never
+        // shrinks: merging ['a'] over ['a','b','c'] keeps all three), or a parent removing
+        // a tag / list row would see it reappear on the next external sync.
+        const next = mergeWith({}, kept, data, (_objValue, srcValue) =>
           Array.isArray(srcValue) ? srcValue : undefined
         );
+
+        // Keys dropped from the model fall back to their input default, if any.
+        for (const key of Object.keys(prev)) {
+          if (!(key in data)) {
+            const def = schemaDefaultOf(this.state.inputs.find(input => input.getKey() === key));
+
+            if (def !== undefined) {
+              next[key] = cloneDeep(def);
+            }
+          }
+        }
+
+        this.state.data = next;
+
+        this._notifySubscribers();
       }
     } finally {
       this.state.isUpdatingData = false;
@@ -126,8 +179,11 @@ export class FormStore implements IFormStore {
     this.state.isUpdatingData = true;
 
     try {
-      if (!_.isEqual(this.state.data[key], value)) {
+      if (!isEqual(this.state.data[key], value)) {
+        // Per-key mutation: state.data itself keeps its reference.
         this.state.data[key] = value;
+
+        this._notifySubscribers();
       }
     } finally {
       this.state.isUpdatingData = false;
@@ -135,7 +191,7 @@ export class FormStore implements IFormStore {
   }
 
   setInputs(inputs: IBaseEditFormInput[]): void {
-    if (!_.isEqual(this.state.inputs, inputs)) {
+    if (!isEqual(this.state.inputs, inputs)) {
       this.state.inputs = [...inputs];
     }
   }
@@ -147,9 +203,29 @@ export class FormStore implements IFormStore {
   }
 
   setErrors(errors: Record<string, string[]>): void {
-    if (!_.isEqual(this.state.errors, errors)) {
+    if (!isEqual(this.state.errors, errors)) {
       this.state.errors = { ...errors };
     }
+  }
+
+  /** Set (or, with no messages, drop) the client errors of ONE field; the others stay. */
+  setFieldErrors(key: string, errors: string[]): void {
+    const current = this.state.errors[key];
+    const same = errors.length === 0 ? current === undefined : isEqual(current, errors);
+
+    if (same) {
+      return;
+    }
+
+    const next = { ...this.state.errors };
+
+    if (errors.length === 0) {
+      delete next[key];
+    } else {
+      next[key] = [...errors];
+    }
+
+    this.state.errors = next;
   }
 
   setInitializing(initializing: boolean): void {
@@ -170,9 +246,17 @@ export class FormStore implements IFormStore {
     }
   }
 
-  // Getters
+  /**
+   * Return the live reactive data object. Identity is stable across reads:
+   * per-key writes (updateData) mutate it in place, while full-payload writes
+   * (setData/mergeData/resetForm/removeDataKey) replace the reference.
+   * Do not mutate the result: the payloads a form emits (update:modelValue /
+   * update:data / update:value / input) are this same object, not a copy, so a
+   * host that mutates a received payload in place mutates the store (and the
+   * live form) as a side effect.
+   */
   getData(): Record<string, any> {
-    return { ...this.state.data };
+    return this.state.data;
   }
 
   getInputs(): IBaseEditFormInput[] {
@@ -191,7 +275,6 @@ export class FormStore implements IFormStore {
     return this.state.deepLevel;
   }
 
-  // State checks
   isInitializing(): boolean {
     return this.state.isInitializing;
   }
@@ -208,17 +291,14 @@ export class FormStore implements IFormStore {
     return this.state.isReadingInputs;
   }
 
-  // Actions
   async validateForm(): Promise<{ valid: boolean; errors: Record<string, string[]> }> {
     return await this._validateForm();
   }
 
   private async _validateForm(): Promise<{ valid: boolean; errors: Record<string, string[]> }> {
-
     const errors: Record<string, string[]> = {};
     let valid = true;
 
-    // Validate each input
     for (const input of this.state.inputs) {
       const key = input.getKey();
       const value = this.state.data[key];
@@ -242,26 +322,44 @@ export class FormStore implements IFormStore {
     return { valid, errors };
   }
 
-  resetForm(): void {
+  /**
+   * The reset baseline: a deep copy of what resetForm() restores and what a
+   * field's `dirty` flag is measured against. A copy, so a caller cannot reach
+   * into the baseline and change it through a nested object.
+   */
+  getInitialData(): Record<string, any> {
+    return cloneDeep(this.initialData);
+  }
 
-    // Restore initial data or input default values
+  /**
+   * Replace the reset baseline (deep-copied). The constructor takes it once;
+   * the form-state API re-bases it when the parent loads another record into a
+   * pristine form, after a reset(snapshot) and after a reset to defaults.
+   */
+  setInitialData(data: Record<string, any>): void {
+    this.initialData = cloneDeep(data && typeof data === 'object' ? data : {});
+  }
+
+  resetForm(): void {
     let resetData: Record<string, any> = {};
 
     if (Object.keys(this.initialData).length > 0) {
-      resetData = { ...this.initialData };
+      // Deep copy: a nested object of the baseline must never become the live
+      // value a field then mutates (the next reset would restore the mutation).
+      resetData = cloneDeep(this.initialData);
     } else {
-      // Fall back to input default values
       for (const input of this.state.inputs) {
         const key = input.getKey();
-        const defaultValue = input.getDefault();
+        const defaultValue = schemaDefaultOf(input);
 
         if (defaultValue !== undefined) {
-          resetData[key] = defaultValue;
+          resetData[key] = cloneDeep(defaultValue);
         }
       }
     }
 
-    this.setData(resetData);
+    // Replace, not merge: a key the user added must not survive the reset.
+    this._replaceData(resetData);
     this.setErrors({});
     this.setLoading(false);
   }
@@ -270,7 +368,6 @@ export class FormStore implements IFormStore {
     this.resetForm();
   }
 
-  // Utility methods
   hasErrors(): boolean {
     return Object.keys(this.state.errors).length > 0;
   }
@@ -294,11 +391,15 @@ export class FormStore implements IFormStore {
     this.setErrors(errors);
   }
 
-  // Subscription system
+  /**
+   * Notifications fire on data writes only: setData/mergeData/updateData/resetForm/
+   * removeDataKey (the last two through _replaceData). Non-data state changes
+   * (setErrors, setInputs, setLoading, setInitializing, setEmitting, setReadingInputs)
+   * do NOT notify — do not build callers that assume full-state notification.
+   */
   subscribe(callback: Subscriber): () => void {
     this.subscribers.add(callback);
 
-    // Return unsubscribe function
     return () => {
       this.subscribers.delete(callback);
     };
@@ -318,30 +419,23 @@ export class FormStore implements IFormStore {
     }
   }
 
-  // Data access methods
   getDataByKey(key: string, defaultValue?: any): any {
     // Supports dotted notation (e.g., 'user.profile.name')
-    return _.get(this.state.data, key, defaultValue);
+    return get(this.state.data, key, defaultValue);
   }
 
-  /**
-   * Get a value from data by key (alias for getDataByKey)
-   */
   getDataValue(key: string, defaultValue?: any): any {
     return this.getDataByKey(key, defaultValue);
   }
 
-  /**
-   * Remove a key from data
-   */
   removeDataKey(key: string): void {
     const newData = { ...this.state.data };
 
     delete newData[key];
-    this.setData(newData);
+    // Replace, not merge: merging the copy back would bring the deleted key with it.
+    this._replaceData(newData);
   }
 
-  // Input management methods
   findInput(key: string): IBaseEditFormInput | undefined {
     return this.state.inputs.find(input => input.getKey() === key);
   }
@@ -358,7 +452,6 @@ export class FormStore implements IFormStore {
     this.setInputs(inputs);
   }
 
-  // Debug methods
   getState(): FormStoreState {
     return { ...this.state };
   }
@@ -379,17 +472,11 @@ export class FormStore implements IFormStore {
     });
   }
 
-  // Cleanup
   destroy(): void {
     this.subscribers.clear();
-
-    // Cancel debounced functions
-    this.debouncedValidate.cancel();
-    this.debouncedUpdate.cancel();
   }
 }
 
-// Factory function for creating new FormStore instances
 export function createFormStore(initialData: Record<string, any> = {}, deepLevel = 0): FormStore {
   return new FormStore(initialData, deepLevel);
 }

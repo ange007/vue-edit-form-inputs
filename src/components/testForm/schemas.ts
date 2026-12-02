@@ -29,7 +29,10 @@ export const basicSchema = [
     type: 'columns',
     items: [
       { size: 6, inputs: [{ key: 'color', type: 'color', label: 'Color Picker' }] },
-      { size: 6, inputs: [{ key: 'range', type: 'range', label: 'Range Slider', options: { min: 0, max: 100, step: 5 } }] }
+      {
+        size: 6,
+        inputs: [{ key: 'range', type: 'range', label: 'Range Slider', options: { min: 0, max: 100, step: 5 } }]
+      }
     ]
   },
   { key: 'file', type: 'file', label: 'File Upload', options: { accept: 'image/*' } },
@@ -42,7 +45,10 @@ export const basicSchema = [
         size: 4,
         inputs: [
           {
-            key: 'radio', type: 'radio', label: 'Radio', items: [
+            key: 'radio',
+            type: 'radio',
+            label: 'Radio',
+            items: [
               { value: 'male', text: 'Male' },
               { value: 'female', text: 'Female' },
               { value: 'other', text: 'Other' }
@@ -53,7 +59,10 @@ export const basicSchema = [
     ]
   },
   {
-    key: 'select', type: 'select', label: 'Select', items: [
+    key: 'select',
+    type: 'select',
+    label: 'Select',
+    items: [
       { value: '', text: 'Select country...' },
       { value: 'ua', text: 'Ukraine' },
       { value: 'us', text: 'United States' },
@@ -65,9 +74,18 @@ export const basicSchema = [
 
 export const advancedSchema = [
   { key: 'tags', type: 'tags', label: 'Tags (comma separated)', placeholder: 'vue, react, angular' },
-  { key: 'richtext', type: 'rich-text', label: 'Rich Text (fallback textarea)', placeholder: 'Enter formatted text...' },
   {
-    key: 'checkboxgroup', type: 'checkbox-group', label: 'Select Features', options: { checkAll: true }, items: [
+    key: 'richtext',
+    type: 'rich-text',
+    label: 'Rich Text (fallback textarea)',
+    placeholder: 'Enter formatted text...'
+  },
+  {
+    key: 'checkboxgroup',
+    type: 'checkbox-group',
+    label: 'Select Features',
+    options: { checkAll: true },
+    items: [
       { value: 'feature1', text: 'Feature 1' },
       { value: 'feature2', text: 'Feature 2' },
       { value: 'feature3', text: 'Feature 3' },
@@ -203,7 +221,20 @@ export const advancedSchema = [
     label: 'Brand color (palette + custom)',
     placeholder: '#000000',
     options: {
-      palette: ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0', '#212529', '#ffffff']
+      palette: [
+        '#0d6efd',
+        '#6610f2',
+        '#6f42c1',
+        '#d63384',
+        '#dc3545',
+        '#fd7e14',
+        '#ffc107',
+        '#198754',
+        '#20c997',
+        '#0dcaf0',
+        '#212529',
+        '#ffffff'
+      ]
     }
   },
   {
@@ -311,15 +342,16 @@ export const validationSchema = [
     key: 'endDate',
     type: 'date',
     label: 'End date — must be after startDate (Phase 10B)',
-    validation: [
-      { name: 'after', params: ['startDate'], message: 'End must be after start' }
-    ]
+    validation: [{ name: 'after', params: ['startDate'], message: 'End must be after start' }]
   }
 ];
 
 export const conditionalSchema = [
   {
-    key: 'role', type: 'select', label: 'Role', items: [
+    key: 'role',
+    type: 'select',
+    label: 'Role',
+    items: [
       { value: 'admin', text: 'Admin' },
       { value: 'editor', text: 'Editor' },
       { value: 'user', text: 'User' }
@@ -339,7 +371,10 @@ export const conditionalSchema = [
     visible: { age: { value: 18, operator: 'greater_than' } }
   },
   {
-    key: 'status', type: 'select', label: 'Status', items: [
+    key: 'status',
+    type: 'select',
+    label: 'Status',
+    items: [
       { value: 'active', text: 'Active' },
       { value: 'banned', text: 'Banned' },
       { value: 'pending', text: 'Pending' }
@@ -402,7 +437,10 @@ export const structureSchema = [
             size: 4,
             inputs: [
               {
-                key: 'country', type: 'select', label: 'Country', items: [
+                key: 'country',
+                type: 'select',
+                label: 'Country',
+                items: [
                   { value: '', text: 'Select...' },
                   { value: 'ua', text: 'Ukraine' },
                   { value: 'us', text: 'USA' },
@@ -547,7 +585,10 @@ export const structureSchema = [
             inputs: [
               { key: 'advancedOption1', type: 'text', label: 'Advanced Option 1' },
               {
-                key: 'advancedOption2', type: 'select', label: 'Advanced Option 2', items: [
+                key: 'advancedOption2',
+                type: 'select',
+                label: 'Advanced Option 2',
+                items: [
                   { value: 'opt1', text: 'Option 1' },
                   { value: 'opt2', text: 'Option 2' }
                 ]
@@ -595,7 +636,10 @@ export const structureSchema = [
                 label: 'Appearance',
                 inputs: [
                   {
-                    key: 'theme', type: 'select', label: 'Theme', items: [
+                    key: 'theme',
+                    type: 'select',
+                    label: 'Theme',
+                    items: [
                       { value: 'light', text: 'Light' },
                       { value: 'dark', text: 'Dark' }
                     ]
@@ -619,7 +663,10 @@ export const structureSchema = [
         inputs: [
           { key: 'displayName', type: 'text', label: 'Display Name' },
           {
-            key: 'language', type: 'select', label: 'Language', items: [
+            key: 'language',
+            type: 'select',
+            label: 'Language',
+            items: [
               { value: 'en', text: 'English' },
               { value: 'uk', text: 'Українська' }
             ]
@@ -640,14 +687,21 @@ export const structureSchema = [
 
 export const variantsSchema = [
   {
-    key: 'selectSingle', type: 'select', label: 'Select (Single)', items: [
+    key: 'selectSingle',
+    type: 'select',
+    label: 'Select (Single)',
+    items: [
       { value: 'opt1', text: 'Option 1' },
       { value: 'opt2', text: 'Option 2' },
       { value: 'opt3', text: 'Option 3' }
     ]
   },
   {
-    key: 'selectMultiple', type: 'select', label: 'Select (Multiple)', options: { multiple: true }, items: [
+    key: 'selectMultiple',
+    type: 'select',
+    label: 'Select (Multiple)',
+    options: { multiple: true },
+    items: [
       { value: 'opt1', text: 'Option 1' },
       { value: 'opt2', text: 'Option 2' },
       { value: 'opt3', text: 'Option 3' },
@@ -655,7 +709,11 @@ export const variantsSchema = [
     ]
   },
   {
-    key: 'selectSearchable', type: 'select', label: 'Select (Searchable)', options: { searchable: true }, items: [
+    key: 'selectSearchable',
+    type: 'select',
+    label: 'Select (Searchable)',
+    options: { searchable: true },
+    items: [
       { value: 'ua', text: 'Ukraine' },
       { value: 'us', text: 'United States' },
       { value: 'gb', text: 'United Kingdom' },
@@ -672,7 +730,10 @@ export const variantsSchema = [
   { key: 'timeRange', type: 'time', label: 'Time (Range)', options: { range: true } },
   { key: 'tagsNoOptions', type: 'tags', label: 'Tags (Free Input)' },
   {
-    key: 'tagsWithOptions', type: 'tags', label: 'Tags (With Options)', items: [
+    key: 'tagsWithOptions',
+    type: 'tags',
+    label: 'Tags (With Options)',
+    items: [
       { value: 'vue', text: 'Vue.js' },
       { value: 'react', text: 'React' },
       { value: 'angular', text: 'Angular' }

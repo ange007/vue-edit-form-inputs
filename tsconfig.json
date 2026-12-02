@@ -57,13 +57,8 @@
     },
 
     // Types
-    "types": [
-      "node"
-    ],
-    "typeRoots": [
-      "node_modules/@types",
-      "src/types"
-    ],
+    "types": ["node"],
+    "typeRoots": ["node_modules/@types", "src/types"],
 
     // Skip library type checking
     "skipLibCheck": true,
@@ -75,14 +70,7 @@
   },
 
   // Included files
-  "include": [
-    "src/**/*",
-    "src/**/*.vue",
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "src/**/*.js",
-    "src/**/*.jsx"
-  ],
+  "include": ["src/**/*", "src/**/*.vue", "src/**/*.ts", "src/**/*.tsx", "src/**/*.js", "src/**/*.jsx"],
 
   // Excluded files
   "exclude": [
@@ -99,14 +87,8 @@
 
   // Settings for Vue
   "vueCompilerOptions": {
-    "target": 2.7,
-    "extensions": [".vue"],
-    "experimentalCompatMode": 2,
-    "experimentalTemplateCompilerOptions": {
-      "compatConfig": {
-        "MODE": 2
-      }
-    }
+    "target": 3.5,
+    "extensions": [".vue"]
   },
 
   // Settings for ts-node (if needed)

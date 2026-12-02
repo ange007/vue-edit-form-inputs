@@ -15,10 +15,8 @@ export function createBootstrapVue3Adapter(): UIAdapter {
     name: 'bootstrap-vue3',
     vueVersion: 3,
     components: {
-      // Form structure
       formGroup: 'BFormGroup',
 
-      // Text inputs
       text: 'BFormInput',
       email: 'BFormInput',
       password: 'BFormInput',
@@ -27,13 +25,10 @@ export function createBootstrapVue3Adapter(): UIAdapter {
       tel: 'BFormInput',
       search: 'BFormInput',
 
-      // Text areas
       textarea: 'BFormTextarea',
 
-      // Select
       select: 'BFormSelect',
 
-      // Checkboxes and Radios
       checkbox: 'BFormCheckbox',
       checkboxGroup: 'BFormCheckboxGroup',
       radio: 'BFormRadio',
@@ -42,7 +37,6 @@ export function createBootstrapVue3Adapter(): UIAdapter {
       // Switch (checkbox in switch mode)
       switch: 'BFormCheckbox',
 
-      // Special inputs
       file: 'BFormFile',
       date: 'BFormInput',
       time: 'BFormInput',
@@ -50,16 +44,12 @@ export function createBootstrapVue3Adapter(): UIAdapter {
       range: 'BFormInput',
       color: 'BFormInput',
 
-      // Tags
       tags: 'BFormTags',
 
-      // Spinbutton
       spinbutton: 'BFormSpinbutton',
 
-      // Buttons
       button: 'BButton',
 
-      // Input group
       inputGroup: 'BInputGroup',
       inputGroupText: 'BInputGroupText',
       inputGroupAppend: 'BInputGroupAppend',
@@ -73,12 +63,10 @@ export function createBootstrapVue3Adapter(): UIAdapter {
         labelFor: props.for
       };
 
-      // Add state for validation
       if (props.state !== undefined) {
         attrs.state = props.state;
       }
 
-      // Add invalid feedback
       if (props.invalidFeedback) {
         attrs.invalidFeedback = props.invalidFeedback;
       }

@@ -1,12 +1,10 @@
 import { Component } from 'vue';
 
-// Base component configuration
 export interface ComponentConfig {
   component: string | Component;
   props?: Record<string, any>;
 }
 
-// Input specific configurations
 export interface BaseInputConfig extends ComponentConfig {
   wrapperComponent?: string | Component;
   wrapperProps?: Record<string, any>;
@@ -18,7 +16,6 @@ export interface BaseInputConfig extends ComponentConfig {
   events?: string[];
 }
 
-// Configuration options for adapters
 export interface AdapterOptions {
   debug?: boolean;
   customComponents?: Record<string, Component>;
@@ -26,7 +23,6 @@ export interface AdapterOptions {
   validationStrategy?: 'native' | 'custom';
 }
 
-// UI Adapter interface
 export interface UIAdapter {
   name?: string;
   version?: string;
@@ -37,7 +33,6 @@ export interface UIAdapter {
   cleanup?: () => void;
   validateField?: (value: any, rules: any) => Promise<boolean>;
 
-  // Framework specific options
   options?: {
     prefix?: string;
     useWrapper?: boolean;
@@ -68,7 +63,6 @@ export interface InputAdapterConfig {
   [key: string]: BaseInputConfig;
 }
 
-// Layout specific configurations
 export interface LayoutAdapterConfig {
   form: ComponentConfig;
   formGroup: ComponentConfig;
@@ -84,7 +78,6 @@ export interface LayoutAdapterConfig {
   [key: string]: ComponentConfig | undefined;
 }
 
-// Button specific configurations
 export interface ButtonAdapterConfig {
   button: ComponentConfig;
   submit: ComponentConfig;

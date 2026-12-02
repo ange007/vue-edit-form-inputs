@@ -8,7 +8,7 @@ export interface SelectOption {
   selected?: boolean;
   icon?: string;
   class?: string;
-  [key: string]: unknown; // Allow additional properties
+  [key: string]: unknown;
 }
 
 export interface SelectInputProps extends BaseInputProps {
@@ -35,13 +35,13 @@ export interface SelectInputProps extends BaseInputProps {
 
 export interface SelectEvents {
   'update:modelValue': [value: unknown];
-  'search': [query: string | { search: string; loading: (isLoading: boolean) => void }];
+  search: [query: string | { search: string; loading: (isLoading: boolean) => void }];
   'search-change': [query: string];
-  'open': [];
-  'close': [];
-  'select': [option: SelectOption];
-  'deselect': [option: SelectOption];
-  'clear': [];
-  'change': [value: unknown];
-  'blur': [];
+  open: [];
+  close: [];
+  select: [option: SelectOption];
+  deselect: [option: SelectOption];
+  clear: [];
+  change: [value: unknown];
+  blur: [];
 }

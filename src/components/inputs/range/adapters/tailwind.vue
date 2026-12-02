@@ -1,10 +1,10 @@
-<!-- Tailwind adapter for Range/Slider Input. Plain HTML + Tailwind utility classes — no
-     framework package dependency (works with any Tailwind setup, nothing to install). -->
 <template>
   <div>
-    <label v-if="label" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+    <label v-if="label" class="block text-sm font-medium text-[color:var(--efi-color-text,#333)] mb-1">{{
+      label
+    }}</label>
     <div class="flex items-center gap-3">
-      <small class="text-xs text-gray-500">{{ min }}</small>
+      <small class="text-xs text-[color:var(--efi-color-text-muted,#666)]">{{ min }}</small>
       <input
         :id="id"
         type="range"
@@ -14,21 +14,22 @@
         :step="step"
         :disabled="disabled"
         :required="required"
+        :aria-invalid="errorMessage ? 'true' : undefined"
+        :aria-describedby="ariaDescribedby"
         :name="name"
-        class="flex-1 h-2 rounded-lg appearance-none cursor-pointer bg-gray-200 accent-blue-600"
+        class="flex-1 h-2 rounded-lg appearance-none cursor-pointer bg-[color:var(--efi-color-border,#ced4da)] accent-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
         @input="onInputEvent($event)"
         @change="onChangeEvent($event)"
       />
-      <small class="text-xs text-gray-500">{{ max }}</small>
-      <strong class="text-sm text-gray-700 w-10 text-right">{{ modelValue }}</strong>
+      <small class="text-xs text-[color:var(--efi-color-text-muted,#666)]">{{ max }}</small>
+      <strong class="text-sm text-[color:var(--efi-color-text,#333)] w-10 text-right">{{ modelValue }}</strong>
     </div>
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { baseAdapterProps, baseAdapterEmits, createValueHandlers } from '../../../../composables/adapterHelpers';
+import { baseAdapterProps, baseAdapterEmits } from '../../../../composables/adapterHelpers';
 
 export default defineComponent({
   name: 'TailwindRangeInput',
@@ -43,15 +44,23 @@ export default defineComponent({
 
   emits: baseAdapterEmits,
 
-  setup(props, { emit }) {
-    const { handleInput, handleChange } = createValueHandlers(emit);
+  methods: {
+    handleInput(value: unknown): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
 
-    // Cast lives here (real TS) rather than inline in the template — Vue2's babel-based
-    // template compiler can't parse `as` type-assertion syntax in template expressions.
-    const onInputEvent = (event: Event): void => handleInput((event.target as HTMLInputElement).value);
-    const onChangeEvent = (event: Event): void => handleChange((event.target as HTMLInputElement).value);
+    handleChange(value: unknown): void {
+      this.$emit('change', value);
+    },
 
-    return { handleInput, handleChange, onInputEvent, onChangeEvent };
+    onInputEvent(event: Event): void {
+      this.handleInput((event.target as HTMLInputElement).value);
+    },
+
+    onChangeEvent(event: Event): void {
+      this.handleChange((event.target as HTMLInputElement).value);
+    }
   }
 });
 </script>

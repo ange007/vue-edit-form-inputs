@@ -1,6 +1,5 @@
-<!-- Vuetify 3 adapter for Spin Number Input -->
 <template>
-  <VTextField
+  <v-text-field
     :id="id"
     :model-value="modelValue"
     type="number"
@@ -10,100 +9,93 @@
     :readonly="readonly"
     :required="required"
     :name="name"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    hide-details="auto"
     @update:model-value="handleInput"
   >
     <template #append>
       <div class="d-flex flex-column">
-        <VBtn
+        <v-btn
           size="x-small"
           icon
           variant="text"
           :disabled="disabled || readonly || (max !== undefined && modelValue >= max)"
           @click="increment"
         >
-          <VIcon size="small">mdi-chevron-up</VIcon>
-        </VBtn>
-        <VBtn
+          <v-icon size="small">mdi-chevron-up</v-icon>
+        </v-btn>
+        <v-btn
           size="x-small"
           icon
           variant="text"
           :disabled="disabled || readonly || (min !== undefined && modelValue <= min)"
           @click="decrement"
         >
-          <VIcon size="small">mdi-chevron-down</VIcon>
-        </VBtn>
+          <v-icon size="small">mdi-chevron-down</v-icon>
+        </v-btn>
       </div>
     </template>
-  </VTextField>
+  </v-text-field>
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VTextField (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VTextField is a real, valid export at runtime.
-import { VTextField } from 'vuetify/components';
-// @ts-expect-error — see comment above; VBtn is a real, valid export at runtime.
-import { VBtn } from 'vuetify/components';
-// @ts-expect-error — see comment above; VIcon is a real, valid export at runtime.
-import { VIcon } from 'vuetify/components';
+<script lang="ts">
+import { defineComponent } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VTextField, VBtn and VIcon exist at runtime.
+import { VTextField, VBtn, VIcon } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: number
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  min?: number
-  max?: number
-  step?: number
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3SpinNumberInput',
 
-const props = withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: 0,
-  step: 1
+  components: { VTextField, VBtn, VIcon },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: Number, default: 0 },
+    label: { type: String, default: undefined },
+    placeholder: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    min: { type: Number, default: undefined },
+    max: { type: Number, default: undefined },
+    step: { type: Number, default: 1 },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    emitValue(value: number): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    },
+
+    handleInput(value: string | number): void {
+      const numValue = typeof value === 'string' ? parseFloat(value) : value;
+
+      if (!isNaN(numValue)) {
+        this.emitValue(numValue);
+      }
+    },
+
+    increment(): void {
+      const newValue = (this.modelValue || 0) + (this.step || 1);
+
+      if (this.max === undefined || newValue <= this.max) {
+        this.emitValue(newValue);
+      }
+    },
+
+    decrement(): void {
+      const newValue = (this.modelValue || 0) - (this.step || 1);
+
+      if (this.min === undefined || newValue >= this.min) {
+        this.emitValue(newValue);
+      }
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: number]
-  'input': [value: number]
-  'change': [value: number]
-}>();
-
-const handleInput = (value: string | number): void => {
-  const numValue = typeof value === 'string' ? parseFloat(value) : value;
-
-  if (!isNaN(numValue)) {
-    emit('update:modelValue', numValue);
-    emit('input', numValue);
-    emit('change', numValue);
-  }
-};
-
-const increment = (): void => {
-  const newValue = (props.modelValue || 0) + (props.step || 1);
-
-  if (props.max === undefined || newValue <= props.max) {
-    emit('update:modelValue', newValue);
-    emit('input', newValue);
-    emit('change', newValue);
-  }
-};
-
-const decrement = (): void => {
-  const newValue = (props.modelValue || 0) - (props.step || 1);
-
-  if (props.min === undefined || newValue >= props.min) {
-    emit('update:modelValue', newValue);
-    emit('input', newValue);
-    emit('change', newValue);
-  }
-};
 </script>

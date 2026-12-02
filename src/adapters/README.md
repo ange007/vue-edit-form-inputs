@@ -1,246 +1,42 @@
-# Bootstrap Adapters for vue-edit-form-inputs
+# UI adapters
 
-> Automatic detection of the Bootstrap version and use of the corresponding CSS classes and component configuration
+An adapter decides how a field is drawn for one UI framework. There are four: `native` (plain HTML, the default),
+`bootstrap3` (bootstrap-vue-next), `vuetify3` and `tailwind`. There are two layers, and they do different jobs.
 
-## Adapter Files
+## 1. Field components: adapter packs
 
-The adapters are located in `/src/adapters/`:
+Each input has a framework-neutral component (`src/components/inputs/<type>/index.vue`) that renders the field's own
+native markup, plus optional per-framework components next to it (`inputs/<type>/adapters/<framework>.vue`; structures
+use `structure/<Name>/adapters/...`).
 
-- **`bootstrap-detect.ts`** - Utilities for detecting the Bootstrap version
-- **`bootstrap-vue.ts`** - Adapter for Bootstrap 5 (by default)
-- **`bootstrap-vue-v4.ts`** - Adapter for Bootstrap 4
-- **`bootstrap-adaptive.ts`** - Adaptive adapter (automatic version selection)
-- **`index.ts`** - Adapter registry
+- **Registration.** `src/entries/adapters/<name>.ts` is the public entry (`vue-edit-form-inputs/adapters/<name>`). It
+  calls `registerAdapterPack({ key, components })` from `src/adapters/components.ts`; `components` maps a part
+  (`text`, `select`, `checkbox-group`, `structure/Tabs`, ...) to its component. The package root never imports a
+  framework component, so a host without Vuetify installed still builds. A host imports the entry of the framework it uses, once.
+- **Lazy loading.** Every component in a pack is wrapped with `lazy(() => import(...))` from `lazyAdapter.ts`, so it is
+  loaded when a field first renders with it. `lazyAdapter` also drops the adapter-only attrs (`options`, `adapter`,
+  `field-key`, ...) that a component does not declare, so they never reach the framework control as HTML attributes.
+- **Resolution.** A field calls `resolveAdapterComponent(part, adapterName, fallback)`. Any adapter name is mapped to a
+  key by `toAdapterKey` (`bootstrap-vue`, `bootstrap-vue-next`, `bootstrap3`, ... all mean `bootstrap3`). If the key is
+  `native`, or the pack or that part is not registered, the field renders its native component/markup; for a missing pack the
+  console warns once and names the entry to import. Registering a pack later re-resolves the fields already mounted.
 
-## Quick Start
+## 2. Shell classes
 
-### Using the Adaptive Adapter (Recommended)
+Core (non-adapter) templates carry EFI's own `efi-*` classes (see `src/styles/README.md`). With a Bootstrap adapter,
+`useShellClasses()` (`src/composables/useShellClasses.ts`) returns `sc()`, which adds the Bootstrap twin classes
+(`BOOTSTRAP_CLASS_MAP` in `src/utils/shellClasses.ts`) next to the `efi-*` ones; every other adapter gets `efi-*` only.
 
-The adaptive adapter automatically detects the Bootstrap version and uses the corresponding classes:
+## UI adapter objects
 
-```typescript
-import { createAdapter } from '@/adapters'
+`createAdapter(name)` in `src/adapters/index.ts` returns a `UIAdapter` (`base/UIAdapter.ts`: component names and the
+form-group wrapper) for a name; unknown names give `native`. The objects live in `base/native.ts` and `vue3/`
+(`bootstrap-vue3.ts`, `bootstrap-vue3-shim.ts`, `vuetify3.ts`, `tailwind3.ts`). Each entry also exports its object as `adapter`.
 
-// The adapter detects the Bootstrap version automatically
-const adapter = createAdapter('bootstrap-adaptive')
+## Adding an adapter
 
-// Or get it synchronously
-import { getBootstrapAdapterSync } from '@/adapters/bootstrap-adaptive'
-const adapter = getBootstrapAdapterSync()
-```
-
-### Explicit Version Selection
-
-```typescript
-import { createAdapter } from '@/adapters'
-
-// Bootstrap 5 adapter
-const adapter5 = createAdapter('bootstrap-vue')
-
-// Bootstrap 4 adapter
-const adapter4 = createAdapter('bootstrap-vue-v4')
-```
-
-### Version Detection
-
-```typescript
-import { detectBootstrapVersion } from '@/adapters/bootstrap-detect'
-
-const version = detectBootstrapVersion() // 4 or 5
-console.log(`Installed Bootstrap version: ${version}`)
-```
-
-## Differences Between Bootstrap 4 and 5
-
-| Component | Bootstrap 4 | Bootstrap 5 |
-|-----------|-----------|-----------|
-| **Checkbox** | `custom-control custom-checkbox` | `form-check` |
-| **Radio** | `custom-control custom-radio` | `form-check` |
-| **Switch** | `custom-control custom-switch` | `form-switch` |
-| **Range Input** | `custom-range` | `form-range` |
-| **File Input** | `form-control-file` | `form-control` |
-| **Grid system** | Compatible with BS5 | Compatible with BS4 |
-
-## Adapter Architecture
-
-### 1. Version Detector (`bootstrap-detect.ts`)
-
-```typescript
-// Detect the Bootstrap version
-export function detectBootstrapVersion(): 4 | 5
-
-// Get the CSS classes for a version
-export const getBootstrapClasses = (version: 4 | 5): BootstrapClasses
-
-// Check whether a class is valid for a version
-export const isBootstrapClassValid = (className: string, version: 4 | 5): boolean
-```
-
-### 2. BS4 Adapter (`bootstrap-vue-v4.ts`)
-
-Full component configuration for Bootstrap 4:
-
-```typescript
-export const bootstrapVueV4Adapter: UIAdapter = {
-  name: 'bootstrap-vue-v4',
-  version: '4.6.2',
-  inputs: {
-    text: { component: 'b-form-input', ... },
-    checkbox: { component: 'b-form-checkbox', ... },
-    switch: { /* custom-switch configuration */ },
-    // ... other input types
-  },
-  layout: {
-    form: { component: 'b-form' },
-    row: { component: 'b-row' },
-    // ... other layout configuration
-  },
-  buttons: { /* buttons configuration */ }
-}
-```
-
-### 3. Adaptive Adapter (`bootstrap-adaptive.ts`)
-
-Automatically picks the adapter based on the version:
-
-```typescript
-export function getBootstrapAdapterSync(): UIAdapter {
-  const version = detectBootstrapVersion()
-  return version === 4 
-    ? bootstrapVueV4Adapter 
-    : createBootstrapVueAdapter()
-}
-```
-
-## Adapter Registration
-
-All adapters are registered in `adapters/index.ts`:
-
-```typescript
-// Bootstrap 5
-adapterRegistry.set('bootstrap-vue', {
-  name: 'bootstrap-vue',
-  create: createBootstrapVueAdapter,
-  validate: () => { /* presence check */ },
-  dependencies: ['bootstrap-vue', 'bootstrap']
-})
-
-// Bootstrap 4
-adapterRegistry.set('bootstrap-vue-v4', {
-  name: 'bootstrap-vue-v4',
-  create: () => bootstrapVueV4Adapter,
-  validate: () => { /* presence check */ },
-  dependencies: ['bootstrap-vue', 'bootstrap']
-})
-
-// Adaptive
-adapterRegistry.set('bootstrap-adaptive', {
-  name: 'bootstrap-adaptive',
-  create: getBootstrapAdapterSync,
-  validate: () => { /* presence check */ },
-  dependencies: ['bootstrap-vue', 'bootstrap']
-})
-```
-
-## Adapter API
-
-### UIAdapter Interface
-
-```typescript
-interface UIAdapter {
-  name?: string                          // Adapter name
-  version?: string                       // Bootstrap version
-  inputs: InputAdapterConfig             // Configuration for the input components
-  layout: LayoutAdapterConfig            // Configuration for the layout
-  buttons: ButtonAdapterConfig           // Configuration for the buttons
-  setup?: () => void                     // Initialization on load
-  cleanup?: () => void                   // Cleanup on removal
-  validateField?: (value, rules) => Promise<boolean>  // Field validation
-  options?: {                            // Framework-specific options
-    prefix?: string                      // Component prefix (B for Bootstrap)
-    useWrapper?: boolean                 // Use a wrapper
-    defaultProps?: Record<string, any>   // Props by default
-    useValidationStates?: boolean        // Validation states
-    validationStateProps?: {             // Options of the validation states
-      state: boolean | null
-      invalidFeedback?: string
-      validFeedback?: string
-      tooltip?: boolean
-    }
-  }
-}
-```
-
-## Testing
-
-### Checking the Detector
-
-```typescript
-import { detectBootstrapVersion } from '@/adapters/bootstrap-detect'
-
-// In the browser console
-const version = detectBootstrapVersion()
-console.log(`Bootstrap version: ${version}`)  // 4 or 5
-```
-
-### Checking the Adapter
-
-```typescript
-import { getBootstrapAdapterSync } from '@/adapters/bootstrap-adaptive'
-
-const adapter = getBootstrapAdapterSync()
-console.log(`Adapter: ${adapter.name}`)
-console.log(`Version: ${adapter.version}`)
-console.log(`Input types:`, Object.keys(adapter.inputs))
-console.log(`Layout components:`, Object.keys(adapter.layout))
-```
-
-## Development and Extension
-
-### Adding a New Adapter
-
-1. Create a new adapter file in `/src/adapters/`
-2. Implement the `UIAdapter` interface
-3. Export the adapter as a constant or a function
-4. Register the adapter in `index.ts`
-5. Update the `AdapterName` type
-
-### Adding a Bootstrap 6+ Adapter
-
-```typescript
-// src/adapters/bootstrap-vue-v6.ts
-export const bootstrapVueV6Adapter: UIAdapter = {
-  name: 'bootstrap-vue-v6',
-  version: '6.0.0',
-  inputs: { /* configuration */ },
-  layout: { /* configuration */ },
-  buttons: { /* configuration */ }
-}
-
-// Update detectBootstrapVersion()
-export function detectBootstrapVersion(): 4 | 5 | 6 {
-  // add the logic for BS6
-}
-```
-
-## Known Issues
-
-- The adapter uses `require()` for the dynamic import, which may not work in some environments
-- The adapter cache is global, so the version does not change during execution
-- Some CSS classes may not work if Bootstrap is not fully loaded
-
-## License
-
-MIT
-
-## Direct Links
-
-- Bootstrap 4 Documentation: https://getbootstrap.com/docs/4.6/
-- Bootstrap 5 Documentation: https://getbootstrap.com/docs/5.0/
-- Bootstrap Vue: https://bootstrap-vue.org/
-
-## Available Adapters
-- bootstrap-vue (2/3)
-- bootstrap-vue-v4
-- bootstrap-adaptive
-- tailwind (base styles via Tailwind utility classes)
+1. Add `inputs/<type>/adapters/<framework>.vue` (and `structure/<Name>/adapters/...`) for the fields that need framework markup; the rest fall back to native.
+2. Add `src/entries/adapters/<name>.ts` that calls `registerAdapterPack` with `lazy()` imports, and an `AdapterKey` / `toAdapterKey` / `ADAPTER_ENTRIES` entry in `components.ts`.
+3. Add its `UIAdapter` object under `vue3/` and register the name in `src/adapters/index.ts`.
+4. Expose the entry in `package.json` `exports` and in the build entries of `vite.config.lib.ts`.
+5. Cover it with a spec under `tests/vitest/unit/adapters/` (see `adapter-packs.spec.ts`).

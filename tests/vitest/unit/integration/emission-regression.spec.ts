@@ -16,16 +16,16 @@
  *   in updateData() or updateInputData(), and the tests below will fail.
  */
 
-import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
-import EditFormInputs from '../../../../src/components/EditFormInputs.vue'
+import { describe, it, expect } from 'vitest';
+import { mount } from '@vue/test-utils';
+import EditFormInputs from '../../../../src/components/EditFormInputs.vue';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function getLastEmit(wrapper: any): Record<string, any> | null {
-  const emitted = wrapper.emitted('update:modelValue')
-  if (!emitted || emitted.length === 0) return null
-  return emitted[emitted.length - 1][0] as Record<string, any>
+  const emitted = wrapper.emitted('update:modelValue');
+  if (!emitted || emitted.length === 0) return null;
+  return emitted[emitted.length - 1][0] as Record<string, any>;
 }
 
 // ─── Core regression: onInput emits ALL form data ─────────────────────────
@@ -41,21 +41,21 @@ describe('Bug #1 Regression — onInput emits complete form data', () => {
           { key: 'age', type: 'number', label: 'Age' }
         ]
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
     // Change ONLY "name"
-    wrapper.vm.onInput('Jane', { getKey: () => 'name' }, 0)
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInput('Jane', { getKey: () => 'name' }, 0);
+    await wrapper.vm.$nextTick();
 
-    const payload = getLastEmit(wrapper)
-    expect(payload).not.toBeNull()
+    const payload = getLastEmit(wrapper);
+    expect(payload).not.toBeNull();
 
     // REGRESSION: emitted data must include ALL fields, not just the changed one
-    expect(payload!.name).toBe('Jane')
-    expect(payload!.email).toBe('j@test.com') // must NOT be lost
-    expect(payload!.age).toBe(30)             // must NOT be lost
-  })
+    expect(payload!.name).toBe('Jane');
+    expect(payload!.email).toBe('j@test.com'); // must NOT be lost
+    expect(payload!.age).toBe(30); // must NOT be lost
+  });
 
   it('changing the second field preserves the first field in emission', async () => {
     const wrapper = mount(EditFormInputs, {
@@ -66,16 +66,16 @@ describe('Bug #1 Regression — onInput emits complete form data', () => {
           { key: 'second', type: 'text' }
         ]
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
-    wrapper.vm.onInput('World', { getKey: () => 'second' }, 1)
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInput('World', { getKey: () => 'second' }, 1);
+    await wrapper.vm.$nextTick();
 
-    const payload = getLastEmit(wrapper)
-    expect(payload!.first).toBe('Alice')  // REGRESSION: must not be lost
-    expect(payload!.second).toBe('World')
-  })
+    const payload = getLastEmit(wrapper);
+    expect(payload!.first).toBe('Alice'); // REGRESSION: must not be lost
+    expect(payload!.second).toBe('World');
+  });
 
   it('each successive onInput emits full data with all accumulated changes', async () => {
     const wrapper = mount(EditFormInputs, {
@@ -87,26 +87,26 @@ describe('Bug #1 Regression — onInput emits complete form data', () => {
           { key: 'c', type: 'text' }
         ]
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
-    wrapper.vm.onInput('A', { getKey: () => 'a' }, 0)
-    await wrapper.vm.$nextTick()
-    expect(getLastEmit(wrapper)!.a).toBe('A')
+    wrapper.vm.onInput('A', { getKey: () => 'a' }, 0);
+    await wrapper.vm.$nextTick();
+    expect(getLastEmit(wrapper)!.a).toBe('A');
 
-    wrapper.vm.onInput('B', { getKey: () => 'b' }, 1)
-    await wrapper.vm.$nextTick()
-    let payload = getLastEmit(wrapper)!
-    expect(payload.a).toBe('A') // REGRESSION: earlier value must persist in emission
-    expect(payload.b).toBe('B')
+    wrapper.vm.onInput('B', { getKey: () => 'b' }, 1);
+    await wrapper.vm.$nextTick();
+    let payload = getLastEmit(wrapper)!;
+    expect(payload.a).toBe('A'); // REGRESSION: earlier value must persist in emission
+    expect(payload.b).toBe('B');
 
-    wrapper.vm.onInput('C', { getKey: () => 'c' }, 2)
-    await wrapper.vm.$nextTick()
-    payload = getLastEmit(wrapper)!
-    expect(payload.a).toBe('A') // REGRESSION
-    expect(payload.b).toBe('B') // REGRESSION
-    expect(payload.c).toBe('C')
-  })
+    wrapper.vm.onInput('C', { getKey: () => 'c' }, 2);
+    await wrapper.vm.$nextTick();
+    payload = getLastEmit(wrapper)!;
+    expect(payload.a).toBe('A'); // REGRESSION
+    expect(payload.b).toBe('B'); // REGRESSION
+    expect(payload.c).toBe('C');
+  });
 
   it('onInput on multilang field emits ALL non-multilang fields too', async () => {
     const wrapper = mount(EditFormInputs, {
@@ -118,30 +118,29 @@ describe('Bug #1 Regression — onInput emits complete form data', () => {
         },
         schema: [
           {
-            key: 'title', type: 'text',
-            multiLang: true, availableLanguages: ['en', 'uk'], currentLanguage: 'en'
+            key: 'title',
+            type: 'text',
+            multiLang: true,
+            availableLanguages: ['en', 'uk'],
+            currentLanguage: 'en'
           },
           { key: 'slug', type: 'text' },
           { key: 'published', type: 'checkbox' }
         ]
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
     // Change only the multilang title
-    wrapper.vm.onInput(
-      { en: 'Updated', uk: 'Привіт' },
-      { getKey: () => 'title', getType: () => 'text' },
-      0
-    )
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInput({ en: 'Updated', uk: 'Привіт' }, { getKey: () => 'title', getType: () => 'text' }, 0);
+    await wrapper.vm.$nextTick();
 
-    const payload = getLastEmit(wrapper)
-    expect(payload).not.toBeNull()
-    expect(payload!.title.en).toBe('Updated')
-    expect(payload!.slug).toBe('my-page')     // REGRESSION: must not be lost
-    expect(payload!.published).toBe(true)     // REGRESSION: must not be lost
-  })
+    const payload = getLastEmit(wrapper);
+    expect(payload).not.toBeNull();
+    expect(payload!.title.en).toBe('Updated');
+    expect(payload!.slug).toBe('my-page'); // REGRESSION: must not be lost
+    expect(payload!.published).toBe(true); // REGRESSION: must not be lost
+  });
 
   it('onInput preserves multilang sibling languages when updating one language', async () => {
     const wrapper = mount(EditFormInputs, {
@@ -149,29 +148,32 @@ describe('Bug #1 Regression — onInput emits complete form data', () => {
         modelValue: { title: { en: 'EN', uk: 'UK', ru: 'RU' } },
         schema: [
           {
-            key: 'title', type: 'text',
-            multiLang: true, availableLanguages: ['en', 'uk', 'ru'], currentLanguage: 'en'
+            key: 'title',
+            type: 'text',
+            multiLang: true,
+            availableLanguages: ['en', 'uk', 'ru'],
+            currentLanguage: 'en'
           }
         ]
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
     // Simulate updating EN language text
-    wrapper.vm.onInput('Updated EN', { getKey: () => 'title', schema: { multiLang: true } }, 0)
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInput('Updated EN', { getKey: () => 'title', schema: { multiLang: true } }, 0);
+    await wrapper.vm.$nextTick();
 
-    const payload = getLastEmit(wrapper)
-    expect(payload).not.toBeNull()
+    const payload = getLastEmit(wrapper);
+    expect(payload).not.toBeNull();
     // All languages must be in the emitted object
     if (payload!.title && typeof payload!.title === 'object') {
       // If title is an object (multilang), other languages must not be lost
-      const titleVal = payload!.title
-      if (titleVal.uk !== undefined) expect(titleVal.uk).toBe('UK') // REGRESSION
-      if (titleVal.ru !== undefined) expect(titleVal.ru).toBe('RU') // REGRESSION
+      const titleVal = payload!.title;
+      if (titleVal.uk !== undefined) expect(titleVal.uk).toBe('UK'); // REGRESSION
+      if (titleVal.ru !== undefined) expect(titleVal.ru).toBe('RU'); // REGRESSION
     }
-  })
-})
+  });
+});
 
 // ─── Core regression: onInputBase emits ALL form data ─────────────────────
 
@@ -187,19 +189,19 @@ describe('Bug #1 Regression — onInputBase emits complete form data', () => {
         ],
         isFlatten: true
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
     // Simulate structure component (e.g. Columns) emitting partial update
-    wrapper.vm.onInputBase({ fieldA: 'A_updated' })
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInputBase({ fieldA: 'A_updated' });
+    await wrapper.vm.$nextTick();
 
-    const payload = getLastEmit(wrapper)
-    expect(payload).not.toBeNull()
-    expect(payload!.fieldA).toBe('A_updated')
-    expect(payload!.fieldB).toBe('B') // REGRESSION: must not be lost
-    expect(payload!.fieldC).toBe('C') // REGRESSION: must not be lost
-  })
+    const payload = getLastEmit(wrapper);
+    expect(payload).not.toBeNull();
+    expect(payload!.fieldA).toBe('A_updated');
+    expect(payload!.fieldB).toBe('B'); // REGRESSION: must not be lost
+    expect(payload!.fieldC).toBe('C'); // REGRESSION: must not be lost
+  });
 
   it('onInputBase after multiple prior updates preserves all data in emission', async () => {
     const wrapper = mount(EditFormInputs, {
@@ -210,22 +212,22 @@ describe('Bug #1 Regression — onInputBase emits complete form data', () => {
           { key: 'y', type: 'text' }
         ]
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
     // First, user types in "x" via regular onInput
-    wrapper.vm.onInput('X2', { getKey: () => 'x' }, 0)
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInput('X2', { getKey: () => 'x' }, 0);
+    await wrapper.vm.$nextTick();
 
     // Then structure emits an update for "y"
-    wrapper.vm.onInputBase({ y: 'Y2' })
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInputBase({ y: 'Y2' });
+    await wrapper.vm.$nextTick();
 
-    const payload = getLastEmit(wrapper)
-    expect(payload!.x).toBe('X2') // REGRESSION: must include the onInput update too
-    expect(payload!.y).toBe('Y2')
-  })
-})
+    const payload = getLastEmit(wrapper);
+    expect(payload!.x).toBe('X2'); // REGRESSION: must include the onInput update too
+    expect(payload!.y).toBe('Y2');
+  });
+});
 
 // ─── Columns-in-form scenario (the original reported bug context) ──────────
 
@@ -255,18 +257,18 @@ describe('Bug #1 Regression — Columns scenario (original bug context)', () => 
         ],
         isFlatten: true
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
     // Simulate col2's child EFI emitting update (only email changed)
-    wrapper.vm.onInputBase({ email: 'new@test.com' })
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInputBase({ email: 'new@test.com' });
+    await wrapper.vm.$nextTick();
 
-    const payload = getLastEmit(wrapper)
-    expect(payload).not.toBeNull()
-    expect(payload!.name).toBe('Alice')         // REGRESSION: must not be lost
-    expect(payload!.email).toBe('new@test.com') // new value
-  })
+    const payload = getLastEmit(wrapper);
+    expect(payload).not.toBeNull();
+    expect(payload!.name).toBe('Alice'); // REGRESSION: must not be lost
+    expect(payload!.email).toBe('new@test.com'); // new value
+  });
 
   it('emit payload has correct data after multiple column edits', async () => {
     const wrapper = mount(EditFormInputs, {
@@ -284,19 +286,19 @@ describe('Bug #1 Regression — Columns scenario (original bug context)', () => 
         ],
         isFlatten: true
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
     // Update lastName via column emission
-    wrapper.vm.onInputBase({ lastName: 'Doe' })
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInputBase({ lastName: 'Doe' });
+    await wrapper.vm.$nextTick();
 
-    const payload = getLastEmit(wrapper)!
-    expect(payload.firstName).toBe('John') // REGRESSION
-    expect(payload.lastName).toBe('Doe')
-    expect(payload.city).toBe('Kyiv')      // REGRESSION: outside-column field preserved
-  })
-})
+    const payload = getLastEmit(wrapper)!;
+    expect(payload.firstName).toBe('John'); // REGRESSION
+    expect(payload.lastName).toBe('Doe');
+    expect(payload.city).toBe('Kyiv'); // REGRESSION: outside-column field preserved
+  });
+});
 
 // ─── update:modelValue vs update:data consistency ─────────────────────────
 
@@ -311,24 +313,24 @@ describe('Emission consistency — update:modelValue and update:data carry same 
           { key: 'c', type: 'number' }
         ]
       }
-    })
-    await wrapper.vm.$nextTick()
+    });
+    await wrapper.vm.$nextTick();
 
-    wrapper.vm.onInput(99, { getKey: () => 'a' }, 0)
-    await wrapper.vm.$nextTick()
+    wrapper.vm.onInput(99, { getKey: () => 'a' }, 0);
+    await wrapper.vm.$nextTick();
 
-    const mvEmitted = wrapper.emitted('update:modelValue')
-    const dataEmitted = wrapper.emitted('update:data')
+    const mvEmitted = wrapper.emitted('update:modelValue');
+    const dataEmitted = wrapper.emitted('update:data');
 
-    expect(mvEmitted).toBeTruthy()
-    expect(dataEmitted).toBeTruthy()
+    expect(mvEmitted).toBeTruthy();
+    expect(dataEmitted).toBeTruthy();
 
-    const mvPayload = mvEmitted![mvEmitted!.length - 1][0] as any
-    const dataPayload = dataEmitted![dataEmitted!.length - 1][0] as any
+    const mvPayload = mvEmitted![mvEmitted!.length - 1][0] as any;
+    const dataPayload = dataEmitted![dataEmitted!.length - 1][0] as any;
 
     // Both events must carry the same complete data
-    expect(mvPayload).toEqual(dataPayload)
-    expect(mvPayload.b).toBe(2) // unchanged fields must be present
-    expect(mvPayload.c).toBe(3) // unchanged fields must be present
-  })
-})
+    expect(mvPayload).toEqual(dataPayload);
+    expect(mvPayload.b).toBe(2); // unchanged fields must be present
+    expect(mvPayload.c).toBe(3); // unchanged fields must be present
+  });
+});

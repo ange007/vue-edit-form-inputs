@@ -1,10 +1,10 @@
-export type GradientStop = { color: string; position: number }
+export type GradientStop = { color: string; position: number };
 
 export type GradientValue = {
-  type: 'linear' | 'radial'
-  angle: number
-  stops: GradientStop[]
-}
+  type: 'linear' | 'radial';
+  angle: number;
+  stops: GradientStop[];
+};
 
 export const DEFAULT_GRADIENT: GradientValue = {
   type: 'linear',
@@ -17,8 +17,8 @@ export const DEFAULT_GRADIENT: GradientValue = {
 
 export function gradientToCss(g: GradientValue | null | undefined): string {
   if (!g || !Array.isArray(g.stops) || g.stops.length < 2) {
-return '';
-}
+    return '';
+  }
 
   const stops = [...g.stops]
     .sort((a, b) => a.position - b.position)
@@ -26,25 +26,25 @@ return '';
     .join(', ');
 
   if (g.type === 'radial') {
-return `radial-gradient(circle, ${stops})`;
-}
+    return `radial-gradient(circle, ${stops})`;
+  }
 
   return `linear-gradient(${g.angle ?? 90}deg, ${stops})`;
 }
 
 export function isGradientValue(v: any): v is GradientValue {
-  return !!v && typeof v === 'object'
-    && (v.type === 'linear' || v.type === 'radial')
-    && Array.isArray(v.stops) && v.stops.length >= 2;
+  return (
+    !!v &&
+    typeof v === 'object' &&
+    (v.type === 'linear' || v.type === 'radial') &&
+    Array.isArray(v.stops) &&
+    v.stops.length >= 2
+  );
 }
 
 export function normalizeGradient(v: any): GradientValue {
-  // Always a deep clone, even when `v` is already a valid gradient — the
-  // component's own addStop()/removeStop() mutate `this.value.stops` in
-  // place (push/splice). Returning the SAME reference here would let those
-  // in-place edits leak back into whatever object the host passed as
-  // `modelValue` (a shared constant, Vuex/Pinia state, another field's
-  // value, ...), silently mutating it outside the emit-driven update flow.
+  // Always a deep clone: addStop()/removeStop() mutate the stops in place, which must not leak back
+  // into the object the host passed as `modelValue` (shared constant, store state, another field's value).
   if (isGradientValue(v)) {
     return JSON.parse(JSON.stringify(v));
   }

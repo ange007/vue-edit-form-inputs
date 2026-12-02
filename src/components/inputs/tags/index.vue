@@ -1,10 +1,12 @@
 <template>
-  <!-- Adapter rendering (richer UX: pill-style tags, keyboard nav) -->
+  <!-- Adapter rendering (richer UX: pill-style tags, keyboard nav). The adapters get a real
+       array (`tagsArray`): an empty field value is `null`/`undefined`, which crashed BFormTags. -->
   <component
     :is="adapterComponent"
     v-if="adapterComponent"
     :id="inputId"
-    :model-value="modelValue"
+    :aria-describedby="ariaDescribedby"
+    :model-value="tagsArray"
     :disabled="disabled"
     :readonly="readonly"
     :required="required"
@@ -16,10 +18,10 @@
     @change="$emit('change', $event)"
   />
 
-  <!-- Native fallback: comma-separated plain text input -->
   <div v-else class="tags-input-wrapper">
     <input
       :value="tagsString"
+      :aria-describedby="ariaDescribedby"
       type="text"
       class="tags-input"
       :placeholder="placeholder"
@@ -29,11 +31,7 @@
       @input="handleInput"
     />
     <div v-if="tagsArray.length > 0" class="tags-preview">
-      <span
-        v-for="(tag, index) in tagsArray"
-        :key="index"
-        class="tag-badge"
-      >
+      <span v-for="(tag, index) in tagsArray" :key="index" class="tag-badge">
         {{ tag }}
       </span>
     </div>
@@ -41,29 +39,12 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent } from 'vue';
-const BootstrapTagsAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifyTagsAdapter = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindTagsAdapter = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import { defineComponent } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3TagsAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3TagsAdapter = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
 
 export default defineComponent({
   name: 'TagsInput',
-
-  components: {
-    BootstrapTagsAdapter,
-    Bootstrap3TagsAdapter,
-    VuetifyTagsAdapter,
-    Vuetify3TagsAdapter,
-    TailwindTagsAdapter
-  },
 
   props: {
     ...baseInputProps
@@ -73,22 +54,13 @@ export default defineComponent({
 
   data() {
     return {
-      inputId: this.id || generateInputId(),
-      availableAdapters: {
-        bootstrap: BootstrapTagsAdapter,
-        bootstrap3: Bootstrap3TagsAdapter,
-        vuetify: VuetifyTagsAdapter,
-        vuetify3: Vuetify3TagsAdapter,
-        tailwind: TailwindTagsAdapter
-      }
+      inputId: this.id || generateInputId()
     };
   },
 
   computed: {
     adapterComponent() {
-      const adapters = this.availableAdapters;
-
-      return adapters[this.adapter as keyof typeof adapters] || null;
+      return resolveAdapterComponent('tags', this.adapter, null);
     },
 
     tagsString() {
@@ -134,25 +106,24 @@ export default defineComponent({
   gap: 0.5rem;
 }
 
-/* Minimal styles - plain browser input with light enhancements */
 .tags-input {
   width: 100%;
   padding: 0.375rem 0.5rem;
   font-size: inherit;
   line-height: 1.5;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background-color: #fff;
+  border: 1px solid var(--efi-color-border, var(--efi-host-color-border, #ccc));
+  border-radius: var(--efi-radius, 4px);
+  background-color: var(--efi-color-surface, var(--efi-host-color-surface, #fff));
   transition: border-color 0.15s ease-in-out;
 }
 
 .tags-input:focus {
   outline: none;
-  border-color: #0066cc;
+  border-color: var(--efi-color-primary, var(--efi-host-color-primary, #0066cc));
 }
 
 .tags-input:disabled {
-  background-color: #f5f5f5;
+  background-color: var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #f5f5f5));
   cursor: not-allowed;
 }
 
@@ -163,14 +134,13 @@ export default defineComponent({
   margin-top: 0.5rem;
 }
 
-/* Minimal badges */
 .tag-badge {
   display: inline-block;
   padding: 0.25rem 0.5rem;
-  font-size: 0.875rem;
-  background-color: #e9ecef;
-  color: #495057;
-  border-radius: 4px;
-  border: 1px solid #dee2e6;
+  font-size: var(--efi-font-size-sm, 0.875rem);
+  background-color: var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #e9ecef));
+  color: var(--efi-color-text, var(--efi-host-color-text, #495057));
+  border-radius: var(--efi-radius, 4px);
+  border: 1px solid var(--efi-color-border, var(--efi-host-color-border, #dee2e6));
 }
 </style>

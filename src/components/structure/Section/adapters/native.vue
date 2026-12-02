@@ -1,7 +1,6 @@
 <template>
   <div class="section-wrapper-native">
     <div class="section-card">
-      <!-- Section header -->
       <div
         v-if="hasHeader"
         class="section-header"
@@ -10,23 +9,15 @@
       >
         <span class="section-title">{{ title }}</span>
         <span v-if="collapsible" class="collapse-icon">
-          <svg
-            :class="{ 'rotate-180': !collapsed }"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="currentColor"
-          >
-            <path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z" />
+          <svg :class="{ 'rotate-180': !collapsed }" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path
+              d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"
+            />
           </svg>
         </span>
       </div>
 
-      <!-- Section body -->
-      <div
-        v-show="!collapsible || !collapsed"
-        class="section-body"
-      >
+      <div v-show="!collapsible || !collapsed" class="section-body">
         <slot></slot>
       </div>
     </div>
@@ -56,9 +47,9 @@ export default {
 }
 
 .section-card {
-  border: 1px solid #dee2e6;
-  border-radius: 0.375rem;
-  background-color: #fff;
+  border: 1px solid var(--efi-color-border, var(--efi-host-color-border, #dee2e6));
+  border-radius: var(--efi-radius, 0.375rem);
+  background-color: var(--efi-color-surface, var(--efi-host-color-surface, #fff));
   /* No overflow:hidden — would clip child popovers/selects/tooltips */
 }
 
@@ -67,8 +58,8 @@ export default {
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1.25rem;
-  background-color: #f8f9fa;
-  border-bottom: 1px solid #dee2e6;
+  background-color: var(--efi-color-surface-muted, var(--efi-host-color-surface-muted, #f8f9fa));
+  border-bottom: 1px solid var(--efi-color-border, var(--efi-host-color-border, #dee2e6));
 }
 
 .cursor-pointer {
@@ -78,7 +69,7 @@ export default {
 .section-title {
   font-weight: 600;
   font-size: 1rem;
-  color: #333;
+  color: var(--efi-color-text, var(--efi-host-color-text, #333));
 }
 
 .collapse-icon {

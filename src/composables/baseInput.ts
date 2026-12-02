@@ -1,7 +1,4 @@
-/**
- * Base mixin for all inputs
- * Contains shared props, emits and methods
- */
+import { instanceId } from '../utils/uniqueId';
 
 export const baseInputProps = {
   modelValue: {
@@ -44,120 +41,29 @@ export const baseInputProps = {
     type: String,
     default: ''
   },
+  // The ids of the field's visible error text and help text (the form builds it: utils/form/inputProps
+  // fieldDescribedBy). An input binds it as aria-describedby on its focusable control, or on the element with
+  // role=radiogroup / group for a choice group.
+  ariaDescribedby: {
+    type: String,
+    default: undefined
+  },
+  // Any adapter name is accepted: a field whose adapter pack was not imported renders its native markup, and the registry says which entry to import (adapters/components.ts).
   adapter: {
     type: String,
-    default: 'native',
-    validator(value: string) {
-      // Dynamic validation — check against the component's availableAdapters
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore - this is available in validator context
-      if (this && this.$options) {
-        // Try to get availableAdapters from data
-        const dataFn = this.$options.data;
-
-        if (typeof dataFn === 'function') {
-          try {
-            const data = dataFn.call(this);
-
-            if (data && data.availableAdapters) {
-              const available = Object.keys(data.availableAdapters);
-              const isValid = available.includes(value);
-
-              if (!isValid) {
-                console.warn(`[BaseInputMixin] Invalid adapter "${value}". Available: ${available.join(', ')}`);
-              }
-
-              return isValid;
-            }
-          } catch (e) {
-            // Fallback if data() is not yet available
-          }
-        }
-      }
-
-      // Fallback — allow all base adapters
-      const baseAdapters = ['bootstrap', 'vuetify', 'native', 'quasar', 'element-plus', 'tailwind'];
-
-      return baseAdapters.includes(value);
-    }
+    default: 'native'
   }
 };
 
-export const baseInputEmits = ['update:modelValue', 'change', 'input', 'blur', 'focus', 'error'];
-
 /**
- * Generates a unique ID for an input
+ * An id for an input that was given none: unique per component instance and identical on the
+ * server and in the browser (see utils/uniqueId.ts), so there is no `Math.random()`.
  */
 export function generateInputId(prefix = 'input'): string {
-  return `${prefix}-${Math.random().toString(36).substr(2, 9)}`;
+  return instanceId(prefix);
 }
 
-/**
- * Creates a computed for selecting the adapter
- */
-export function createAdapterComputed(adapters: Record<string, unknown>, adapterProp: string): unknown {
-  return adapters[adapterProp] || null;
+/** A text control's `value`: a string or a number as text, anything else (null, an object, a list) as empty. */
+export function toTextValue(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }
-
-/**
- * Base event handlers for inputs
- */
-export function createBaseInputHandlers(emit: (event: string, ...args: unknown[]) => void): Record<string, (...args: unknown[]) => void> {
-  return {
-    handleInput(value: unknown): void {
-      emit('update:modelValue', value);
-      emit('input', value);
-    },
-
-    handleChange(value: unknown): void {
-      emit('change', value);
-    },
-
-    handleBlur(event?: Event): void {
-      emit('blur', event);
-    },
-
-    handleFocus(event?: Event): void {
-      emit('focus', event);
-    },
-
-    handleError(error: unknown): void {
-      emit('error', error);
-    },
-
-    // For native inputs
-    handleInputEvent(event: Event): void {
-      const target = event.target as HTMLInputElement;
-      const value = target.value;
-
-      this.handleInput(value);
-    },
-
-    handleChangeEvent(event: Event): void {
-      const target = event.target as HTMLInputElement;
-      const value = target.value;
-
-      this.handleChange(value);
-    }
-  };
-}
-
-/**
- * Default export - Vue mixin object
- */
-export default {
-  props: baseInputProps,
-  emits: baseInputEmits,
-
-  data() {
-    return {
-      inputId: this.id || generateInputId()
-    };
-  },
-
-  methods: {
-    ...createBaseInputHandlers(function(this: any, event: string, ...args: unknown[]) {
-      this.$emit(event, ...args);
-    })
-  }
-};

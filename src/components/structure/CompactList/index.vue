@@ -1,16 +1,17 @@
 <template>
   <div class="cl-wrapper">
-    <label v-if="label" class="cl-label form-label fw-semibold">{{ label }}</label>
+    <label v-if="label" :class="sc('cl-label efi-label efi-semibold')">{{ label }}</label>
 
     <div
       v-for="(item, i) in items"
       :key="getItemKey(item, i)"
-      class="cl-item d-flex align-items-start gap-2 mb-2 p-2 border rounded"
-      :class="{
-        'cl-item--ghost': dragIndex === i,
-        'cl-item--drag-over': dragOverIndex === i && dragIndex !== i
-      }"
-      :draggable="resolvedCanSort && !disabled ? true : undefined"
+      :class="
+        sc('cl-item efi-flex efi-flex--start efi-gap-2 efi-mb-2 efi-p-2 efi-border efi-rounded', {
+          'cl-item--ghost': dragIndex === i,
+          'cl-item--drag-over': dragOverIndex === i && dragIndex !== i
+        })
+      "
+      :draggable="resolvedCanSort && !isLocked ? true : undefined"
       @dragstart="onDragStart(i, $event)"
       @dragover.prevent="onDragOver(i)"
       @dragleave="onDragLeave"
@@ -18,34 +19,30 @@
       @dragend="onDragEnd"
     >
       <span
-        v-if="resolvedCanSort && !disabled"
+        v-if="resolvedCanSort && !isLocked"
         class="cl-drag-handle"
         :aria-label="i18n.t('structure.dragReorder')"
         :title="i18n.t('structure.dragReorder')"
-      >⠿</span>
+        >⠿</span
+      >
 
-      <div class="cl-item-content flex-grow-1">
-        <slot
-          name="item"
-          :item="item"
-          :index="i"
-          :update="(v) => updateItem(i, v)"
-        >
+      <div :class="sc('cl-item-content efi-grow')">
+        <slot name="item" :item="item" :index="i" :update="v => updateItem(i, v)">
           <edit-form-inputs
             v-if="resolvedItemSchema && resolvedItemSchema.length"
             :model-value="item"
             :schema="resolvedItemSchema"
-            :options="itemOptions"
-            @update:modelValue="(v) => updateItem(i, v)"
-            @update:value="(v) => updateItem(i, v)"
+            :options="rowFormOptions"
+            @update:modelValue="v => updateItem(i, v)"
+            @update:value="v => updateItem(i, v)"
           />
         </slot>
       </div>
 
       <button
-        v-if="allowRemove && !disabled && items.length > minItems"
+        v-if="allowRemove && !isLocked && items.length > minItems"
         type="button"
-        class="cl-remove btn btn-outline-danger btn-sm flex-shrink-0"
+        :class="sc('cl-remove efi-btn efi-btn--outline-danger efi-btn--sm efi-shrink-0')"
         :aria-label="i18n.t('structure.removeItem')"
         @click="removeItem(i)"
       >
@@ -53,13 +50,15 @@
       </button>
     </div>
 
-    <div v-if="items.length === 0" class="text-muted small mb-2">{{ t('compactList', 'emptyText', 'No items') }}</div>
+    <div v-if="items.length === 0" :class="sc('efi-muted efi-small efi-mb-2')">
+      {{ t('compactList', 'emptyText', 'No items') }}
+    </div>
 
     <slot name="add" :add="addItem">
       <button
-        v-if="allowAdd && !disabled && items.length < maxItems"
+        v-if="allowAdd && !isLocked && items.length < maxItems"
         type="button"
-        class="cl-add btn btn-outline-primary btn-sm mt-1"
+        :class="sc('cl-add efi-btn efi-btn--outline-primary efi-btn--sm efi-mt-1')"
         @click="addItem"
       >
         + {{ resolvedAddButtonText }}
@@ -69,9 +68,12 @@
 </template>
 
 <script>
-import { defineComponent, defineAsyncComponent } from 'vue';
+import { useShellClasses } from '../../../composables/useShellClasses';
+import { defineComponent } from 'vue';
+import { NestedEditFormInputs } from '../../../utils/nestedForm';
 import { useUiI18n } from '../../../composables/useUiI18n';
-import { getEFITexts } from '../../../utils/localeTexts';
+import { EFI_FORM_LOCK_KEY } from '../../../composables/injectionKeys';
+import { nextRowId, createRowIds, stripRowKeys } from '../../../utils/listActions';
 
 export default defineComponent({
   name: 'CompactList',
@@ -81,7 +83,12 @@ export default defineComponent({
     // `defineAsyncComponent` is not optional in Vue 3 — a component registered as a
     // bare function is a FUNCTIONAL component there, and the promise it returns is
     // rendered as the text "[object Promise]".
-    EditFormInputs: defineAsyncComponent(() => import('../../EditFormInputs.vue').then(m => m.default))
+    EditFormInputs: NestedEditFormInputs
+  },
+
+  // The form-level lock EditFormInputs provides (its disabled/readonly/busy props).
+  inject: {
+    efiFormLock: { from: EFI_FORM_LOCK_KEY, default: null }
   },
 
   props: {
@@ -130,26 +137,38 @@ export default defineComponent({
     // (falls back to the bundled `list.addItem` text when unset).
     addButtonText: { type: String, default: '' },
     disabled: { type: Boolean, default: false },
-    // Forwarded by EditFormInputs as `:options="componentOptions"` (see
-    // useResolvedProps.ts) — carries `locale` through to `t()` below, the
-    // same contract List/index.vue already relies on.
+    // The form's component options; carries `locale` through to `t()` below, as in List
     options: { type: Object, default: () => ({}) }
   },
 
   emits: ['update:modelValue', 'update:data'],
 
   setup() {
-    return { i18n: useUiI18n() };
+    const { sc } = useShellClasses();
+
+    return { sc, i18n: useUiI18n() };
   },
 
   data() {
     return {
       dragIndex: null,
-      dragOverIndex: null
+      dragOverIndex: null,
+      // Row identities parallel to `items` (kept beside the data, never in it).
+      rowIds: [],
+      // The ids that go with the list this component last emitted; they replace `rowIds`
+      // only when the parent's list changes after it (a rejected update changes nothing).
+      pending: null
     };
   },
 
   computed: {
+    // Own `disabled` prop, or the form's lock: no add/remove/reorder while locked.
+    isLocked() {
+      const lock = this.efiFormLock;
+
+      return this.disabled || !!(lock && (lock.disabled || lock.readonly || lock.busy));
+    },
+
     // Key this list owns within the parent data object (structure-input
     // mode). Null in standalone mode, where the bound value IS the array.
     listKey() {
@@ -197,30 +216,65 @@ export default defineComponent({
       return [];
     },
 
+    // A row form takes its model whole on an external change (no merge with the row it showed before).
+    rowFormOptions() {
+      return { ...this.itemOptions, replaceOnSync: true };
+    },
+
     resolvedCanSort() {
       return this.canSort && this.allowSort;
     },
 
     resolvedAddButtonText() {
-      return this.addButtonText || this.t('compactList', 'addItem', 'Add');
+      return this.addButtonText || this.t('list', 'addItem', 'Add Item');
     }
+  },
+
+  watch: {
+    items: {
+      deep: true,
+      handler(items) {
+        const pending = this.pending;
+
+        this.pending = null;
+
+        // Our own emit coming back (possibly normalised by the parent): the rows keep their ids.
+        if (pending && pending.ids.length === items.length) {
+          this.rowIds = pending.ids;
+
+          return;
+        }
+
+        // An external replacement of the list: every row is new.
+        this.rowIds = createRowIds(items.length);
+      }
+    }
+  },
+
+  created() {
+    this.rowIds = createRowIds(this.items.length);
   },
 
   methods: {
     t(section, key, fallback) {
-      const locale = this.options?.locale || 'en';
-      const texts = getEFITexts(locale);
+      // the form's message system (`<section>.<key>`); `options.locale` wins over the form language when set
+      const full = `${section}.${key}`;
+      const locale = this.options?.locale ? String(this.options.locale).split('-')[0] : undefined;
 
-      return texts[section]?.[key] ?? fallback ?? key;
+      return this.i18n.hasMessage(full, locale) || this.i18n.hasMessage(full, 'en')
+        ? this.i18n.t(full, undefined, locale)
+        : (fallback ?? key);
     },
 
+    // The row's identity (see rowIds); never read from the data.
     getItemKey(item, i) {
-      return (item && (item._key != null ? item._key : item.id != null ? item.id : null)) != null
-        ? (item._key || item.id)
-        : i;
+      return this.rowIds[i] !== undefined ? this.rowIds[i] : `row_pending_${i}`;
     },
 
-    emitUpdate(newItems) {
+    emitUpdate(newItems, newIds) {
+      newItems = stripRowKeys(newItems);
+      this.pending = { ids: newIds || [...this.rowIds] };
+
       // Structure-input mode: emit a KEYED patch `{ [key]: items }` — that's
       // what EditFormInputs' onInputBase expects (it spreads the payload's
       // keys back into the parent data). Emitting a raw array there made it
@@ -241,18 +295,21 @@ export default defineComponent({
 
     addItem() {
       if (this.items.length >= this.maxItems) {
-return;
-}
+        return;
+      }
 
-      this.emitUpdate([...this.items, {}]);
+      this.emitUpdate([...this.items, {}], [...this.rowIds, nextRowId()]);
     },
 
     removeItem(index) {
       if (this.items.length <= this.minItems) {
-return;
-}
+        return;
+      }
 
-      this.emitUpdate(this.items.filter((_, i) => i !== index));
+      this.emitUpdate(
+        this.items.filter((_, i) => i !== index),
+        this.rowIds.filter((_, i) => i !== index)
+      );
     },
 
     onDragStart(index, event) {
@@ -280,7 +337,12 @@ return;
       const [moved] = newItems.splice(this.dragIndex, 1);
 
       newItems.splice(index, 0, moved);
-      this.emitUpdate(newItems);
+
+      const newIds = [...this.rowIds];
+      const [movedId] = newIds.splice(this.dragIndex, 1);
+
+      newIds.splice(index, 0, movedId);
+      this.emitUpdate(newItems, newIds);
       this.dragIndex = null;
       this.dragOverIndex = null;
     },
@@ -301,9 +363,16 @@ return;
  * sets these from its own dark tokens under `[data-pb-appearance='dark']`;
  * everyone else just gets the fallback.
  */
+.cl-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
 .cl-drag-handle {
   cursor: grab;
-  color: var(--efi-muted, #adb5bd);
+  color: var(--efi-color-text-muted, var(--efi-host-color-text-muted, var(--efi-muted, #adb5bd)));
   font-size: 1.1em;
   user-select: none;
   padding-top: 2px;
@@ -318,7 +387,7 @@ return;
 }
 
 .cl-item--drag-over {
-  border-color: var(--efi-accent, #0d6efd) !important;
-  background: var(--efi-accent-soft, #f0f5ff);
+  border-color: var(--efi-color-primary, var(--efi-host-color-primary, var(--efi-accent, #0d6efd))) !important;
+  background: var(--efi-color-primary-soft, var(--efi-host-color-primary-soft, var(--efi-accent-soft, #f0f5ff)));
 }
 </style>

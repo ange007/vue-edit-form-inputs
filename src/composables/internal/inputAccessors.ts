@@ -1,20 +1,20 @@
 import type { Ref } from 'vue';
 
 export interface InputAccessorsDeps {
-  formStore: any
-  logger: any
-  handleError: (err: Error, ctx: string) => void
-  updateInputData: (key: string, value: any) => void
-  hasChanges: Ref<boolean>
+  formStore: any;
+  logger: any;
+  handleError: (err: Error, ctx: string) => void;
+  updateInputData: (key: string, value: any) => void;
+  hasChanges: Ref<boolean>;
 }
 
 export interface InputAccessors {
-  getInputByKey(key: string): any
-  hasInput(key: string): boolean
-  getInputValue(key: string, defaultValue?: any): any
-  setInputValue(key: string, value: any): void
-  removeInput(key: string): void
-  resetForm(): void
+  getInputByKey(key: string): any;
+  hasInput(key: string): boolean;
+  getInputValue(key: string, defaultValue?: any): any;
+  setInputValue(key: string, value: any): void;
+  removeInput(key: string): void;
+  resetForm(): void;
 }
 
 export function createInputAccessors(deps: InputAccessorsDeps): InputAccessors {

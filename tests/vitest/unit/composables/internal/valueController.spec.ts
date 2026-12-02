@@ -7,7 +7,9 @@ function makeStore(initial: Record<string, any> = {}) {
 
   return {
     data,
-    updateData: vi.fn((key: string, value: any) => { data[key] = value; }),
+    updateData: vi.fn((key: string, value: any) => {
+      data[key] = value;
+    }),
     getData: () => data,
     getDataValue: (key: string) => data[key],
     mergeData: (patch: Record<string, any>) => {
@@ -61,11 +63,24 @@ describe('createValueController', () => {
       expect(onDataChange).toHaveBeenCalledWith({ a: 1 });
     });
 
-    it('triggers validation only when autoValidate + validateOnChange are set', () => {
+    it('schedules only the changed field when autoValidate + validateOnChange are set', () => {
+      deps.scheduleFieldValidation = vi.fn();
+      ctrl = createValueController(deps);
       deps.mergedOptions.autoValidate = true;
       deps.mergedOptions.validation.validateOnChange = true;
       ctrl.updateData({ a: 1 });
-      expect(deps.validateInputs).toHaveBeenCalled();
+      expect(deps.scheduleFieldValidation).toHaveBeenCalledWith(['a']);
+      expect(deps.validateInputs).not.toHaveBeenCalled();
+    });
+
+    it('a multi-key (structural) write schedules each changed field, not the full form', () => {
+      deps.scheduleFieldValidation = vi.fn();
+      ctrl = createValueController(deps);
+      deps.mergedOptions.autoValidate = true;
+      deps.mergedOptions.validation.validateOnChange = true;
+      ctrl.updateData({ a: 1, b: 2 });
+      expect(deps.scheduleFieldValidation).toHaveBeenCalledWith(['a', 'b']);
+      expect(deps.validateInputs).not.toHaveBeenCalled();
     });
 
     it('routes errors through handleError', () => {
@@ -88,13 +103,47 @@ describe('createValueController', () => {
       expect(store.updateData).toHaveBeenCalledWith('title', 'x');
     });
 
-    it('multiLang schema: preserves other languages, updates current lang slot', () => {
+    it('multiLang schema in a multilingual form: preserves other languages, updates the form language slot', () => {
+      store = makeStore({ title: { en: 'old-en', uk: 'old-uk' } });
+      deps.formStore = store;
+      deps.currentLang.value = 'uk';
+      deps.getLangCtx = () => ({ langMode: 'form' });
+      ctrl = createValueController(deps);
+      ctrl.onInput('new-uk', makeInput('title', true), 0);
+      expect(store.updateData).toHaveBeenCalledWith('title', { en: 'old-en', uk: 'new-uk' });
+    });
+
+    it('multiLang schema in an ordinary form: writes the own language of the field, the first one it offers by default', () => {
       store = makeStore({ title: { en: 'old-en', uk: 'old-uk' } });
       deps.formStore = store;
       deps.currentLang.value = 'uk';
       ctrl = createValueController(deps);
+      ctrl.onInput('new-en', makeInput('title', true), 0);
+      expect(store.updateData).toHaveBeenCalledWith('title', { en: 'new-en', uk: 'old-uk' });
+
+      deps.inputLanguages.value = { title: 'uk' };
       ctrl.onInput('new-uk', makeInput('title', true), 0);
-      expect(store.updateData).toHaveBeenCalledWith('title', { en: 'old-en', uk: 'new-uk' });
+      expect(store.updateData).toHaveBeenLastCalledWith('title', { en: 'new-en', uk: 'new-uk' });
+    });
+
+    it('a multilingual form writes the form language even when a stale field choice is left', () => {
+      store = makeStore({ title: { en: 'old-en', uk: 'old-uk' } });
+      deps.formStore = store;
+      deps.currentLang.value = 'en';
+      deps.inputLanguages.value = { title: 'uk' };
+      deps.getLangCtx = () => ({ langMode: 'form' });
+      ctrl = createValueController(deps);
+      ctrl.onInput('x', makeInput('title', true), 0);
+      expect(store.updateData).toHaveBeenCalledWith('title', { en: 'x', uk: 'old-uk' });
+    });
+
+    it('a field of a type outside the allow-list is written as it is, never into a language slot', () => {
+      store = makeStore({ n: 5 });
+      deps.formStore = store;
+      deps.getLangCtx = () => ({ langMode: 'form' });
+      ctrl = createValueController(deps);
+      ctrl.onInput(9, { schema: { key: 'n', type: 'number', multiLang: true }, getKey: () => 'n' }, 0);
+      expect(store.updateData).toHaveBeenCalledWith('n', 9);
     });
 
     it('multiLang schema: full multilang object replaces value entirely', () => {

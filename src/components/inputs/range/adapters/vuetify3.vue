@@ -1,6 +1,5 @@
-<!-- Vuetify 3 adapter for Range/Slider Input -->
 <template>
-  <VSlider
+  <v-slider
     :id="id"
     :model-value="modelValue"
     :label="label"
@@ -9,48 +8,43 @@
     :min="min"
     :max="max"
     :step="step"
-    :error-messages="errorMessage ? [errorMessage] : []"
+    :error="!!errorMessage"
+    hide-details="auto"
     @update:model-value="handleInput"
   />
 </template>
 
-<script setup lang="ts">
-// vuetify's package.json exports["./components"] has no explicit `types` condition (upstream
-// packaging gap) — TS can't resolve declarations for this subpath even though the .d.ts file
-// genuinely exists and exports VSlider (verified: node_modules/vuetify/lib/components/index.d.ts).
-// Runtime/bundling (Vite) resolves this correctly; only tsc's type-check is affected.
-// @ts-expect-error — see comment above; VSlider is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent } from 'vue';
+// vuetify's `./components` export has no `types` condition, so tsc cannot resolve it (it works at runtime).
+// @ts-expect-error — TS resolution gap only; VSlider exists at runtime.
 import { VSlider } from 'vuetify/components';
 
-interface Props {
-  id?: string
-  modelValue?: number
-  label?: string
-  disabled?: boolean
-  readonly?: boolean
-  min?: number
-  max?: number
-  step?: number
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'Vuetify3RangeInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: 0,
-  min: 0,
-  max: 100,
-  step: 1
+  components: { VSlider },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: Number, default: 0 },
+    label: { type: String, default: undefined },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    min: { type: Number, default: 0 },
+    max: { type: Number, default: 100 },
+    step: { type: Number, default: 1 },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    handleInput(value: number): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: number]
-  'input': [value: number]
-  'change': [value: number]
-}>();
-
-const handleInput = (value: number): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

@@ -1,7 +1,5 @@
-// Main composable export
 export * from './useEditFormInputs';
 
-// UI adapter composable export
 export * from './useUIAdapter';
 
 import {

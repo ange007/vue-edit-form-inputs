@@ -1,14 +1,23 @@
 # Tests
-This directory contains all tests for the vue-edit-form-inputs library.
-## Running Tests
-`ash
-# All tests
-npm run test:all
-# Unit tests
-npm run test:vitest:vue3
-npm run test:vitest:vue2
-# Visual tests (requires Storybook running)
-npm run test:playwright:vue3
-npm run test:playwright:vue2
-`
-See [../docs/DOCS.md](../docs/DOCS.md) for complete testing documentation.
+
+Vitest (jsdom) tests of vue-edit-form-inputs, all under `tests/vitest/`.
+
+## Layout
+
+- `vitest/unit/` - core, builders, composables, adapters, inputs, theming, a11y, SSR, structure and docs ratchets
+- `vitest/integration/vue3/` - whole-form mounts
+- `vitest/helpers/` - `mountForm`, `mountInput`, `waitFor`, `vuetify`
+- `vitest/setup.vue3.ts` - global setup; `vitest/vitest.config.vue3.ts` - the config
+
+## Running
+
+```bash
+npm test             # the whole suite
+npx vitest run --config tests/vitest/vitest.config.vue3.ts <path>   # one file
+npm run test:watch   # watch mode
+npm run verify       # format, lint, types, tests, build, package check
+```
+
+For manual checks run the demo: `npm run dev` (`examples/playground`).
+
+See [../docs/DOCS.md](../docs/DOCS.md) for the complete testing documentation.

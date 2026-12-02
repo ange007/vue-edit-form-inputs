@@ -1,0 +1,47 @@
+@use "mixins" as *;
+
+:where(.efi-alert) {
+  padding: var(--efi-spacing-3, 0.75rem) var(--efi-spacing-4, 1rem);
+  margin-block-end: var(--efi-spacing-4, 1rem);
+  border: var(--efi-border-width, 1px) var(--efi-border-style, solid) token(color-info-soft-border, #bee5eb);
+  border-radius: var(--efi-radius, 0.375rem);
+  color: token(color-info-soft-text, #0c5460);
+  background-color: token(color-info-soft, #d1ecf1);
+}
+
+:where(.efi-alert--info) {
+  color: token(color-info-soft-text, #0c5460);
+  background-color: token(color-info-soft, #d1ecf1);
+  border-color: token(color-info-soft-border, #bee5eb);
+}
+:where(.efi-alert--success) {
+  color: token(color-success-soft-text, #155724);
+  background-color: token(color-success-soft, #d4edda);
+  border-color: token(color-success-soft-border, #c3e6cb);
+}
+:where(.efi-alert--danger) {
+  color: token(color-danger-soft-text, #721c24);
+  background-color: token(color-danger-soft, #f8d7da);
+  border-color: token(color-danger-soft-border, #f5c6cb);
+}
+
+:where(.efi-card) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  word-wrap: break-word;
+  color: token(color-text, inherit);
+  background-color: token(color-surface, #fff);
+  border: var(--efi-border-width, 1px) var(--efi-border-style, solid) token(color-border, rgba(0, 0, 0, 0.175));
+  border-radius: var(--efi-radius, 0.375rem);
+}
+:where(.efi-card__header) {
+  padding: var(--efi-spacing-2, 0.5rem) var(--efi-spacing-4, 1rem);
+  background-color: token(color-surface-muted, rgba(0, 0, 0, 0.03));
+  border-block-end: var(--efi-border-width, 1px) var(--efi-border-style, solid)
+    token(color-border, rgba(0, 0, 0, 0.175));
+}
+:where(.efi-card__body) {
+  flex: 1 1 auto;
+  padding: var(--efi-spacing-4, 1rem);
+}

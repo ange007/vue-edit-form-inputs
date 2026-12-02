@@ -1,30 +1,22 @@
-/**
- * useUIAdapter - composable for unified access to the UI adapter.
- *
- * Uses provide/inject to pass the adapter through the component tree.
- */
-
 import { inject, provide, computed, type ComputedRef } from 'vue';
 import type { UIAdapter } from '../adapters/base/UIAdapter';
 import { createAdapter } from '../adapters';
 
-// Symbol for inject/provide
 const UI_ADAPTER_KEY = Symbol('uiAdapter');
 
 export interface UIAdapterContext {
-  adapter: UIAdapter
-  getComponent: (type: string) => any
-  wrapFormGroup: UIAdapter['wrapFormGroup']
+  adapter: UIAdapter;
+  getComponent: (type: string) => any;
+  wrapFormGroup: UIAdapter['wrapFormGroup'];
 }
 
 /**
- * Provides a UI adapter to child components.
- * Used in EditFormInputs.vue.
+ * @deprecated Nothing in the library injects this context: `install()` provides the adapter under
+ * another key, so `useUIAdapter()` always falls back to native. Import the adapter entry of your UI
+ * framework (`vue-edit-form-inputs/adapters/bootstrap-vue3`, ...) instead.
  */
 export function provideUIAdapter(adapterOrName: UIAdapter | string): UIAdapterContext {
-  const adapter = typeof adapterOrName === 'string'
-    ? createAdapter(adapterOrName)
-    : adapterOrName;
+  const adapter = typeof adapterOrName === 'string' ? createAdapter(adapterOrName) : adapterOrName;
 
   const context: UIAdapterContext = {
     adapter,
@@ -40,8 +32,9 @@ export function provideUIAdapter(adapterOrName: UIAdapter | string): UIAdapterCo
 }
 
 /**
- * Retrieves the UI adapter from context.
- * Used in input components.
+ * @deprecated Always resolves the native fallback unless `provideUIAdapter()` was called by the host
+ * (the library's `install()` provides a different key). Use the adapter entries
+ * (`vue-edit-form-inputs/adapters/bootstrap-vue3`, ...) instead.
  */
 export function useUIAdapter(): UIAdapterContext {
   const context = inject<UIAdapterContext>(UI_ADAPTER_KEY);
@@ -61,7 +54,7 @@ export function useUIAdapter(): UIAdapterContext {
 }
 
 /**
- * Returns the component for an input type based on the current adapter.
+ * @deprecated See `useUIAdapter`; use the adapter entries instead.
  */
 export function useAdapterComponent(type: string): ComputedRef<any> {
   const { getComponent } = useUIAdapter();
@@ -70,26 +63,22 @@ export function useAdapterComponent(type: string): ComputedRef<any> {
 }
 
 /**
- * Returns CSS class names for the current adapter.
+ * @deprecated See `useUIAdapter`; use the adapter entries instead.
  */
 export function useAdapterClasses(): {
-  formGroupClass: ComputedRef<string>
-  inputClass: ComputedRef<string>
-  labelClass: ComputedRef<string>
-  errorClass: ComputedRef<string>
+  formGroupClass: ComputedRef<string>;
+  inputClass: ComputedRef<string>;
+  labelClass: ComputedRef<string>;
+  errorClass: ComputedRef<string>;
 } {
   const { adapter } = useUIAdapter();
 
   const formGroupClass = computed(() => {
     switch (adapter.name) {
-      case 'bootstrap-vue2':
       case 'bootstrap-vue3-shim':
         return 'mb-3';
-      case 'tailwind2':
       case 'tailwind3':
         return 'mb-4';
-      case 'vuetify2':
-        return '';
       default:
         return 'form-group';
     }
@@ -97,10 +86,8 @@ export function useAdapterClasses(): {
 
   const inputClass = computed(() => {
     switch (adapter.name) {
-      case 'bootstrap-vue2':
       case 'bootstrap-vue3-shim':
         return 'form-control';
-      case 'tailwind2':
       case 'tailwind3':
         return 'block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500';
       default:
@@ -110,10 +97,8 @@ export function useAdapterClasses(): {
 
   const labelClass = computed(() => {
     switch (adapter.name) {
-      case 'bootstrap-vue2':
       case 'bootstrap-vue3-shim':
         return 'form-label';
-      case 'tailwind2':
       case 'tailwind3':
         return 'block text-sm font-medium text-gray-700';
       default:
@@ -123,10 +108,8 @@ export function useAdapterClasses(): {
 
   const errorClass = computed(() => {
     switch (adapter.name) {
-      case 'bootstrap-vue2':
       case 'bootstrap-vue3-shim':
         return 'invalid-feedback d-block';
-      case 'tailwind2':
       case 'tailwind3':
         return 'mt-1 text-sm text-red-600';
       default:

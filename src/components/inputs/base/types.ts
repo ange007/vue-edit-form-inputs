@@ -1,6 +1,5 @@
 import { Component } from 'vue';
 
-// Base interfaces for all components
 export interface BaseInputProps {
   modelValue: any;
   label?: string;
@@ -12,6 +11,7 @@ export interface BaseInputProps {
   placeholder?: string;
   helpText?: string;
   errorMessage?: string;
+  errorId?: string;
   class?: string;
   framework?: string;
 }
@@ -31,7 +31,6 @@ export interface ValidationRules {
   custom?: ValidationRule[];
 }
 
-// Base interface for a component adapter
 export interface ComponentAdapter {
   component: string | Component;
   props?: Record<string, any>;

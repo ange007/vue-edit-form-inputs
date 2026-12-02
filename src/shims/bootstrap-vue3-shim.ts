@@ -1,6 +1,5 @@
 import { defineComponent, h, type App, type Component } from 'vue';
 
-// Simple v-model helper for input-like components
 function makeModelComponent(tag: string, defaults: Record<string, unknown> = {}): Component {
   return defineComponent({
     name: tag.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase()),
@@ -15,37 +14,90 @@ function makeModelComponent(tag: string, defaults: Record<string, unknown> = {})
       multiple: { type: Boolean, default: false }
     },
     emits: ['update:modelValue', 'input', 'change'],
-    setup(props, { attrs, slots, emit }) {
-      const model = () => (props.modelValue !== undefined ? props.modelValue : props.value);
-
-      const onInput = (event: Event) => {
+    computed: {
+      model(): unknown {
+        return this.modelValue !== undefined ? this.modelValue : this.value;
+      }
+    },
+    methods: {
+      onInput(event: Event) {
         const target = event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
         let next: unknown = target.value;
 
         if (target instanceof HTMLInputElement && target.type === 'checkbox') {
-next = target.checked;
-}
+          next = target.checked;
+        }
 
-        if (props.multiple && target instanceof HTMLSelectElement) {
-next = Array.from(target.selectedOptions).map(o => o.value);
-}
+        if (this.multiple && target instanceof HTMLSelectElement) {
+          next = Array.from(target.selectedOptions).map(o => o.value);
+        }
 
-        emit('update:modelValue', next);
-        emit('input', next);
-        emit('change', next);
-      };
-
+        this.$emit('update:modelValue', next);
+        this.$emit('input', next);
+        this.$emit('change', next);
+      },
+      renderSelect() {
+        return h(
+          tag,
+          {
+            ...defaults,
+            ...this.$attrs,
+            value: this.model,
+            onInput: this.onInput,
+            onChange: this.onInput,
+            disabled: this.disabled,
+            multiple: this.multiple
+          },
+          this.options?.map((opt: any) =>
+            h(
+              'option',
+              { value: opt?.value ?? opt?.id ?? opt, disabled: opt?.disabled },
+              opt?.label ?? opt?.text ?? String(opt)
+            )
+          ) || this.$slots.default?.()
+        );
+      },
+      renderCheckbox() {
+        return h(
+          tag,
+          {
+            ...defaults,
+            ...this.$attrs,
+            type: 'checkbox',
+            checked: Boolean(this.model),
+            onInput: this.onInput,
+            onChange: this.onInput,
+            disabled: this.disabled
+          },
+          this.$slots.default?.()
+        );
+      },
+      renderField() {
+        return h(
+          tag,
+          {
+            ...defaults,
+            ...this.$attrs,
+            value: this.model,
+            type: this.type,
+            onInput: this.onInput,
+            onChange: this.onInput,
+            disabled: this.disabled
+          },
+          this.$slots.default?.()
+        );
+      }
+    },
+    render() {
       if (tag === 'select') {
-        return () => h(tag, { ...defaults, ...attrs, value: model(), onInput, onChange: onInput, disabled: props.disabled, multiple: props.multiple },
-          props.options?.map((opt: any) => h('option', { value: opt?.value ?? opt?.id ?? opt, disabled: opt?.disabled }, opt?.label ?? opt?.text ?? String(opt)))
-          || slots.default?.());
+        return this.renderSelect();
       }
 
-      if (tag === 'input' && props.type === 'checkbox') {
-        return () => h(tag, { ...defaults, ...attrs, type: 'checkbox', checked: Boolean(model()), onInput, onChange: onInput, disabled: props.disabled }, slots.default?.());
+      if (tag === 'input' && this.type === 'checkbox') {
+        return this.renderCheckbox();
       }
 
-      return () => h(tag, { ...defaults, ...attrs, value: model(), type: props.type, onInput, onChange: onInput, disabled: props.disabled }, slots.default?.());
+      return this.renderField();
     }
   });
 }
@@ -57,11 +109,17 @@ const BFormGroup = defineComponent({
     description: { type: String, default: undefined },
     labelFor: { type: String, default: undefined }
   },
-  setup(props, { slots }) {
-    return () => h('div', { class: 'form-group' }, [
-      props.label ? h('label', { for: props.labelFor }, typeof props.label === 'string' ? props.label : (props.label as any)?.text ?? '') : null,
-      slots.default?.(),
-      props.description ? h('small', { class: 'form-text text-muted' }, props.description) : null
+  render() {
+    return h('div', { class: 'form-group' }, [
+      this.label
+        ? h(
+            'label',
+            { for: this.labelFor },
+            typeof this.label === 'string' ? this.label : ((this.label as any)?.text ?? '')
+          )
+        : null,
+      this.$slots.default?.(),
+      this.description ? h('small', { class: 'form-text text-muted' }, this.description) : null
     ]);
   }
 });
@@ -75,25 +133,32 @@ const BFormRadioGroup = defineComponent({
     name: { type: String, default: undefined }
   },
   emits: ['update:modelValue', 'input', 'change'],
-  setup(props, { emit, attrs }) {
-    const onInput = (val: unknown) => {
-      emit('update:modelValue', val);
-      emit('input', val);
-      emit('change', val);
-    };
-
-    return () => h('div', { class: 'form-radio-group', ...attrs },
-      props.options.map((opt: any, idx: number) => h('label', { style: { display: 'block', cursor: 'pointer' } }, [
-        h('input', {
-          type: 'radio',
-          name: props.name || attrs.name || 'radio-group',
-          value: opt?.value ?? opt?.id ?? opt,
-          checked: (props.modelValue ?? null) === (opt?.value ?? opt),
-          disabled: props.disabled || opt?.disabled,
-          onInput: () => onInput(opt?.value ?? opt)
-        }),
-        ' ', opt?.label ?? opt?.text ?? String(opt)
-      ])));
+  methods: {
+    onInput(val: unknown) {
+      this.$emit('update:modelValue', val);
+      this.$emit('input', val);
+      this.$emit('change', val);
+    }
+  },
+  render() {
+    return h(
+      'div',
+      { class: 'form-radio-group', ...this.$attrs },
+      this.options.map((opt: any) =>
+        h('label', { style: { display: 'block', cursor: 'pointer' } }, [
+          h('input', {
+            type: 'radio',
+            name: this.name || this.$attrs.name || 'radio-group',
+            value: opt?.value ?? opt?.id ?? opt,
+            checked: (this.modelValue ?? null) === (opt?.value ?? opt),
+            disabled: this.disabled || opt?.disabled,
+            onInput: () => this.onInput(opt?.value ?? opt)
+          }),
+          ' ',
+          opt?.label ?? opt?.text ?? String(opt)
+        ])
+      )
+    );
   }
 });
 

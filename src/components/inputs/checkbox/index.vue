@@ -1,9 +1,9 @@
 <template>
-  <!-- Single checkbox with adapter support -->
   <component
     :is="adapterComponent"
     v-if="!choiceOptions && adapterComponent"
     :id="inputId"
+    :aria-describedby="ariaDescribedby"
     :model-value="modelValue"
     :name="name"
     :disabled="disabled"
@@ -15,11 +15,12 @@
     @change="handleChange"
   />
 
-  <!-- Single checkbox fallback (native HTML) -->
   <input
     v-else-if="!choiceOptions"
     :id="inputId"
+    :aria-describedby="ariaDescribedby"
     type="checkbox"
+    class="efi-check-single"
     :name="name"
     :disabled="disabled"
     :required="required"
@@ -27,59 +28,38 @@
     @change="handleNativeChange"
   />
 
-  <!-- Checkbox group with adapter support -->
-  <div
-    v-else
-    class="checkbox-group"
-    :class="{ inline, 'button-style': buttonStyle }"
-  >
+  <div v-else class="checkbox-group" :class="{ inline, 'button-style': buttonStyle }">
     <div
       v-for="(option, index) in choiceOptions"
       :key="index"
-      class="form-check"
-      :class="{ 'form-check-inline': inline }"
+      :class="sc('efi-check', { 'efi-check--inline': inline })"
     >
       <input
         :id="`${inputId}_${index}`"
         type="checkbox"
-        class="form-check-input"
+        :class="sc('efi-check__input')"
         :name="name"
         :value="option.value"
         :disabled="option.disabled"
         :checked="isOptionChecked(option.value)"
         @change="handleOptionChange(option.value, $event)"
       />
-      <label :for="`${inputId}_${index}`" class="form-check-label">
-        {{ option.text }}
+      <label :for="`${inputId}_${index}`" :class="sc('efi-check__label')">
+        {{ optionText(option) }}
       </label>
     </div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
-const BootstrapCheckboxAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifyCheckboxAdapter = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindCheckboxAdapter = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import { useShellClasses } from '../../../composables/useShellClasses';
+import { defineComponent, type PropType } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3CheckboxAdapter = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3CheckboxAdapter = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
+import { optionText } from '../../../utils/options';
 
 export default defineComponent({
   name: 'CheckboxInput',
-
-  components: {
-    BootstrapCheckboxAdapter,
-    Bootstrap3CheckboxAdapter,
-    VuetifyCheckboxAdapter,
-    Vuetify3CheckboxAdapter,
-    TailwindCheckboxAdapter
-  },
 
   props: {
     ...baseInputProps,
@@ -111,29 +91,25 @@ export default defineComponent({
   },
 
   emits: ['update:modelValue', 'change', 'input', 'blur', 'focus', 'error'],
+  setup() {
+    const { sc } = useShellClasses();
+
+    return { sc, optionText };
+  },
 
   data() {
     return {
-      inputId: this.id || generateInputId(),
-      availableAdapters: {
-        bootstrap: BootstrapCheckboxAdapter,
-        bootstrap3: Bootstrap3CheckboxAdapter,
-        vuetify: VuetifyCheckboxAdapter,
-        vuetify3: Vuetify3CheckboxAdapter,
-        tailwind: TailwindCheckboxAdapter
-      }
+      inputId: this.id || generateInputId()
     };
   },
 
   computed: {
     adapterComponent() {
-      const adapters = this.availableAdapters;
-
-      return adapters[this.adapter as keyof typeof adapters] || null;
+      return resolveAdapterComponent('checkbox', this.adapter, null);
     },
 
     choiceOptions(): any[] | undefined {
-      return Array.isArray(this.items) ? this.items as any[] : undefined;
+      return Array.isArray(this.items) ? (this.items as any[]) : undefined;
     },
 
     isChecked() {
@@ -172,11 +148,8 @@ export default defineComponent({
     handleOptionChange(optionValue: any, event: Event) {
       const target = event.target as HTMLInputElement;
 
-      if (!Array.isArray(this.modelValue)) {
-        return;
-      }
-
-      const newValue = [...this.modelValue];
+      const current = Array.isArray(this.modelValue) ? this.modelValue : [];
+      const newValue = [...current];
 
       if (target.checked) {
         if (!newValue.includes(optionValue)) {
@@ -190,7 +163,8 @@ export default defineComponent({
         }
       }
 
-      this.handleChange(newValue);
+      this.$emit('update:modelValue', newValue);
+      this.$emit('change', newValue);
     }
   }
 });
@@ -218,12 +192,12 @@ export default defineComponent({
 }
 
 .checkbox-group.button-style :deep(.btn:first-child) {
-  border-top-left-radius: 0.25rem;
-  border-bottom-left-radius: 0.25rem;
+  border-start-start-radius: 0.25rem;
+  border-end-start-radius: 0.25rem;
 }
 
 .checkbox-group.button-style :deep(.btn:last-child) {
-  border-top-right-radius: 0.25rem;
-  border-bottom-right-radius: 0.25rem;
+  border-start-end-radius: 0.25rem;
+  border-end-end-radius: 0.25rem;
 }
 </style>

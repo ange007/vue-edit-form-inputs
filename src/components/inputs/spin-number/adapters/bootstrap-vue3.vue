@@ -1,7 +1,7 @@
-<!-- Bootstrap Vue 3 adapter for Spin Number Input -->
 <template>
-  <BFormSpinbutton
+  <b-form-spinbutton
     :id="id"
+    ref="control"
     :model-value="modelValue"
     :min="min"
     :max="max"
@@ -17,47 +17,51 @@
   />
 </template>
 
-<script setup lang="ts">
-// TS module-resolution gap between bootstrap-vue-next's package metadata and this project's
-// tsconfig (the export genuinely exists and works at runtime/bundling — verified in
-// node_modules/bootstrap-vue-next/dist/components/index.d.ts). Only tsc's type-check is affected.
-// @ts-expect-error — see comment above; BFormSpinbutton is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent, ref } from 'vue';
+import { useDescribedByOn } from '../../../../composables/adapterHelpers';
+// bootstrap-vue-next's package metadata does not resolve under this tsconfig (the export exists at runtime).
+// @ts-expect-error — TS resolution gap only; BFormSpinbutton exists at runtime.
 import { BFormSpinbutton } from 'bootstrap-vue-next';
 
-interface Props {
-  id?: string
-  modelValue?: number
-  min?: number
-  max?: number
-  step?: number
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  name?: string
-  wrap?: boolean
-  vertical?: boolean
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'BootstrapVue3SpinNumberInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: 0,
-  min: 0,
-  max: 100,
-  step: 1,
-  wrap: false,
-  vertical: false
+  components: { BFormSpinbutton },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: Number, default: 0 },
+    min: { type: Number, default: 0 },
+    max: { type: Number, default: 100 },
+    step: { type: Number, default: 1 },
+    disabled: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    wrap: { type: Boolean, default: false },
+    vertical: { type: Boolean, default: false },
+    errorMessage: { type: String, default: undefined },
+    ariaDescribedby: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  setup(props) {
+    // The element with role=spinbutton is the control; BFormSpinbutton would put the attribute on its group wrapper.
+    const control = ref();
+
+    useDescribedByOn(control, '[role="spinbutton"]', () => props.ariaDescribedby);
+
+    return { control };
+  },
+
+  methods: {
+    handleInput(value: number): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: number]
-  'input': [value: number]
-  'change': [value: number]
-}>();
-
-const handleInput = (value: number): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-  emit('change', value);
-};
 </script>

@@ -1,6 +1,5 @@
-<!-- Bootstrap Vue 3 adapter for Checkbox Input -->
 <template>
-  <BFormCheckbox
+  <b-form-checkbox
     :id="id"
     :model-value="modelValue"
     :value="value"
@@ -14,49 +13,44 @@
     @change="handleChange"
   >
     {{ label }}
-  </BFormCheckbox>
+  </b-form-checkbox>
 </template>
 
-<script setup lang="ts">
-// TS module-resolution gap between bootstrap-vue-next's package metadata and this project's
-// tsconfig (the export genuinely exists and works at runtime/bundling — verified in
-// node_modules/bootstrap-vue-next/dist/components/index.d.ts). Only tsc's type-check is affected.
-// @ts-expect-error — see comment above; BFormCheckbox is a real, valid export at runtime.
+<script lang="ts">
+import { defineComponent } from 'vue';
+// bootstrap-vue-next's package metadata does not resolve under this tsconfig (the export exists at runtime).
+// @ts-expect-error — TS resolution gap only; BFormCheckbox exists at runtime.
 import { BFormCheckbox } from 'bootstrap-vue-next';
 
-interface Props {
-  id?: string
-  modelValue?: boolean | any
-  value?: any
-  uncheckedValue?: any
-  disabled?: boolean
-  required?: boolean
-  name?: string
-  label?: string
-  isSwitch?: boolean
-  errorMessage?: string
-}
+export default defineComponent({
+  name: 'BootstrapVue3CheckboxInput',
 
-withDefaults(defineProps<Props>(), {
-  id: undefined,
-  modelValue: false,
-  value: true,
-  uncheckedValue: false,
-  isSwitch: false
+  components: { BFormCheckbox },
+
+  props: {
+    id: { type: String, default: undefined },
+    modelValue: { type: null, default: false },
+    value: { type: null, default: true },
+    uncheckedValue: { type: null, default: false },
+    disabled: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    name: { type: String, default: undefined },
+    label: { type: String, default: undefined },
+    isSwitch: { type: Boolean, default: false },
+    errorMessage: { type: String, default: undefined }
+  },
+
+  emits: ['update:modelValue', 'input', 'change'],
+
+  methods: {
+    handleInput(value: any): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
+
+    handleChange(value: any): void {
+      this.$emit('change', value);
+    }
+  }
 });
-
-const emit = defineEmits<{
-  'update:modelValue': [value: boolean | any]
-  'input': [value: boolean | any]
-  'change': [value: boolean | any]
-}>();
-
-const handleInput = (value: boolean | any): void => {
-  emit('update:modelValue', value);
-  emit('input', value);
-};
-
-const handleChange = (value: boolean | any): void => {
-  emit('change', value);
-};
 </script>

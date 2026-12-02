@@ -1,10 +1,8 @@
-<!-- Tailwind adapter for Date Input. Plain HTML + Tailwind utility classes — no framework
-     package dependency (works with any Tailwind setup, nothing to install).
-     Supports the same shapes as the other adapters: single date/month/week/date-time via
-     the matching native <input type="..."> and date-range via two side-by-side pickers. -->
 <template>
   <div>
-    <label v-if="label" :for="id" class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+    <label v-if="label" :for="id" class="block text-sm font-medium text-[color:var(--efi-color-text,#333)] mb-1">{{
+      label
+    }}</label>
 
     <div v-if="range" class="flex items-center gap-2">
       <input
@@ -16,12 +14,18 @@
         :disabled="disabled"
         :readonly="readonly"
         :required="required"
-        class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        :class="errorMessage ? 'border-red-500' : 'border-gray-300'"
+        class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm bg-[color:var(--efi-color-surface,#fff)] text-[color:var(--efi-color-text,#333)] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-[color:var(--efi-color-surface-muted,#f5f5f5)]"
+        :aria-invalid="errorMessage ? 'true' : undefined"
+        :aria-describedby="ariaDescribedby"
+        :class="
+          errorMessage
+            ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+            : 'border-[color:var(--efi-color-border,#ced4da)]'
+        "
         @input="onStartInputEvent($event)"
         @change="onStartChangeEvent($event)"
       />
-      <span class="text-gray-500 text-sm">-</span>
+      <span class="text-[color:var(--efi-color-text-muted,#666)] text-sm">-</span>
       <input
         :id="`${id}-end`"
         type="date"
@@ -31,8 +35,14 @@
         :disabled="disabled"
         :readonly="readonly"
         :required="required"
-        class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        :class="errorMessage ? 'border-red-500' : 'border-gray-300'"
+        class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm bg-[color:var(--efi-color-surface,#fff)] text-[color:var(--efi-color-text,#333)] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-[color:var(--efi-color-surface-muted,#f5f5f5)]"
+        :aria-invalid="errorMessage ? 'true' : undefined"
+        :aria-describedby="ariaDescribedby"
+        :class="
+          errorMessage
+            ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+            : 'border-[color:var(--efi-color-border,#ced4da)]'
+        "
         @input="onEndInputEvent($event)"
         @change="onEndChangeEvent($event)"
       />
@@ -48,19 +58,25 @@
       :disabled="disabled"
       :readonly="readonly"
       :required="required"
-      class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-      :class="errorMessage ? 'border-red-500' : 'border-gray-300'"
+      class="block w-full rounded-md border px-3 py-2 text-sm shadow-sm bg-[color:var(--efi-color-surface,#fff)] text-[color:var(--efi-color-text,#333)] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-[color:var(--efi-color-surface-muted,#f5f5f5)]"
+      :aria-invalid="errorMessage ? 'true' : undefined"
+      :aria-describedby="ariaDescribedby"
+      :class="
+        errorMessage
+          ? 'border-[color:var(--efi-color-danger,#dc3545)]'
+          : 'border-[color:var(--efi-color-border,#ced4da)]'
+      "
       @input="onInputEvent($event)"
       @change="onChangeEvent($event)"
     />
-
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, type PropType } from 'vue';
-import { baseAdapterProps, baseAdapterEmits, createValueHandlers } from '../../../../composables/adapterHelpers';
+import { defineComponent, type PropType } from 'vue';
+import { baseAdapterProps, baseAdapterEmits } from '../../../../composables/adapterHelpers';
+
+type DateRange = { start: string; end: string };
 
 export default defineComponent({
   name: 'TailwindDateInput',
@@ -68,7 +84,7 @@ export default defineComponent({
   props: {
     ...baseAdapterProps,
     modelValue: {
-      type: [String, Object] as PropType<string | { start: string; end: string }>,
+      type: [String, Object] as PropType<string | DateRange>,
       default: ''
     },
     type: {
@@ -82,80 +98,85 @@ export default defineComponent({
 
   emits: baseAdapterEmits,
 
-  setup(props, { emit }) {
-    const { handleInput, handleChange } = createValueHandlers(emit);
-
-    // Map our logical types to valid native <input type="..."> values
-    const nativeType = computed(() => {
-      if (props.type === 'date-time') {
+  computed: {
+    nativeType(): string {
+      if (this.type === 'date-time') {
         return 'datetime-local';
       }
 
-      if (props.type === 'date-range') {
+      if (this.type === 'date-range') {
         return 'date';
       }
 
-      return props.type;
-    });
+      return this.type;
+    },
 
-    const startValue = computed(() => {
-      if (props.range && typeof props.modelValue === 'object' && props.modelValue) {
-        return (props.modelValue as { start: string; end: string }).start || '';
+    startValue(): string {
+      if (this.range && typeof this.modelValue === 'object' && this.modelValue) {
+        return (this.modelValue as DateRange).start || '';
       }
 
       return '';
-    });
+    },
 
-    const endValue = computed(() => {
-      if (props.range && typeof props.modelValue === 'object' && props.modelValue) {
-        return (props.modelValue as { start: string; end: string }).end || '';
+    endValue(): string {
+      if (this.range && typeof this.modelValue === 'object' && this.modelValue) {
+        return (this.modelValue as DateRange).end || '';
       }
 
       return '';
-    });
+    }
+  },
 
-    const handleStartInput = (value: string): void => {
-      handleInput({ start: value, end: endValue.value });
-    };
+  methods: {
+    handleInput(value: unknown): void {
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+    },
 
-    const handleEndInput = (value: string): void => {
-      handleInput({ start: startValue.value, end: value });
-    };
+    handleChange(value: unknown): void {
+      this.$emit('change', value);
+    },
 
-    const handleStartChange = (value: string): void => {
-      handleChange({ start: value, end: endValue.value });
-    };
+    handleStartInput(value: string): void {
+      this.handleInput({ start: value, end: this.endValue });
+    },
 
-    const handleEndChange = (value: string): void => {
-      handleChange({ start: startValue.value, end: value });
-    };
+    handleEndInput(value: string): void {
+      this.handleInput({ start: this.startValue, end: value });
+    },
 
-    // Casts live here (real TS) rather than inline in the template — Vue2's babel-based
-    // template compiler can't parse `as` type-assertion syntax in template expressions.
-    const onInputEvent = (event: Event): void => handleInput((event.target as HTMLInputElement).value);
-    const onChangeEvent = (event: Event): void => handleChange((event.target as HTMLInputElement).value);
-    const onStartInputEvent = (event: Event): void => handleStartInput((event.target as HTMLInputElement).value);
-    const onEndInputEvent = (event: Event): void => handleEndInput((event.target as HTMLInputElement).value);
-    const onStartChangeEvent = (event: Event): void => handleStartChange((event.target as HTMLInputElement).value);
-    const onEndChangeEvent = (event: Event): void => handleEndChange((event.target as HTMLInputElement).value);
+    handleStartChange(value: string): void {
+      this.handleChange({ start: value, end: this.endValue });
+    },
 
-    return {
-      nativeType,
-      startValue,
-      endValue,
-      handleInput,
-      handleChange,
-      handleStartInput,
-      handleEndInput,
-      handleStartChange,
-      handleEndChange,
-      onInputEvent,
-      onChangeEvent,
-      onStartInputEvent,
-      onEndInputEvent,
-      onStartChangeEvent,
-      onEndChangeEvent
-    };
+    handleEndChange(value: string): void {
+      this.handleChange({ start: this.startValue, end: value });
+    },
+
+    onInputEvent(event: Event): void {
+      this.handleInput((event.target as HTMLInputElement).value);
+    },
+
+    onChangeEvent(event: Event): void {
+      this.handleChange((event.target as HTMLInputElement).value);
+    },
+
+    onStartInputEvent(event: Event): void {
+      this.handleStartInput((event.target as HTMLInputElement).value);
+    },
+
+    onEndInputEvent(event: Event): void {
+      this.handleEndInput((event.target as HTMLInputElement).value);
+    },
+
+    onStartChangeEvent(event: Event): void {
+      this.handleStartChange((event.target as HTMLInputElement).value);
+    },
+
+    onEndChangeEvent(event: Event): void {
+      this.handleEndChange((event.target as HTMLInputElement).value);
+    }
   }
 });
 </script>

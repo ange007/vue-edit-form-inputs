@@ -1,29 +1,24 @@
-<!-- Native HTML adapter for Text Input with multiLang support -->
 <template>
   <div v-if="multiLang">
-    <!-- Language selector at top -->
     <language-selector
       v-if="languageSelectorPosition === 'top' && currentLang"
       :model-value="currentLang"
       :options="languageOptions"
-      class="mb-2"
-      @input="currentLang = $event"
+      :class="sc('efi-mb-2')"
+      @update:model-value="currentLang = $event"
     />
 
-    <!-- Input with div wrapper for append/prepend -->
     <div
       v-if="languageSelectorPosition === 'append' || languageSelectorPosition === 'prepend'"
-      class="input-group-native"
+      :class="sc('efi-input-group', 'efi-input-group--joined')"
     >
-      <!-- Prepend selector -->
       <language-selector
         v-if="languageSelectorPosition === 'prepend' && currentLang"
         :model-value="currentLang"
         :options="languageOptions"
-        @input="currentLang = $event"
+        @update:model-value="currentLang = $event"
       />
 
-      <!-- Input field -->
       <input
         :id="id"
         :type="type"
@@ -36,22 +31,22 @@
         :maxlength="maxLength"
         :pattern="pattern"
         :autocomplete="autocomplete"
-        class="form-control-native"
-        :class="{ 'is-invalid': errorMessage }"
-        @input="val => handleMultiLangInput(val.target.value)"
-        @change="val => handleChange(val.target.value)"
+        :class="[sc('efi-control'), { 'is-invalid': errorMessage }]"
+        :aria-invalid="ariaInvalid"
+        :aria-required="ariaRequired"
+        :aria-describedby="ariaDescribedBy"
+        @input="onMultiLangInput"
+        @change="onChange"
       />
 
-      <!-- Append selector -->
       <language-selector
         v-if="languageSelectorPosition === 'append' && currentLang"
         :model-value="currentLang"
         :options="languageOptions"
-        @input="currentLang = $event"
+        @update:model-value="currentLang = $event"
       />
     </div>
 
-    <!-- Input without wrapper for top/bottom -->
     <input
       v-else
       :id="id"
@@ -65,22 +60,59 @@
       :maxlength="maxLength"
       :pattern="pattern"
       :autocomplete="autocomplete"
-      class="form-control-native"
-      :class="{ 'is-invalid': errorMessage }"
-      @input="val => handleMultiLangInput(val.target.value)"
-      @change="val => handleChange(val.target.value)"
+      :class="[sc('efi-control'), { 'is-invalid': errorMessage }]"
+      :aria-invalid="ariaInvalid"
+      :aria-required="ariaRequired"
+      :aria-describedby="ariaDescribedBy"
+      @input="onMultiLangInput"
+      @change="onChange"
     />
 
-    <!-- Language selector at bottom -->
     <language-selector
       v-if="languageSelectorPosition === 'bottom' && currentLang"
       v-model="currentLang"
       :options="languageOptions"
-      class="mt-2"
+      :class="sc('efi-mt-2')"
     />
   </div>
 
-  <!-- Single language -->
+  <!-- A password field: the reveal button is joined to the input (shared border, outer corners rounded). -->
+  <div v-else-if="revealable" :class="sc('efi-input-group', 'efi-input-group--joined', 'efi-reveal-group')">
+    <input
+      :id="id"
+      :type="type"
+      :value="safeValue"
+      :placeholder="placeholder"
+      :disabled="disabled"
+      :readonly="readonly"
+      :required="required"
+      :minlength="minLength"
+      :maxlength="maxLength"
+      :pattern="pattern"
+      :autocomplete="autocomplete"
+      :class="[sc('efi-control'), { 'is-invalid': errorMessage }]"
+      :aria-invalid="ariaInvalid"
+      :aria-required="ariaRequired"
+      :aria-describedby="ariaDescribedBy"
+      @input="onInput"
+      @change="onChange"
+    />
+    <div :class="sc('efi-input-group__append')">
+      <button
+        type="button"
+        class="efi-password-reveal"
+        :class="sc('efi-btn efi-btn--outline-secondary')"
+        :disabled="disabled"
+        :aria-label="revealLabel"
+        :title="revealLabel"
+        :aria-controls="id"
+        @click="$emit('toggle-reveal')"
+      >
+        <reveal-icon :revealed="revealed" />
+      </button>
+    </div>
+  </div>
+
   <input
     v-else
     :id="id"
@@ -94,20 +126,23 @@
     :maxlength="maxLength"
     :pattern="pattern"
     :autocomplete="autocomplete"
-    class="form-control-native"
-    :class="{ 'is-invalid': errorMessage }"
-    :aria-invalid="errorMessage ? 'true' : 'false'"
-    :aria-required="required ? 'true' : undefined"
-    :aria-describedby="errorMessage && id ? `${id}_error` : undefined"
-    @input="val => handleInput(val.target.value)"
-    @change="val => handleChange(val.target.value)"
+    :class="[sc('efi-control'), { 'is-invalid': errorMessage }]"
+    :aria-invalid="ariaInvalid"
+    :aria-required="ariaRequired"
+    :aria-describedby="ariaDescribedBy"
+    @input="onInput"
+    @change="onChange"
   />
 </template>
 
 <script lang="ts">
 import { defineComponent, type PropType } from 'vue';
 import LanguageSelector from '../../../common/LanguageSelector.vue';
+import RevealIcon from '../RevealIcon.vue';
 import { useMultiLang } from '../../../../composables/useMultiLang';
+import { useShellClasses } from '../../../../composables/useShellClasses';
+
+const targetValue = (event: Event): string => (event.target as HTMLInputElement).value;
 
 type LanguageOption = {
   value: string;
@@ -118,7 +153,8 @@ export default defineComponent({
   name: 'NativeTextInput',
 
   components: {
-    LanguageSelector
+    LanguageSelector,
+    RevealIcon
   },
 
   props: {
@@ -137,6 +173,14 @@ export default defineComponent({
     pattern: String,
     autocomplete: String,
     errorMessage: String,
+    errorId: { type: String, default: '' },
+    // A password field: the form asks the adapter for the reveal button joined to the input.
+    revealable: Boolean,
+    revealLabel: { type: String, default: '' },
+    // the password is currently shown: the reveal icon is the crossed-out eye
+    revealed: Boolean,
+    // ids of the field's error and help text, built by the form; wins over the errorId-only legacy value
+    ariaDescribedby: { type: String, default: undefined },
     multiLang: Boolean,
     currentLanguage: {
       type: String,
@@ -153,9 +197,10 @@ export default defineComponent({
     }
   },
 
-  emits: ['update:modelValue', 'change', 'update:currentLanguage'],
+  emits: ['update:modelValue', 'change', 'update:currentLanguage', 'toggle-reveal'],
 
-  setup(props, { emit }) {
+  setup(props) {
+    const { sc } = useShellClasses();
     const multiLangComposable = props.multiLang
       ? useMultiLang({
           // Pass getters so useMultiLang reacts to prop changes (reactive bridge).
@@ -166,32 +211,12 @@ export default defineComponent({
         })
       : null;
 
-    const handleMultiLangInput = (value: string) => {
-      if (!multiLangComposable) {
-return;
-}
-
-      const multiLangValue = multiLangComposable.handleMultiLangInput(value);
-
-      emit('update:modelValue', multiLangValue);
-    };
-
-    const handleMultiLangChange = (value: string) => {
-      if (!multiLangComposable) {
-return;
-}
-
-      const multiLangValue = multiLangComposable.handleMultiLangInput(value);
-
-      emit('change', multiLangValue);
-    };
-
     return {
+      sc,
       currentLang: multiLangComposable?.currentLang,
       translatedValue: multiLangComposable?.translatedValue,
       languageOptions: multiLangComposable?.languageOptions,
-      handleMultiLangInput,
-      handleMultiLangChange
+      toMultiLangValue: multiLangComposable?.handleMultiLangInput
     };
   },
 
@@ -206,10 +231,46 @@ return;
       }
 
       return String(this.modelValue);
+    },
+
+    ariaInvalid(): 'true' | undefined {
+      return this.errorMessage ? 'true' : undefined;
+    },
+
+    ariaRequired(): 'true' | undefined {
+      return this.required ? 'true' : undefined;
+    },
+
+    // Id of the rendered error text: an explicitly provided errorId always wins, else the legacy
+    // `${id}_error`; omitted when there is no error or no id at all.
+    ariaDescribedBy(): string | undefined {
+      if (this.ariaDescribedby) {
+        return this.ariaDescribedby;
+      }
+
+      return this.errorMessage ? this.errorId || (this.id ? `${this.id}_error` : undefined) : undefined;
     }
   },
 
   methods: {
+    handleMultiLangInput(value: string) {
+      if (this.toMultiLangValue) {
+        this.$emit('update:modelValue', this.toMultiLangValue(value));
+      }
+    },
+
+    onMultiLangInput(event: Event) {
+      this.handleMultiLangInput(targetValue(event));
+    },
+
+    onInput(event: Event) {
+      this.handleInput(targetValue(event));
+    },
+
+    onChange(event: Event) {
+      this.handleChange(targetValue(event));
+    },
+
     handleInput(value: string) {
       this.$emit('update:modelValue', value);
     },
@@ -220,5 +281,3 @@ return;
   }
 });
 </script>
-
-<style src="../../../../styles/native-input.scss" lang="scss" scoped></style>

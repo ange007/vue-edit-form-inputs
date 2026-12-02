@@ -6,9 +6,9 @@
  *  - when Tabs has its own `key`, currentData is nested under that key on emit
  *  - getTabData reads from the correct slice depending on key+flatten
  */
-import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
-import Tabs from '../../../../src/components/structure/Tabs/index.vue'
+import { describe, it, expect } from 'vitest';
+import { mount } from '@vue/test-utils';
+import Tabs from '../../../../src/components/structure/Tabs/index.vue';
 
 const stubs = {
   EditFormInputs: {
@@ -16,7 +16,7 @@ const stubs = {
     props: ['modelValue', 'schema'],
     template: '<div class="efi-stub" />'
   }
-}
+};
 
 function makeInput(key: string, opts: Record<string, any> = {}, tabs: any[] = []) {
   return {
@@ -26,47 +26,47 @@ function makeInput(key: string, opts: Record<string, any> = {}, tabs: any[] = []
     toObject: () => ({ key, tabs }),
     isDisabled: () => false,
     hasErrors: () => false
-  }
+  };
 }
 
 const sampleTabs = [
   { key: 'main', label: 'Main', inputs: [{ key: 'text', type: 'text' }] },
   { key: 'seo', label: 'SEO', inputs: [{ key: 'title', type: 'text' }] }
-]
+];
 
 describe('Tabs — isFlattenResolved', () => {
   it('falls back to true (default) when nothing is set', () => {
     const w = mount(Tabs, {
       props: { input: makeInput('', {}, sampleTabs), value: {} },
       global: { stubs }
-    })
-    expect(w.vm.isFlattenResolved).toBe(true)
-  })
+    });
+    expect(w.vm.isFlattenResolved).toBe(true);
+  });
 
   it('respects global options.isFlatten=false', () => {
     const w = mount(Tabs, {
       props: { input: makeInput('', {}, sampleTabs), value: {}, options: { isFlatten: false } },
       global: { stubs }
-    })
-    expect(w.vm.isFlattenResolved).toBe(false)
-  })
+    });
+    expect(w.vm.isFlattenResolved).toBe(false);
+  });
 
   it('schema option `flatten: false` overrides global isFlatten=true', () => {
     const w = mount(Tabs, {
       props: { input: makeInput('', { flatten: false }, sampleTabs), value: {}, options: { isFlatten: true } },
       global: { stubs }
-    })
-    expect(w.vm.isFlattenResolved).toBe(false)
-  })
+    });
+    expect(w.vm.isFlattenResolved).toBe(false);
+  });
 
   it('schema option `flatten: true` overrides global isFlatten=false', () => {
     const w = mount(Tabs, {
       props: { input: makeInput('', { flatten: true }, sampleTabs), value: {}, options: { isFlatten: false } },
       global: { stubs }
-    })
-    expect(w.vm.isFlattenResolved).toBe(true)
-  })
-})
+    });
+    expect(w.vm.isFlattenResolved).toBe(true);
+  });
+});
 
 describe('Tabs — flatten mode (default)', () => {
   // Flat mode keeps **clean** keys, without the tab prefix. A deliberate decision - see
@@ -83,21 +83,21 @@ describe('Tabs — flatten mode (default)', () => {
         options: { isFlatten: true }
       },
       global: { stubs }
-    })
-    expect(w.vm.getTabData(0)).toMatchObject({ text: 'Hello' })
-    expect(w.vm.getTabData(1)).toMatchObject({ title: 'SEO Title' })
-  })
+    });
+    expect(w.vm.getTabData(0)).toMatchObject({ text: 'Hello' });
+    expect(w.vm.getTabData(1)).toMatchObject({ title: 'SEO Title' });
+  });
 
   it('emits update with flat clear keys', () => {
     const w = mount(Tabs, {
       props: { input: makeInput('', {}, sampleTabs), value: {}, options: { isFlatten: true } },
       global: { stubs }
-    })
-    w.vm.onTabUpdate(0, { text: 'Hello' })
-    const emitted = w.emitted('update:modelValue')!
-    expect(emitted[0][0]).toMatchObject({ text: 'Hello' })
-  })
-})
+    });
+    w.vm.onTabUpdate(0, { text: 'Hello' });
+    const emitted = w.emitted('update:modelValue')!;
+    expect(emitted[0][0]).toMatchObject({ text: 'Hello' });
+  });
+});
 
 describe('Tabs — structured mode (flatten: false)', () => {
   it('reads tab data from nested object', () => {
@@ -105,24 +105,24 @@ describe('Tabs — structured mode (flatten: false)', () => {
       props: {
         input: makeInput('', { flatten: false }, sampleTabs),
         value: { main: { text: 'Hi' }, seo: { title: 'T' } },
-        options: { isFlatten: true }  // overridden by schema
+        options: { isFlatten: true } // overridden by schema
       },
       global: { stubs }
-    })
-    expect(w.vm.getTabData(0)).toEqual({ text: 'Hi' })
-    expect(w.vm.getTabData(1)).toEqual({ title: 'T' })
-  })
+    });
+    expect(w.vm.getTabData(0)).toEqual({ text: 'Hi' });
+    expect(w.vm.getTabData(1)).toEqual({ title: 'T' });
+  });
 
   it('emits update with nested objects', () => {
     const w = mount(Tabs, {
       props: { input: makeInput('', { flatten: false }, sampleTabs), value: {} },
       global: { stubs }
-    })
-    w.vm.onTabUpdate(0, { text: 'Hi' })
-    const payload = w.emitted('update:modelValue')![0][0] as any
-    expect(payload).toMatchObject({ main: { text: 'Hi' } })
-  })
-})
+    });
+    w.vm.onTabUpdate(0, { text: 'Hi' });
+    const payload = w.emitted('update:modelValue')![0][0] as any;
+    expect(payload).toMatchObject({ main: { text: 'Hi' } });
+  });
+});
 
 describe('Tabs — key-level wrap', () => {
   it('emits payload nested under tabs.key when key is present', () => {
@@ -132,11 +132,11 @@ describe('Tabs — key-level wrap', () => {
         value: {}
       },
       global: { stubs }
-    })
-    w.vm.onTabUpdate(0, { text: 'Hi' })
-    const payload = w.emitted('update:modelValue')![0][0] as any
-    expect(payload).toEqual({ content: { main: { text: 'Hi' } } })
-  })
+    });
+    w.vm.onTabUpdate(0, { text: 'Hi' });
+    const payload = w.emitted('update:modelValue')![0][0] as any;
+    expect(payload).toEqual({ content: { main: { text: 'Hi' } } });
+  });
 
   it('extracts initial data from parent[tabs.key] slice', () => {
     const w = mount(Tabs, {
@@ -145,9 +145,9 @@ describe('Tabs — key-level wrap', () => {
         value: { content: { main: { text: 'pre' } }, otherField: 'untouched' }
       },
       global: { stubs }
-    })
-    expect(w.vm.getTabData(0)).toEqual({ text: 'pre' })
-  })
+    });
+    expect(w.vm.getTabData(0)).toEqual({ text: 'pre' });
+  });
 
   it('no key — no wrap (backward compat)', () => {
     const w = mount(Tabs, {
@@ -156,10 +156,10 @@ describe('Tabs — key-level wrap', () => {
         value: {}
       },
       global: { stubs }
-    })
-    w.vm.onTabUpdate(0, { text: 'X' })
-    const payload = w.emitted('update:modelValue')![0][0] as any
-    expect(payload).toEqual({ main: { text: 'X' } })
-    expect(payload.content).toBeUndefined()
-  })
-})
+    });
+    w.vm.onTabUpdate(0, { text: 'X' });
+    const payload = w.emitted('update:modelValue')![0][0] as any;
+    expect(payload).toEqual({ main: { text: 'X' } });
+    expect(payload.content).toBeUndefined();
+  });
+});

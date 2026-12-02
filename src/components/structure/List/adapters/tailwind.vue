@@ -1,15 +1,24 @@
 <template>
-  <button
-    :type="type"
-    :class="tailwindClasses"
-    :disabled="disabled"
-    @click="$emit('click', $event)"
-  >
+  <button :type="type" :class="buttonClasses" :disabled="disabled" @click="$emit('click', $event)">
     <slot></slot>
   </button>
 </template>
 
 <script>
+import { useShellClasses } from '../../../../composables/useShellClasses';
+
+// The shell button classes carry the look (the --efi-* tokens: light, dark and any host reset); the scoped rule lays out the icon + text.
+const VARIANT_CLASSES = {
+  primary: 'efi-btn--primary',
+  'outline-primary': 'efi-btn--outline-primary',
+  secondary: 'efi-btn--outline-secondary',
+  'outline-secondary': 'efi-btn--outline-secondary',
+  danger: 'efi-btn--danger',
+  'outline-danger': 'efi-btn--outline-danger',
+  info: 'efi-btn--outline-info',
+  'outline-info': 'efi-btn--outline-info'
+};
+
 export default {
   name: 'TailwindListButton',
   props: {
@@ -28,35 +37,31 @@ export default {
     disabled: Boolean
   },
   emits: ['click'],
+  setup() {
+    return useShellClasses();
+  },
   computed: {
-    tailwindClasses() {
-      const base = 'inline-flex items-center justify-center gap-1.5 font-medium rounded transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2';
-
-      // Size classes
-      const sizeMap = {
-        sm: 'px-2 py-1 text-xs',
-        md: 'px-3 py-1.5 text-sm',
-        lg: 'px-4 py-2 text-base'
-      };
-      const sizeClass = sizeMap[this.size] || sizeMap.md;
-
-      // Variant classes
-      const variantMap = {
-        'primary': 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
-        'outline-primary': 'border border-blue-600 text-blue-600 hover:bg-blue-50 focus:ring-blue-500',
-        'secondary': 'bg-gray-200 text-gray-800 hover:bg-gray-300 focus:ring-gray-500',
-        'outline-secondary': 'border border-gray-400 text-gray-700 hover:bg-gray-100 focus:ring-gray-500',
-        'danger': 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
-        'outline-danger': 'border border-red-600 text-red-600 hover:bg-red-50 focus:ring-red-500',
-        'info': 'bg-cyan-600 text-white hover:bg-cyan-700 focus:ring-cyan-500',
-        'outline-info': 'border border-cyan-600 text-cyan-600 hover:bg-cyan-50 focus:ring-cyan-500'
-      };
-      const variantClass = variantMap[this.variant] || 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-gray-500';
-
-      const disabledClass = this.disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer';
-
-      return `${base} ${sizeClass} ${variantClass} ${disabledClass}`;
+    buttonClasses() {
+      return [
+        this.sc(
+          'efi-list-btn',
+          'efi-btn',
+          VARIANT_CLASSES[this.variant] || 'efi-btn--outline-secondary',
+          this.size === 'sm' && 'efi-btn--sm'
+        ),
+        this.disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+      ];
     }
   }
 };
 </script>
+
+<style scoped>
+/* icon + text on one line, whatever display the host's reset gives a button */
+.efi-list-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+</style>

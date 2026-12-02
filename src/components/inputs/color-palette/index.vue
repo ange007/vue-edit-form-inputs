@@ -19,7 +19,9 @@
     </div>
 
     <div v-if="customSwatches.length" class="efi-color-palette__group">
-      <div v-if="resolvedThemeSwatches.length" class="efi-color-palette__group-label">{{ customLabel || i18n.t('colorPalette.custom') }}</div>
+      <div v-if="resolvedThemeSwatches.length" class="efi-color-palette__group-label">
+        {{ customLabel || i18n.t('colorPalette.custom') }}
+      </div>
       <div class="efi-color-palette__swatches" role="listbox">
         <button
           v-for="(c, i) in customSwatches"
@@ -40,6 +42,7 @@
       <label class="efi-color-palette__custom-label">
         <input
           :id="inputId"
+          :aria-describedby="ariaDescribedby"
           type="color"
           class="efi-color-palette__custom-input"
           :value="hexValue"
@@ -79,34 +82,34 @@ import { baseInputProps, generateInputId } from '../../../composables/baseInput'
 import { useUiI18n } from '../../../composables/useUiI18n';
 
 export interface ThemeTokenLike {
-  name: string
-  cssVar?: string
-  probeClass?: string
-  probeProp?: 'color' | 'background-color'
-  label?: string
+  name: string;
+  cssVar?: string;
+  probeClass?: string;
+  probeProp?: 'color' | 'background-color';
+  label?: string;
 }
 
 export interface ResolvedThemeSwatch {
-  name: string
-  label?: string
+  name: string;
+  label?: string;
   /** What gets stored in modelValue when picked: `var(--bs-primary)` or hex */
-  storeValue: string
+  storeValue: string;
   /** Resolved CSS color (hex or rgb) used to paint the swatch */
-  resolved: string
+  resolved: string;
 }
 
 function readCssVar(name: string): string {
   if (typeof window === 'undefined') {
-return '';
-}
+    return '';
+  }
 
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 function probeClassColor(cls: string, prop: 'color' | 'background-color' = 'color'): string {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-return '';
-}
+    return '';
+  }
 
   const probe = document.createElement('span');
 
@@ -163,7 +166,8 @@ export default defineComponent({
 
   setup() {
     const injectedPalette = inject<any>('efi-color-palette', null);
-    const injectedThemeTokens = inject<any>('pb-theme-color-tokens', null);
+    // The host's theme colors: `efiThemeColorTokens`; the older key of vue-block-builder is read when it is absent.
+    const injectedThemeTokens = inject<any>('efiThemeColorTokens', null) ?? inject<any>('pb-theme-color-tokens', null);
     const i18n = useUiI18n();
 
     return { injectedPalette, injectedThemeTokens, i18n };
@@ -180,15 +184,15 @@ export default defineComponent({
   computed: {
     customSwatches(): string[] {
       const fromProp = this.palette as string[];
-      const list: string[] = Array.isArray(fromProp) && fromProp.length
-        ? fromProp
-        : ((): string[] => {
-            const inj = (this as any).injectedPalette;
-            const arr = inj && Array.isArray(inj.value || inj) ? (inj.value || inj) : [];
+      const list: string[] =
+        Array.isArray(fromProp) && fromProp.length
+          ? fromProp
+          : ((): string[] => {
+              const inj = (this as any).injectedPalette;
+              const arr = inj && Array.isArray(inj.value || inj) ? inj.value || inj : [];
 
-            return arr;
-          })();
-      // Dedupe against theme group (by resolved hex)
+              return arr;
+            })();
       const themeHexSet = new Set(this.resolvedThemeSwatches.map(s => normHex(s.resolved)));
 
       return list.filter(c => !themeHexSet.has(normHex(c)));
@@ -197,11 +201,18 @@ export default defineComponent({
       const v = (this.modelValue as string) || '';
 
       if (/^#[0-9a-fA-F]{6}$/.test(v)) {
-return v;
-}
+        return v;
+      }
 
       if (/^#[0-9a-fA-F]{3}$/.test(v)) {
-        return '#' + v.slice(1).split('').map(c => c + c).join('');
+        return (
+          '#' +
+          v
+            .slice(1)
+            .split('')
+            .map(c => c + c)
+            .join('')
+        );
       }
 
       return '#000000';
@@ -211,18 +222,14 @@ return v;
   mounted() {
     if (this.useThemeColors) {
       this.resolveThemeTokens();
-      // Re-resolve when <html> class changes (theme switch)
       if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
         this.themeObserver = new MutationObserver(() => this.resolveThemeTokens());
-        this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-bs-theme', 'data-theme'] });
+        this.themeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['class', 'data-bs-theme', 'data-theme']
+        });
       }
     }
-  },
-
-  // Vue 2.7 calls `beforeDestroy`, Vue 3 calls `beforeUnmount`; each ignores the other's name, so
-  // both are declared and both delegate to one method.
-  beforeDestroy() {
-    this.stopWatchingTheme();
   },
 
   beforeUnmount() {
@@ -260,8 +267,8 @@ return v;
         }
 
         if (!resolved) {
-continue;
-}
+          continue;
+        }
 
         out.push({ name: t.name, label: t.label, storeValue, resolved });
       }
@@ -276,16 +283,16 @@ continue;
       const inj = (this as any).injectedThemeTokens;
 
       if (typeof inj === 'function') {
-return inj() || [];
-}
+        return inj() || [];
+      }
 
       if (Array.isArray(inj)) {
-return inj;
-}
+        return inj;
+      }
 
       if (inj && Array.isArray(inj.value)) {
-return inj.value;
-}
+        return inj.value;
+      }
 
       return [];
     },
@@ -319,16 +326,16 @@ return inj.value;
       const v = (e.target as HTMLInputElement).value.trim();
 
       if (!v) {
- this.emit(null);
+        this.emit(null);
 
- return;
-}
+        return;
+      }
 
       if (/^[0-9a-fA-F]{6}$/.test(v)) {
-this.emit('#' + v);
-} else if (/^[0-9a-fA-F]{3}$/.test(v)) {
-this.emit('#' + v);
-}
+        this.emit('#' + v);
+      } else if (/^[0-9a-fA-F]{3}$/.test(v)) {
+        this.emit('#' + v);
+      }
     },
     clear() {
       this.emit(null);
@@ -350,7 +357,7 @@ this.emit('#' + v);
   }
   &__group-label {
     font-size: 0.75rem;
-    color: var(--efi-muted, rgba(0, 0, 0, 0.5));
+    color: var(--efi-color-text-muted, var(--efi-host-color-text-muted, var(--efi-muted, rgba(0, 0, 0, 0.5))));
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -362,17 +369,26 @@ this.emit('#' + v);
   &__swatch {
     width: 24px;
     height: 24px;
-    border-radius: 6px;
-    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.18));
+    border-radius: var(--efi-radius, 6px);
+    border: 1px solid var(--efi-color-border, var(--efi-host-color-border, var(--efi-border, rgba(0, 0, 0, 0.18))));
     padding: 0;
     cursor: pointer;
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
 
-    &:hover  { transform: translateY(-1px); }
-    &.is-active {
-      box-shadow: 0 0 0 2px var(--efi-bg, #fff), 0 0 0 4px var(--efi-accent, var(--bs-primary, #0d6efd));
+    &:hover {
+      transform: translateY(-1px);
     }
-    &:disabled { cursor: not-allowed; opacity: 0.5; }
+    &.is-active {
+      box-shadow:
+        0 0 0 2px var(--efi-color-surface, var(--efi-host-color-surface, var(--efi-bg, #fff))),
+        0 0 0 4px var(--efi-color-primary, var(--efi-host-color-primary, var(--efi-accent, var(--bs-primary, #0d6efd))));
+    }
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
   }
   &__custom {
     display: flex;
@@ -388,39 +404,47 @@ this.emit('#' + v);
   &__custom-input {
     width: 32px;
     height: 32px;
-    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.18));
-    border-radius: 6px;
+    border: 1px solid var(--efi-color-border, var(--efi-host-color-border, var(--efi-border, rgba(0, 0, 0, 0.18))));
+    border-radius: var(--efi-radius, 6px);
     padding: 0;
     background: transparent;
     cursor: pointer;
-    &:disabled { cursor: not-allowed; opacity: 0.5; }
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
   }
   &__custom-hint {
-    margin-left: 0.4rem;
+    margin-inline-start: 0.4rem;
     font-size: 0.85rem;
-    color: var(--efi-muted, rgba(0, 0, 0, 0.55));
+    color: var(--efi-color-text-muted, var(--efi-host-color-text-muted, var(--efi-muted, rgba(0, 0, 0, 0.55))));
   }
   &__hex {
     flex: 1;
     min-width: 80px;
     padding: 0.3rem 0.5rem;
-    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.2));
-    border-radius: 4px;
-    background: var(--efi-bg, #fff);
-    color: var(--efi-fg, #212529);
-    font-family: ui-monospace, monospace;
+    border: 1px solid var(--efi-color-border, var(--efi-host-color-border, var(--efi-border, rgba(0, 0, 0, 0.2))));
+    border-radius: var(--efi-radius, 4px);
+    background: var(--efi-color-surface, var(--efi-host-color-surface, var(--efi-bg, #fff)));
+    color: var(--efi-color-text, var(--efi-host-color-text, var(--efi-fg, #212529)));
+    font-family: var(--efi-font-family-mono, ui-monospace, monospace);
     font-size: 0.85rem;
   }
   &__clear {
     background: transparent;
-    border: 1px solid var(--efi-border, rgba(0, 0, 0, 0.15));
-    border-radius: 4px;
+    border: 1px solid var(--efi-color-border, var(--efi-host-color-border, var(--efi-border, rgba(0, 0, 0, 0.15))));
+    border-radius: var(--efi-radius, 4px);
     width: 28px;
     height: 28px;
     line-height: 1;
-    color: var(--efi-fg, inherit);
+    color: var(--efi-color-text, var(--efi-host-color-text, var(--efi-fg, inherit)));
     cursor: pointer;
-    &:hover { background: var(--efi-surface, rgba(0, 0, 0, 0.05)); }
+    &:hover {
+      background: var(
+        --efi-color-surface-muted,
+        var(--efi-host-color-surface-muted, var(--efi-surface, rgba(0, 0, 0, 0.05)))
+      );
+    }
   }
 }
 </style>

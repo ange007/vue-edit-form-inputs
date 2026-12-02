@@ -3,6 +3,7 @@
     :is="adapterComponent"
     v-if="adapterComponent"
     :id="inputId"
+    :aria-describedby="ariaDescribedby"
     :model-value="modelValue"
     :min="min"
     :max="max"
@@ -17,6 +18,8 @@
   <input
     v-else
     :id="inputId"
+    class="efi-range-native"
+    :aria-describedby="ariaDescribedby"
     type="range"
     :value="modelValue"
     :min="min"
@@ -29,29 +32,12 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent } from 'vue';
-const BootstrapRangeInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifyRangeInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindRangeInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import { defineComponent } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3RangeInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3RangeInput = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
 
 export default defineComponent({
   name: 'RangeInput',
-  components: {
-    BootstrapRangeInput,
-    Bootstrap3RangeInput,
-    VuetifyRangeInput,
-    Vuetify3RangeInput,
-    TailwindRangeInput
-  },
-
   props: {
     ...baseInputProps,
     min: { type: [Number, String], default: 0 },
@@ -63,23 +49,13 @@ export default defineComponent({
 
   data() {
     return {
-      inputId: this.id || generateInputId(),
-      availableAdapters: {
-        bootstrap: BootstrapRangeInput,
-        bootstrap3: Bootstrap3RangeInput,
-        vuetify: VuetifyRangeInput,
-        vuetify3: Vuetify3RangeInput,
-        tailwind: TailwindRangeInput,
-        native: null
-      }
+      inputId: this.id || generateInputId()
     };
   },
 
   computed: {
     adapterComponent() {
-      const adapters = this.availableAdapters;
-
-      return adapters[this.adapter as keyof typeof adapters] || null;
+      return resolveAdapterComponent('range', this.adapter, null);
     }
   },
 
@@ -90,12 +66,28 @@ export default defineComponent({
     handleChange(value: any) {
       this.$emit('change', value);
     },
+    // A number control holds a number: the typed text is converted (an empty or non-numeric text stays as typed).
+    toNumber(raw: string) {
+      return raw === '' || Number.isNaN(Number(raw)) ? raw : Number(raw);
+    },
     handleInputEvent(event: Event) {
-      this.handleInput((event.target as HTMLInputElement).value);
+      this.handleInput(this.toNumber((event.target as HTMLInputElement).value));
     },
     handleChangeEvent(event: Event) {
-      this.handleChange((event.target as HTMLInputElement).value);
+      this.handleChange(this.toNumber((event.target as HTMLInputElement).value));
     }
   }
 });
 </script>
+
+<style scoped>
+.efi-range-native {
+  display: block;
+  width: 100%;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: var(--efi-color-primary, var(--efi-host-color-primary, #0d6efd));
+}
+</style>

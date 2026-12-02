@@ -3,21 +3,31 @@
     :is="adapterComponent"
     v-if="adapterComponent"
     :id="inputId"
+    :aria-describedby="ariaDescribedby"
     :model-value="modelValue"
     :disabled="disabled"
     :readonly="readonly"
     :required="required"
     :error-message="errorMessage"
+    :aria-readonly="readonly ? 'true' : undefined"
+    @click.capture="onReadonlyClick"
     @update:modelValue="handleInput"
     @change="handleChange"
   />
-  <div v-else class="form-check form-switch">
+  <div
+    v-else
+    :class="sc('efi-check efi-switch')"
+    :aria-readonly="readonly ? 'true' : undefined"
+    @click.capture="onReadonlyClick"
+  >
     <input
       :id="inputId"
+      :aria-describedby="ariaDescribedby"
       type="checkbox"
-      :checked="modelValue"
+      :checked="checked"
       :disabled="disabled"
-      class="form-check-input"
+      :required="required"
+      :class="sc('efi-check__input')"
       role="switch"
       @change="handleChange"
     />
@@ -25,63 +35,64 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent } from 'vue';
-const BootstrapSwitchInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifySwitchInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindSwitchInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
+import { useShellClasses } from '../../../composables/useShellClasses';
+import { defineComponent } from 'vue';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3SwitchInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3SwitchInput = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
 
 export default defineComponent({
   name: 'SwitchInput',
-
-  components: {
-    BootstrapSwitchInput,
-    Bootstrap3SwitchInput,
-    VuetifySwitchInput,
-    Vuetify3SwitchInput,
-    TailwindSwitchInput
-  },
 
   props: {
     ...baseInputProps
   },
 
   emits: ['update:modelValue', 'change', 'input', 'blur', 'focus', 'error'],
+  setup() {
+    const { sc } = useShellClasses();
+
+    return { sc };
+  },
 
   data() {
     return {
-      inputId: this.id || generateInputId(),
-      availableAdapters: {
-        bootstrap: BootstrapSwitchInput,
-        bootstrap3: Bootstrap3SwitchInput,
-        vuetify: VuetifySwitchInput,
-        vuetify3: Vuetify3SwitchInput,
-        tailwind: TailwindSwitchInput
-      }
+      inputId: this.id || generateInputId()
     };
   },
 
   computed: {
-    adapterComponent() {
-      const adapters = this.availableAdapters;
+    checked(): boolean {
+      return Boolean(this.modelValue);
+    },
 
-      return adapters[this.adapter as keyof typeof adapters] || null;
+    adapterComponent() {
+      return resolveAdapterComponent('switch', this.adapter, null);
     }
   },
 
   methods: {
+    // A readonly field keeps its value and stays focusable and announced (`aria-readonly`): the click that
+    // would toggle a native control is cancelled in the capture phase, and the handlers below ignore edits
+    // from controls that cannot be cancelled (a select, a third-party component).
+    onReadonlyClick(event: Event) {
+      if (this.readonly) {
+        event.preventDefault();
+      }
+    },
+
     handleInput(value: boolean) {
+      if (this.readonly) {
+        return;
+      }
+
       this.$emit('update:modelValue', value);
     },
 
     handleChange(eventOrValue: any) {
+      if (this.readonly) {
+        return;
+      }
+
       // Native DOM event (checkbox @change) has event.target.checked.
       // Bootstrap Vue / Vuetify emit the boolean value directly.
       let checked: boolean;

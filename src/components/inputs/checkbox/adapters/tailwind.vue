@@ -1,5 +1,3 @@
-<!-- Tailwind adapter for Checkbox Input. Plain HTML + Tailwind utility classes — no
-     framework package dependency (works with any Tailwind setup, nothing to install). -->
 <template>
   <div>
     <label class="inline-flex items-center gap-2" :class="{ 'opacity-50 cursor-not-allowed': disabled }">
@@ -10,18 +8,19 @@
         :disabled="disabled"
         :required="required"
         :checked="isChecked"
-        class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-        :class="errorMessage ? 'border-red-500' : ''"
+        class="h-4 w-4 rounded border-[color:var(--efi-color-border,#ced4da)] text-blue-600 focus:ring-blue-500"
+        :aria-invalid="errorMessage ? 'true' : undefined"
+        :aria-describedby="ariaDescribedby"
+        :class="errorMessage ? 'border-[color:var(--efi-color-danger,#dc3545)]' : ''"
         @change="handleChangeEvent"
       />
-      <span v-if="label" class="text-sm text-gray-700">{{ label }}</span>
+      <span v-if="label" class="text-sm text-[color:var(--efi-color-text,#333)]">{{ label }}</span>
     </label>
-    <p v-if="errorMessage" class="mt-1 text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, computed } from 'vue';
+import { defineComponent } from 'vue';
 import { baseAdapterProps, baseAdapterEmits } from '../../../../composables/adapterHelpers';
 
 export default defineComponent({
@@ -46,25 +45,25 @@ export default defineComponent({
 
   emits: baseAdapterEmits,
 
-  setup(props, { emit }) {
-    const isChecked = computed(() => {
-      if (Array.isArray(props.modelValue)) {
-        return props.modelValue.includes(props.value);
+  computed: {
+    isChecked(): boolean {
+      if (Array.isArray(this.modelValue)) {
+        return this.modelValue.includes(this.value);
       }
 
-      return props.modelValue === props.value || props.modelValue === true;
-    });
+      return this.modelValue === this.value || this.modelValue === true;
+    }
+  },
 
-    const handleChangeEvent = (event: Event): void => {
+  methods: {
+    handleChangeEvent(event: Event): void {
       const checked = (event.target as HTMLInputElement).checked;
-      const value = checked ? props.value : props.uncheckedValue;
+      const value = checked ? this.value : this.uncheckedValue;
 
-      emit('update:modelValue', value);
-      emit('input', value);
-      emit('change', value);
-    };
-
-    return { isChecked, handleChangeEvent };
+      this.$emit('update:modelValue', value);
+      this.$emit('input', value);
+      this.$emit('change', value);
+    }
   }
 });
 </script>

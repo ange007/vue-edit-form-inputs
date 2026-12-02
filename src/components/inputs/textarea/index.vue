@@ -1,21 +1,20 @@
 <template>
   <div>
-    <!-- Multi-language wrapper -->
     <div v-if="multiLang">
-      <!-- Language selector at top (default for textarea) -->
       <language-selector
         v-if="languageSelectorPosition === 'top' && currentLang"
         v-model="currentLang"
         :options="languageOptions"
         :position="languageSelectorPosition"
         size="sm"
-        class="mb-2"
+        :class="sc('efi-mb-2')"
       />
 
-      <!-- Textarea with input-group for append/prepend -->
-      <div v-if="languageSelectorPosition === 'append' || languageSelectorPosition === 'prepend'" class="input-group">
-        <!-- Prepend selector -->
-        <div v-if="languageSelectorPosition === 'prepend' && currentLang" class="input-group-prepend">
+      <div
+        v-if="languageSelectorPosition === 'append' || languageSelectorPosition === 'prepend'"
+        :class="sc('efi-input-group')"
+      >
+        <div v-if="languageSelectorPosition === 'prepend' && currentLang" :class="sc('efi-input-group__prepend')">
           <language-selector
             v-model="currentLang"
             :options="languageOptions"
@@ -24,32 +23,32 @@
           />
         </div>
 
-        <!-- Textarea field -->
         <component
           :is="adapterComponent"
           v-if="adapterComponent"
           :id="inputId"
+          :aria-describedby="ariaDescribedby"
           :model-value="translatedValue"
           v-bind="$attrs"
           @update:modelValue="handleMultiLangInput"
-          @input="handleMultiLangInput"
           @change="handleMultiLangChange"
         />
         <textarea
+          v-else
           :id="inputId"
+          :aria-describedby="ariaDescribedby"
           :value="translatedValue"
           :placeholder="placeholder"
           :disabled="disabled"
           :readonly="readonly"
           :required="required"
           :rows="rows"
-          class="form-control"
+          :class="sc('efi-control')"
           @input="val => handleMultiLangInput(val)"
           @change="val => handleMultiLangChange(val)"
         ></textarea>
 
-        <!-- Append selector -->
-        <div v-if="languageSelectorPosition === 'append' && currentLang" class="input-group-append">
+        <div v-if="languageSelectorPosition === 'append' && currentLang" :class="sc('efi-input-group__append')">
           <language-selector
             v-model="currentLang"
             :options="languageOptions"
@@ -59,51 +58,49 @@
         </div>
       </div>
 
-      <!-- Textarea without input-group for top/bottom -->
       <template v-else>
         <component
           :is="adapterComponent"
           v-if="adapterComponent"
           :id="inputId"
+          :aria-describedby="ariaDescribedby"
           :model-value="translatedValue"
           v-bind="$attrs"
           @update:modelValue="handleMultiLangInput"
-          @input="handleMultiLangInput"
           @change="handleMultiLangChange"
         />
         <textarea
           v-else
           :id="inputId"
+          :aria-describedby="ariaDescribedby"
           :value="translatedValue"
           :placeholder="placeholder"
           :disabled="disabled"
           :readonly="readonly"
           :required="required"
           :rows="rows"
-          class="form-control"
+          :class="sc('efi-control')"
           @input="val => handleMultiLangInput(val)"
           @change="val => handleMultiLangChange(val)"
         ></textarea>
       </template>
 
-      <!-- Language selector at bottom -->
       <language-selector
         v-if="languageSelectorPosition === 'bottom' && currentLang"
         v-model="currentLang"
         :options="languageOptions"
         :position="languageSelectorPosition"
         size="sm"
-        class="mt-2"
+        :class="sc('efi-mt-2')"
       />
     </div>
 
-    <!-- Single language -->
     <template v-else>
-      <!-- Use adapter if available, otherwise use native HTML textarea -->
       <component
         :is="adapterComponent"
         v-if="adapterComponent"
         :id="inputId"
+        :aria-describedby="ariaDescribedby"
         :model-value="modelValue"
         :placeholder="placeholder"
         :disabled="disabled"
@@ -113,59 +110,48 @@
         :error-message="errorMessage"
         v-bind="$attrs"
         @update:modelValue="handleInput"
-        @input="handleInput"
         @change="handleChange"
       />
-      <!-- Fallback to native HTML textarea -->
       <textarea
         v-else
         :id="inputId"
+        :aria-describedby="ariaDescribedby"
         :value="multiLang ? translatedValue : modelValue"
         :placeholder="placeholder"
         :disabled="disabled"
         :readonly="readonly"
         :required="required"
         :rows="rows"
-        @input="val => multiLang ? handleMultiLangInput(val) : handleInput(val)"
-        @change="val => multiLang ? handleMultiLangChange(val) : handleChange(val)"
+        @input="val => (multiLang ? handleMultiLangInput(val) : handleInput(val))"
+        @change="val => (multiLang ? handleMultiLangChange(val) : handleChange(val))"
       ></textarea>
     </template>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
+import { useShellClasses } from '../../../composables/useShellClasses';
+import { defineComponent, type PropType } from 'vue';
 import NativeTextareaInput from './adapters/native.vue';
-const BootstrapTextareaInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue.vue'));
-const VuetifyTextareaInput = defineAsyncComponent(() => import('./adapters/vuetify.vue'));
-const TailwindTextareaInput = defineAsyncComponent(() => import('./adapters/tailwind.vue'));
 import LanguageSelector from '../../common/LanguageSelector.vue';
 import { useMultiLang } from '../../../composables/useMultiLang';
 import { baseInputProps, generateInputId } from '../../../composables/baseInput';
-
-// bootstrap-vue-next / Vuetify 3 adapters import the REAL framework packages (incl. their CSS
-// side-effect imports). Loading them lazily keeps them out of the bundle/test-collection graph
-// entirely for hosts that never select these adapters — a static top-level import would force
-// every consumer of this input to pull in both frameworks' runtime + CSS regardless of use.
-const Bootstrap3TextareaInput = defineAsyncComponent(() => import('./adapters/bootstrap-vue3.vue'));
-const Vuetify3TextareaInput = defineAsyncComponent(() => import('./adapters/vuetify3.vue'));
+import { resolveAdapterComponent } from '../../../adapters/components';
 
 export default defineComponent({
-
   components: {
     NativeTextareaInput,
-    BootstrapTextareaInput,
-    Bootstrap3TextareaInput,
-    VuetifyTextareaInput,
-    Vuetify3TextareaInput,
-    TailwindTextareaInput,
     LanguageSelector
+  },
+  setup() {
+    const { sc } = useShellClasses();
+
+    return { sc };
   },
 
   props: {
     ...baseInputProps,
 
-    // TextareaInput-specific props:
     rows: { type: Number, default: 3 },
     maxRows: { type: Number, default: undefined },
     noResize: { type: Boolean, default: false },
@@ -200,15 +186,7 @@ export default defineComponent({
     return {
       inputId: this.id || generateInputId(),
       multiLangComposable,
-      internalLang: this.currentLanguage || 'en',
-      availableAdapters: {
-        native: NativeTextareaInput,
-        bootstrap: BootstrapTextareaInput,
-        bootstrap3: Bootstrap3TextareaInput,
-        vuetify: VuetifyTextareaInput,
-        vuetify3: Vuetify3TextareaInput,
-        tailwind: TailwindTextareaInput
-      }
+      internalLang: this.currentLanguage || 'en'
     };
   },
 
@@ -224,7 +202,6 @@ export default defineComponent({
     },
 
     translatedValue() {
-      // For multiLang - get the value for the current language directly
       if (this.multiLang && typeof this.modelValue === 'object' && this.modelValue !== null) {
         const lang = this.internalLang || this.currentLanguage || 'en';
         const result = this.modelValue[lang] !== undefined ? String(this.modelValue[lang]) : '';
@@ -240,13 +217,8 @@ export default defineComponent({
     },
 
     adapterComponent() {
-      // Inherited from BaseInputMixin; override here if custom logic is needed
-      const adapters = this.availableAdapters;
-
-      return adapters[this.adapter] || null;
+      return resolveAdapterComponent('textarea', this.adapter, NativeTextareaInput);
     }
-
-    // inputId is inherited from BaseInputMixin
   },
 
   watch: {
@@ -278,7 +250,6 @@ export default defineComponent({
 
   methods: {
     handleInput(value) {
-      // Extract value from event if needed
       if (value && typeof value === 'object' && 'target' in value && value.target) {
         value = value.target.value;
       }
@@ -287,7 +258,6 @@ export default defineComponent({
     },
 
     handleMultiLangInput(value) {
-      // Extract value from event if needed
       if (value && typeof value === 'object' && 'target' in value && value.target) {
         value = value.target.value;
       }
@@ -298,14 +268,10 @@ export default defineComponent({
         return;
       }
 
-      // For multiLang - build an object with all languages
       const currentModelValue = this.modelValue;
       const multiLangValue =
-        (typeof currentModelValue === 'object' && currentModelValue !== null)
-          ? { ...currentModelValue }
-          : {};
+        typeof currentModelValue === 'object' && currentModelValue !== null ? { ...currentModelValue } : {};
 
-      // Update the value for the current language
       const lang = this.internalLang || this.currentLanguage || 'en';
 
       multiLangValue[lang] = value;

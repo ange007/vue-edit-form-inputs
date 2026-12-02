@@ -6,15 +6,15 @@ declare module '*.vue' {
 
 declare module 'bootstrap-vue-3' {
   const x: any;
-  export = x
+  export = x;
 }
 
 declare module 'bootstrap-vue-next' {
   const x: any;
-  export = x
+  export = x;
 }
 
 declare module 'vuetify/components' {
   const x: any;
-  export = x
+  export = x;
 }

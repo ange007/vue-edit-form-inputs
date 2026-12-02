@@ -1,0 +1,142 @@
+@use "mixins" as *;
+
+/* the field-language switch, the language tabs and the language chooser row of a multi_lang form */
+
+:where(.efi-lang-selector-row) {
+  display: flex;
+  align-items: center;
+  gap: var(--efi-spacing-2, 0.5rem);
+}
+:where(.efi-lang-selector-label) {
+  margin: 0;
+  font-weight: var(--efi-font-weight-label, 500);
+}
+
+/* the language of a multi_lang field: a compact group of buttons next to its label; the pressed button is the language being edited */
+:where(.efi-label--lang) {
+  display: inline-block;
+  margin-inline-end: var(--efi-spacing-2, 0.5rem);
+}
+:where(.efi-lang-switch) {
+  display: inline-flex;
+  vertical-align: baseline;
+  margin-block-end: var(--efi-spacing-2, 0.5rem);
+}
+/* the header row of a field whose language switch is shown: the label at the start, the switch at the end of the same line,
+   wrapping below the label only when the column is too narrow. 0,2,0 so it beats Bootstrap's `form-label` margin and `.efi-label.form-label` */
+:where(.efi-field-head) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--efi-spacing-1, 0.25rem) var(--efi-spacing-2, 0.5rem);
+  margin-block-end: var(--efi-spacing-2, 0.5rem);
+}
+.efi-field-head > .efi-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-block-end: 0;
+  margin-inline-end: 0;
+}
+.efi-field-head > .efi-lang-switch {
+  flex: none;
+  margin-block-end: 0;
+}
+/* The segmented control: layout for every adapter; the look (below) only where no Bootstrap `.btn` twin is present, so a Bootstrap
+   host keeps Bootstrap's own btn-group / btn-outline-secondary / active look. */
+:where(.efi-lang-switch__btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+/* 0,3,0 on purpose: above the efi-btn / efi-btn--outline-secondary classes the same element carries, and above a framework's element reset */
+.efi-lang-switch .efi-lang-switch__btn:not(.btn) {
+  padding-block: 0.125rem;
+  padding-inline: 0.625em;
+  line-height: 1.6;
+  cursor: pointer;
+  color: token(color-text, #333);
+  background-color: token(color-surface, #fff);
+  border: var(--efi-border-width, 1px) var(--efi-border-style, solid)
+    var(--efi-color-border-strong, token(color-border, #adb5bd));
+
+  &:hover {
+    color: token(color-text, #333);
+    background-color: token(color-surface-muted, #e9ecef);
+  }
+
+  &[aria-pressed="true"],
+  &[aria-pressed="true"]:hover {
+    color: token(color-on-primary, #fff);
+    background-color: token(color-primary, #0d6efd);
+    border-color: token(color-primary, #0d6efd);
+  }
+
+  &:focus-visible {
+    outline: var(--efi-focus-ring-width, 2px) solid token(color-focus, #86b7fe);
+    outline-offset: 1px;
+    position: relative;
+    z-index: 1;
+  }
+}
+/* Bootstrap host: keep its btn-group / btn-outline look, but feed it EFI's tokens so the active pill is the primary colour and the
+   inactive ones stay readable in dark mode (btn-outline-secondary alone is a grey ring with grey text) */
+.efi-lang-switch .btn.efi-lang-switch__btn {
+  --bs-btn-color: token(color-text, #333);
+  --bs-btn-bg: token(color-surface, #fff);
+  --bs-btn-border-color: var(--efi-color-border-strong, #adb5bd);
+  --bs-btn-hover-color: token(color-text, #333);
+  --bs-btn-hover-bg: token(color-surface-muted, #e9ecef);
+  --bs-btn-hover-border-color: var(--efi-color-border-strong, #adb5bd);
+  --bs-btn-active-color: token(color-on-primary, #fff);
+  --bs-btn-active-bg: token(color-primary, #0d6efd);
+  --bs-btn-active-border-color: token(color-primary, #0d6efd);
+  --bs-btn-focus-shadow-rgb: 13, 110, 253;
+}
+
+/* the language tabs of a MultiLangSection (native adapter) and the line that says which language its fields edit */
+:where(.efi-lang-tabs) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--efi-spacing-1, 0.25rem);
+  border-block-end: var(--efi-border-width, 1px) var(--efi-border-style, solid) token(color-border, #ddd);
+}
+:where(.efi-lang-tab) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-block-end: -1px;
+  padding: 0.5rem 1rem;
+  font-family: inherit;
+  font-size: var(--efi-font-size-sm, 0.875rem);
+  font-weight: 500;
+  cursor: pointer;
+  color: token(color-text-muted, #6c757d);
+  background: transparent;
+  border: 0;
+  border-block-end: 2px solid transparent;
+}
+:where(.efi-lang-tab:hover) {
+  color: token(color-text, #333);
+  border-block-end-color: var(--efi-color-border-strong, #999);
+}
+:where(.efi-lang-tab.is-active) {
+  color: token(color-primary, #0d6efd);
+  border-block-end-color: token(color-primary, #0d6efd);
+}
+:where(.efi-lang-tab:focus-visible) {
+  outline: var(--efi-focus-ring-width, 2px) solid token(color-focus, #86b7fe);
+  outline-offset: -2px;
+}
+:where(.efi-lang-caption) {
+  margin-block: 0 var(--efi-spacing-3, 0.75rem);
+  margin-inline: 0;
+  font-size: var(--efi-font-size-sm, 0.875rem);
+  font-weight: 600;
+  color: token(color-text-muted, #6c757d);
+}

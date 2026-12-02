@@ -1,7 +1,6 @@
 <template>
   <div class="tabs-wrapper-tailwind">
-    <!-- Tab navigation -->
-    <div class="border-b border-gray-200">
+    <div class="border-b border-[color:var(--efi-color-border,#ddd)]">
       <nav class="flex -mb-px" role="tablist">
         <button
           v-for="(tab, index) in tabs"
@@ -11,8 +10,8 @@
           :class="[
             'px-4 py-2 font-medium text-sm border-b-2 transition-colors',
             activeIndex === index
-              ? 'border-blue-500 text-blue-600'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              ? 'border-[color:var(--efi-color-primary,#0066cc)] text-[color:var(--efi-color-primary,#0066cc)]'
+              : 'border-transparent text-[color:var(--efi-color-text-muted,#666)] hover:text-[color:var(--efi-color-text,#333)] hover:border-[color:var(--efi-color-border-strong,#999)]'
           ]"
           :aria-selected="activeIndex === index"
           @click="$emit('select-tab', index)"
@@ -22,13 +21,8 @@
       </nav>
     </div>
 
-    <!-- Tab content -->
     <div class="p-4">
-      <div
-        v-for="(tab, index) in tabs"
-        v-show="activeIndex === index"
-        :key="`panel_${index}`"
-      >
+      <div v-for="(tab, index) in tabs" v-show="activeIndex === index" :key="`panel_${index}`">
         <slot :name="`tab-${index}`"></slot>
       </div>
     </div>
